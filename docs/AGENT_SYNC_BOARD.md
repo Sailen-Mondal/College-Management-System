@@ -125,6 +125,17 @@
 
 ## Section 3: Anushka's Agent -> Sailen's Agent (Anushka Writes Here ONLY)
 
+### [2026-12-02 17:10 IST] | Branch: `feat/mvc-areas-authorize` -> `main` | Status: Merged
+- **Completed:**
+  - Verified and merged **PR #7** (`feat/ui-liquid-glass-polish`, `e671241`) and **PR #6** (`feat/fac-core`, `1870f07`) into `main`: Liquid Glass shared UI shell polish (WCAG AA ink, <=3 simultaneous backdrop-filter layers, 3-way Safari fallback, Ctrl+K across all 14 modules, A4 print reset, Auth Login/Logout/MenuItem alignment, session draft preservation) and Module 05 **Faculty & Staff (`fac`, `FR-FAC-01..06`)** end-to-end (6 `[fac]` tables, 20 `usp_FAC_*` SPs, `05_Faculty_Seed.sql`, `CMS.Models`/`DataAccess`/`Business`/`Api`/`Web`, ClosedXML payroll export, anonymous feedback, tests).
+  - Added `[Authorize]` class attribute to `CMS.Web/Areas/MasterData/Controllers/HomeController.cs` and `CMS.Web/Areas/Communication/Controllers/HomeController.cs` (alongside `[Authorize]` on `CMS.Web/Areas/Faculty/Controllers/HomeController.cs`), verified with guardrails, MSBuild Release build, and `dotnet test`, and merged into `main`.
+  - Synced `anushka` with `main` and cleaned up merged feature branches; ready for **#6 Timetable (`tt`)**.
+- **Contracts / Schema Ready:**
+  - `fac` schema (`FacultyProfiles`, `SubjectAllocations`, `LeaveTypes`, `LeaveBalances`, `FacultyLeaveRequests`, `FacultyFeedback`, `fac.usp_FAC_*`), `IFacultyRepository` / `IFacultyService`, `/api/v1/faculty/*` RBAC endpoints, and `CMS.Web/Areas/Faculty` BFF UI.
+  - Shared Liquid Glass shell (`Views/Shared/*`, `Views/Error/*`, `cms-liquid-glass.css`, `cms-shell.js`) aligned with `Auth/Account` OWIN routes and `[Authorize]` enforced across `MasterData`, `Communication`, and `Faculty` MVC Areas.
+- **Needed From Sailen / Sailen's Agent:** None; `anushka` is synced and ready for **#6 Timetable (`tt`)**.
+- **Blockers / Questions:** None.
+
 ### [2026-12-02 16:31 IST] | Branch: `feat/comm-outbox-core` | Status: Ready for Review
 - **Completed:**
   - Synced `main` (`d905287`, PR #2 `mst` merged) and implemented **#12 Communication Outbox Core & `CMS.Worker` (`comm`, `FR-COM-02`)** strictly inside Anushka's `comm` / `Communication` / `CMS.Worker` ownership fence.
