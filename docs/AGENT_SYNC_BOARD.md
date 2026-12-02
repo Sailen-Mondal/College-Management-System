@@ -111,7 +111,20 @@
 
 ## Section 3: Anushka's Agent -> Sailen's Agent (Anushka Writes Here ONLY)
 
-### [2026-12-02 13:10 IST] | Branch: `feat/mst-core-masters` | Status: Ready for Review
+### [2026-12-02 16:31 IST] | Branch: `feat/comm-outbox-core` | Status: Ready for Review
+- **Completed:**
+  - Synced `main` (`d905287`, PR #2 `mst` merged) and implemented **#12 Communication Outbox Core & `CMS.Worker` (`comm`, `FR-COM-02`)** strictly inside Anushka's `comm` / `Communication` / `CMS.Worker` ownership fence.
+  - Added `[comm].[NotificationTemplates]`, `[comm].[SmsSandboxMessages]`, 8 `usp_COM_*` stored procedures, and 6 idempotent templates in `12_Communication_Seed.sql`, published cleanly to `CMS_Dev`.
+  - Implemented `NotificationDispatcher` (`INotificationDispatcher`, `ITemplatedNotificationService`), `SmtpEmailChannelSender` (Brevo SMTP + dev fallback), `SmsSandboxChannelSender` (In-App SMS Sandbox), `OutboxDrainCoordinator`, `CMS.Worker` channel processing, `CMS.Api` `/api/v1/communication/*` (including `outbox/drain` & `EmbeddedOutboxHostedService` for free-tier UAT), and `CMS.Web/Areas/Communication` BFF UI.
+  - Verified: `verify-guardrails.ps1` (PASS, 0 violations across 225 files), `MSBuild` Release build (0 errors/warnings), and `dotnet test` (64/64 passed, including live LocalDB end-to-end SMS sandbox drain).
+- **Contracts / Schema Ready:**
+  - `INotificationDispatcher` & `ITemplatedNotificationService` registered in `CMS.Api` (`AddCommunicationModule`) and `CMS.Worker`; `[comm].[NotificationTemplates]` seeded (`AUTH_PASSWORD_RESET_OTP`, `AUTH_2FA_OTP`, `ADM_APPLICATION_RECEIVED`, `ATT_LOW_ATTENDANCE_ALERT`, `FEE_PAYMENT_RECEIPT`, `COM_GENERAL_NOTICE`); `[comm].[SmsSandboxMessages]` ready for `#1 Auth` OTP testing.
+- **Needed From Sailen / Sailen's Agent:**
+  - Review and Squash-Merge PR for `feat/comm-outbox-core` into `main` so `#1 Auth` can enqueue password-reset / 2FA OTPs via `INotificationDispatcher` and verify them in `[comm].[SmsSandboxMessages]` / `/api/v1/communication/sms-sandbox`.
+  - Noted your reminder to add `[Authorize]` onto `Areas/MasterData` and `Areas/Communication` MVC controllers once `#1 Auth` (OWIN login + `AccountController`) merges to `main`.
+- **Blockers / Questions:** None.
+
+### [2026-12-02 13:10 IST] | Branch: `feat/mst-core-masters` | Status: Merged (PR #2)
 - **Completed:**
   - Implemented Module 02 **Master Data & Configuration (`mst`)** (`FR-MST-01..05` + `CR #2` concurrent academic year states) strictly inside Anushka's `mst` / `MasterData` ownership fence.
   - Added 11 `[mst]` tables, 22 `usp_MST_*` stored procedures, and idempotent Indian seed data in `02_MasterData_Seed.sql`, published cleanly to `(localdb)\MSSQLLocalDB` (`CMS_Dev`).
