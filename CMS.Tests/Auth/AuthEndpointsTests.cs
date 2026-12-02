@@ -7,6 +7,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using CMS.Business.Auth;
+using CMS.Business.Common;
 using CMS.DataAccess.Audit;
 using CMS.DataAccess.Auth;
 using CMS.Models.Auth;
@@ -253,6 +254,11 @@ namespace CMS.Tests.Auth
                 .Setup(r => r.InsertAsync(It.IsAny<AuditLogInsertDto>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(1L);
 
+            var notificationMock = new Mock<INotificationDispatcher>();
+            notificationMock
+                .Setup(n => n.EnqueueAsync(It.IsAny<NotificationDispatchRequest>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(1L);
+
             return _baseFactory.WithWebHostBuilder(builder =>
             {
                 builder.UseEnvironment("Testing");
@@ -262,6 +268,8 @@ namespace CMS.Tests.Auth
                     services.AddScoped(_ => authRepository);
                     services.RemoveAll<IAuditRepository>();
                     services.AddScoped(_ => auditRepoMock.Object);
+                    services.RemoveAll<INotificationDispatcher>();
+                    services.AddScoped(_ => notificationMock.Object);
                 });
             });
         }
