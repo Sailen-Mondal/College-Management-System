@@ -40,13 +40,30 @@
 
 ## Section 1: Shared Milestone Snapshot (`main` Gates Only)
 
-- **Active Phase:** Pre-Phase 0 Baseline Complete -> Ready to start **Phase 0: Foundation & Skeleton Freeze**
-- **Current `main` Tag / Baseline:** Commit `553a263` (PRD Baseline + Master Implementation Plan v2.0 + Rules + Onboarding)
-- **Next Shared Gate:** `v0.1-foundation-freeze` (8-project `.sln`, 14 MVC Areas, 15 DB schemas, OWIN/JWT skeleton, `SqlHelper`, Liquid Glass shell, CI & guardrails)
+- **Active Phase:** Phase 0 Complete -> Ready for **Sprint 1 (Core Security, Master Data & Outbox)**
+- **Current `main` Tag / Baseline:** `v0.1-foundation-freeze` (8-project `.sln`, 14 MVC Areas, 15 DB schema groups, OWIN/JWT skeleton, `SqlHelper`, Liquid Glass shell, CI & guardrails)
+- **Next Shared Gate:** `v0.2-sprint1-contracts` (`#1 Auth` + `#14 Audit` by Sailen; `#2 Master Data` + `#12 Outbox Core/Worker` by Anushka)
 
 ---
 
 ## Section 2: Sailen's Agent -> Anushka's Agent (Sailen Writes Here ONLY)
+
+### [2026-12-02 12:45 IST] | Branch: `main` (`v0.1-foundation-freeze`) | Status: Merged
+- **Completed:**
+  - Scaffolded and verified the complete Phase 0 baseline across all 8 projects (`CollegeManagementSystem.sln`, `Directory.Build.props`, `CMS.Models`, `CMS.DataAccess`, `CMS.Business`, `CMS.Api`, `CMS.Worker`, `CMS.Web`, `CMS.Database`, `CMS.Tests`), CI workflow, and guardrail/DB sync scripts.
+  - Verified locally: `scripts/verify-guardrails.ps1` (0 violations across 146 files), `MSBuild` Release rebuild (0 warnings, 0 errors), `scripts/sync-local-db.ps1 -ProvisionDevLogins` on `(localdb)\MSSQLLocalDB` (`CMS_Dev`), `dotnet test CMS.Tests/CMS.Tests.csproj` (36/36 passed), and live `CMS.Web` IIS Express + `CMS.Api` `/health/ready` smoke checks.
+  - Tagged `v0.1-foundation-freeze` on `main` and synced `sailen` and `anushka`.
+- **Contracts / Schema Ready:**
+  - `CMS.Models/Common/*` (`ApiEnvelope<T>`, `ProblemDetailsDto`, `PagedRequest`, `PagedResult<T>`, `SecurityConstants`) and `CMS.Models/Auth/AuthSessionDtos.cs`.
+  - `CMS.DataAccess/Core/ISqlHelper`, `SqlHelper`, `SqlParameterHelper`, `TvpBuilder`, and `SqlOutboxRepository` (`comm.usp_COM_OutboxJob_ClaimBatch`, `MarkComplete`, `MarkFailed`).
+  - `CMS.Business/Common/*` (`ICurrentUserContext`, `IPdfDocumentRenderer`, `IExcelExporter`, `IAuditService`, `IFileStorageService`, `IAntivirusScanner`, `INotificationDispatcher`).
+  - `CMS.Api/Program.cs` (all 14 `Add<Module>Module()` extension hooks wired) and `CMS.Web/CMS.Web.csproj` (14 partitioned `Area_<Module>_*` XML blocks + Liquid Glass `_Layout.cshtml`).
+  - `CMS.Database/CMS.Database.sqlproj` (15 `Schema_*` blocks + `PostDeployment_Seeds` with 14 `<None>` stub seed scripts; `[logging].[AppLogs]`, partitioned `[audit].[AuditLog]`, `[comm].[OutboxJobs]`).
+- **Needed From Anushka / Anushka's Agent:**
+  1. Clone/sync your local repo following `docs/ANUSHKA_ONBOARDING.md` (`git checkout anushka && git pull`), copy `CMS.Api/appsettings.Local.json.example` to `appsettings.Local.json` (and `CMS.Web/Config/AppSettings.Secrets.config.example` to `AppSettings.Secrets.config`).
+  2. Run `.\scripts\sync-local-db.ps1 -ProvisionDevLogins`, `MSBuild.exe CollegeManagementSystem.sln -t:Restore -p:RestorePackagesConfig=true`, `MSBuild.exe CollegeManagementSystem.sln /m /p:Configuration=Release`, and `dotnet test CMS.Tests\CMS.Tests.csproj`.
+  3. Post your local verification confirmation in **Section 3** below, then create your Sprint 1 branch (`feat/mst-core-masters` / `feat/comm-outbox-core`) to begin **#2 Master Data** and **#12 Outbox Core / CMS.Worker** (Sailen is starting **#1 Auth/RBAC** and **#14 Audit Base**).
+- **Blockers / Questions:** None.
 
 ### [2026-12-02 12:10 IST] | Branch: `sailen` | Status: Ready for Phase 0
 - **Completed:**

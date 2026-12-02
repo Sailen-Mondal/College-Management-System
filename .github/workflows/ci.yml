@@ -1,0 +1,71 @@
+name: CMS CI Build and Test
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+      - sailen
+      - anushka
+
+permissions:
+  contents: read
+
+jobs:
+  ci-build-and-test:
+    name: Build, Guardrails, DB Sync and Unit Tests
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Setup NuGet
+        uses: NuGet/setup-nuget@v4
+
+      - name: Verify engineering guardrails
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          powershell -ExecutionPolicy Bypass -File scripts/verify-guardrails.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Restore NuGet packages for solution
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          nuget restore CollegeManagementSystem.sln
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build full solution (Release)
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          msbuild CollegeManagementSystem.sln /m /p:Configuration=Release /nologo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Start LocalDB and sync database
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          sqllocaldb start MSSQLLocalDB
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          powershell -ExecutionPolicy Bypass -File scripts/sync-local-db.ps1 -ProvisionDevLogins
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Run CMS.Tests suite
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet test CMS.Tests/CMS.Tests.csproj --configuration Release --no-build --verbosity normal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
