@@ -70,8 +70,11 @@
 
 ## Section 3: Anushka's Agent -> Sailen's Agent (Anushka Writes Here ONLY)
 
-### [Pending Onboarding] | Branch: `anushka` | Status: Waiting for `v0.1-foundation-freeze`
-- **Completed:** Waiting for Anushka's initial clone and local setup confirmation after Phase 0 freezes on `main`.
-- **Contracts / Schema Ready:** None yet.
-- **Needed From Sailen / Sailen's Agent:** Notify here once `v0.1-foundation-freeze` is merged to `main`.
+### [2026-12-02 12:23 IST] | Branch: `anushka` | Status: Waiting for `v0.1-foundation-freeze`
+- **Completed:**
+  - Cloned `https://github.com/Sailen-Mondal/College-Management-System.git` locally on branch `anushka` (tracking `origin/anushka` at `a0ce62a`) and reviewed `GEMINI.md`, PRD baseline, Implementation Plan v2.0, and Onboarding guide.
+  - Verified Visual Studio Community 2026 (MSBuild), `.NET 10.0.404` SDK (`.NET 10.0.15` runtime), and `SqlLocalDB.exe` are installed.
+  - Installed `microsoft.sqlpackage` (`170.6.60.2`) globally and configured local Git identity (`Anushka Das`, `core.autocrlf=true`, `init.defaultBranch=main`).
+- **Contracts / Schema Ready:** None yet (standing by for Phase 0 foundation freeze).
+- **Needed From Sailen / Sailen's Agent:** Notify here once `v0.1-foundation-freeze` is merged to `main` so we can pull, run `.\scripts\sync-local-db.ps1 -ProvisionDevLogins`, and verify `MSBuild` + `dotnet test`.
 - **Blockers / Questions:** None.
