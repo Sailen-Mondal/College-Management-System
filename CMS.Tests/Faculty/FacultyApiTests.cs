@@ -9,6 +9,7 @@ using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
+using CMS.Business.Common;
 using CMS.DataAccess.Faculty;
 using CMS.Models.Common;
 using CMS.Models.Faculty;
@@ -293,6 +294,16 @@ namespace CMS.Tests.Faculty
 
         private WebApplicationFactory<Program> CreateFactory(IFacultyRepository repository)
         {
+            var auditMock = new Mock<IAuditService>();
+            auditMock
+                .Setup(a => a.WriteAsync(It.IsAny<AuditLogWriteRequest>(), It.IsAny<CancellationToken>()))
+                .Returns(Task.CompletedTask);
+
+            var notificationMock = new Mock<INotificationDispatcher>();
+            notificationMock
+                .Setup(n => n.EnqueueAsync(It.IsAny<NotificationDispatchRequest>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(1L);
+
             return _baseFactory.WithWebHostBuilder(builder =>
             {
                 builder.UseEnvironment("Testing");
@@ -300,6 +311,10 @@ namespace CMS.Tests.Faculty
                 {
                     services.RemoveAll<IFacultyRepository>();
                     services.AddScoped(_ => repository);
+                    services.RemoveAll<IAuditService>();
+                    services.AddScoped(_ => auditMock.Object);
+                    services.RemoveAll<INotificationDispatcher>();
+                    services.AddScoped(_ => notificationMock.Object);
                     services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
                     {
                         options.TokenValidationParameters = new TokenValidationParameters

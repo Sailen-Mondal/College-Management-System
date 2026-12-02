@@ -17,6 +17,7 @@ using Newtonsoft.Json;
 
 namespace CMS.Web.Areas.Faculty.Controllers
 {
+    [Authorize]
     public class HomeController : Controller
     {
         private const string FacultyApiPrefix = "api/v1/faculty";
