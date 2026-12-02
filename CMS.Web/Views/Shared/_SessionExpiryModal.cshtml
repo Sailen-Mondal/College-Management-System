@@ -2,13 +2,14 @@
      id="cmsSessionExpiryModal"
      data-bs-backdrop="static"
      data-bs-keyboard="false"
+     data-login-url="@Url.Action("Login", "Account", new { area = "Auth" })"
      tabindex="-1"
      aria-labelledby="cmsSessionExpiryTitle"
      aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header border-bottom border-light-subtle">
-                <h2 class="modal-title h5 fw-semibold cms-ink-primary d-flex align-items-center gap-2" id="cmsSessionExpiryTitle">
+            <div class="modal-header border-bottom cms-glass-divider">
+                <h2 class="modal-title h5 fw-semibold cms-ink-primary d-flex align-items-center gap-2 mb-0" id="cmsSessionExpiryTitle">
                     <svg class="cms-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
                         <circle cx="12" cy="12" r="9"></circle>
                         <polyline points="12 7 12 12 15 14"></polyline>
@@ -19,16 +20,23 @@
             <div class="modal-body">
                 <p class="cms-ink-secondary mb-2">
                     Your active ERP session will expire in
-                    <strong id="cmsSessionCountdown" class="cms-ink-primary">02:00</strong>.
+                    <strong id="cmsSessionCountdown" class="cms-ink-primary cms-session-countdown" aria-live="off">02:00</strong>.
                 </p>
                 <p class="small cms-ink-muted mb-0">
                     Extend your session now to preserve any unsaved marks, attendance, or fee entries on screen.
                 </p>
+
+                <div id="cmsSessionUnsavedNotice" class="alert alert-warning border py-2 px-3 small mt-3 mb-0 d-none" role="status">
+                    Unsaved form entries detected on this page. Extending your session keeps your entries intact; if your session times out, non-sensitive inputs are saved locally for recovery when you return.
+                </div>
+
+                <div id="cmsSessionKeepAliveStatus" class="small mt-2 d-none" role="alert"></div>
             </div>
-            <div class="modal-footer border-top border-light-subtle">
-                <a href="@Url.Content("~/Auth/Account/Login")" class="btn btn-outline-secondary btn-sm">Sign Out</a>
+            <div class="modal-footer border-top cms-glass-divider">
+                <a href="@Url.Action("Logout", "Account", new { area = "Auth" })" class="btn btn-outline-secondary btn-sm">Sign Out</a>
                 <button type="button"
                         id="cmsExtendSessionBtn"
+                        data-default-label="Keep Working"
                         data-keepalive-url="@Url.Action("KeepAlive", "Home", new { area = "" })"
                         class="btn btn-primary btn-sm">
                     Keep Working
