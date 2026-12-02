@@ -12,17 +12,14 @@ bld/
 [Ll]og/
 [Ll]ogs/
 
-# Visual Studio & SSDT files
+# Visual Studio IDE files
 .vs/
 *.suo
 *.user
 *.userosscache
 *.sln.docstates
-*.dbmdl
-*.dbproj.schemaview
-*.jfm
 
-# NuGet packages
+# NuGet packages (keep packages.config tracked)
 *.nupkg
 *.snupkg
 **/[Pp]ackages/*
@@ -42,7 +39,7 @@ artifacts/
 # Rider / VS Code
 .idea/
 *.sln.iml
-.vscode/
+.vscode/*
 !.vscode/settings.json
 !.vscode/tasks.json
 !.vscode/launch.json
@@ -60,12 +57,34 @@ nunit-*.xml
 *.opencover.xml
 *.trx
 
-# Publish, secrets, and local configuration
+# SSDT local caches (CRITICAL: NEVER ignore *.refactorlog)
+*.dbmdl
+*.jfm
+*.dacpac
 *.[Pp]ublish.xml
+!*.template.publish.xml
 *.azurePubxml
 *.pubxml
 *.publishproj
-*.PublishSettings
+*.bak
+*.mdf
+*.ldf
+
+# Secrets, local environment configs, SSL keys, uploads (keep *.example tracked)
+CMS.Web/Config/ConnectionStrings.Secrets.config
+CMS.Web/Config/AppSettings.Secrets.config
+*.Secrets.config
+CMS.Api/appsettings.Local.json
+appsettings.Local.json
+*.pfx
+*.key
+*.pem
+.env
+.env.*
+uploads/
+Vault/
+
+# Temporary and OS files
 *.tmp
 *.tmp_proj
 *_wpftmp.csproj
@@ -73,18 +92,6 @@ nunit-*.xml
 *.tlog
 *.pdb
 *.pidb
-*.pfx
-.env
-.env.*
-appsettings.Local.json
-appsettings.*.Local.json
-Web.Secrets.config
-
-# Database exports
-*.bacpac
-*.bak
-
-# OS files
 Thumbs.db
 ehthumbs.db
 Desktop.ini

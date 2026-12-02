@@ -1,0 +1,38 @@
+* text=auto
+
+# C#, Razor, SQL, MSBuild, and Windows PowerShell (VS/SSDT native CRLF)
+*.cs          text eol=crlf diff=csharp
+*.cshtml      text eol=crlf diff=html
+*.sql         text eol=crlf diff=sql
+*.sln         text eol=crlf
+*.csproj      text eol=crlf
+*.sqlproj     text eol=crlf
+*.refactorlog text eol=crlf
+*.config      text eol=crlf
+*.ps1         text eol=crlf
+*.bat         text eol=crlf
+*.cmd         text eol=crlf
+
+# Web assets, CI, docs, and JSON (LF)
+*.json        text eol=lf
+*.yml         text eol=lf
+*.yaml        text eol=lf
+*.md          text eol=lf
+*.css         text eol=lf
+*.js          text eol=lf
+*.sh          text eol=lf
+.gitattributes text eol=lf
+.gitignore    text eol=lf
+.editorconfig text eol=lf
+
+# Binaries
+*.png         binary
+*.jpg         binary
+*.jpeg        binary
+*.ico         binary
+*.pdf         binary
+*.woff2       binary
+*.xlsx        binary
+*.dacpac      binary
+*.pfx         binary
+*.snk         binary
