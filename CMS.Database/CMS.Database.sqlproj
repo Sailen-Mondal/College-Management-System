@@ -102,7 +102,43 @@
   <!-- 3. Schema: mst (Owner: Anushka)                                          -->
   <!-- ======================================================================== -->
   <ItemGroup Label="Schema_mst">
-    <!-- Reserved for Sprint 1 Master Data tables and stored procedures -->
+    <Folder Include="mst\" />
+    <Folder Include="mst\Tables\" />
+    <Folder Include="mst\StoredProcedures\" />
+    <Build Include="mst\Tables\InstitutionProfile.sql" />
+    <Build Include="mst\Tables\AcademicYears.sql" />
+    <Build Include="mst\Tables\Semesters.sql" />
+    <Build Include="mst\Tables\Departments.sql" />
+    <Build Include="mst\Tables\Programs.sql" />
+    <Build Include="mst\Tables\Regulations.sql" />
+    <Build Include="mst\Tables\GradingSchemeEntries.sql" />
+    <Build Include="mst\Tables\Courses.sql" />
+    <Build Include="mst\Tables\Sections.sql" />
+    <Build Include="mst\Tables\FeeHeads.sql" />
+    <Build Include="mst\Tables\Holidays.sql" />
+    <Build Include="mst\StoredProcedures\usp_MST_InstitutionProfile_Get.sql" />
+    <Build Include="mst\StoredProcedures\usp_MST_InstitutionProfile_Upsert.sql" />
+    <Build Include="mst\StoredProcedures\usp_MST_AcademicYear_List.sql" />
+    <Build Include="mst\StoredProcedures\usp_MST_AcademicYear_Upsert.sql" />
+    <Build Include="mst\StoredProcedures\usp_MST_AcademicYear_UpdateState.sql" />
+    <Build Include="mst\StoredProcedures\usp_MST_Semester_ListByYear.sql" />
+    <Build Include="mst\StoredProcedures\usp_MST_Semester_Upsert.sql" />
+    <Build Include="mst\StoredProcedures\usp_MST_Department_List.sql" />
+    <Build Include="mst\StoredProcedures\usp_MST_Department_Upsert.sql" />
+    <Build Include="mst\StoredProcedures\usp_MST_Program_List.sql" />
+    <Build Include="mst\StoredProcedures\usp_MST_Program_Upsert.sql" />
+    <Build Include="mst\StoredProcedures\usp_MST_Course_List.sql" />
+    <Build Include="mst\StoredProcedures\usp_MST_Course_Upsert.sql" />
+    <Build Include="mst\StoredProcedures\usp_MST_Section_List.sql" />
+    <Build Include="mst\StoredProcedures\usp_MST_Section_Upsert.sql" />
+    <Build Include="mst\StoredProcedures\usp_MST_Regulation_List.sql" />
+    <Build Include="mst\StoredProcedures\usp_MST_Regulation_Upsert.sql" />
+    <Build Include="mst\StoredProcedures\usp_MST_GradingScheme_ListByRegulation.sql" />
+    <Build Include="mst\StoredProcedures\usp_MST_GradingScheme_Upsert.sql" />
+    <Build Include="mst\StoredProcedures\usp_MST_FeeHead_List.sql" />
+    <Build Include="mst\StoredProcedures\usp_MST_FeeHead_Upsert.sql" />
+    <Build Include="mst\StoredProcedures\usp_MST_Holiday_List.sql" />
+    <Build Include="mst\StoredProcedures\usp_MST_Holiday_Upsert.sql" />
   </ItemGroup>
 
   <!-- ======================================================================== -->

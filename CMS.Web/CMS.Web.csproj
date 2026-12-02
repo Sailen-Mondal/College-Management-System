@@ -192,13 +192,17 @@
   <!-- Module 02: MasterData (Owner: Anushka)                                    -->
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_MasterData_Compile">
+    <Compile Include="Areas\MasterData\Controllers\HomeController.cs" />
     <Compile Include="Areas\MasterData\MasterDataAreaRegistration.cs" />
+    <Compile Include="Areas\MasterData\Models\MasterDataWorkspaceViewModel.cs" />
   </ItemGroup>
 
   <!-- ========================================================================= -->
   <!-- Module 02: MasterData Content                                             -->
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_MasterData_Content">
+    <Content Include="Areas\MasterData\Views\Home\Index.cshtml" />
+    <Content Include="Areas\MasterData\Views\_ViewStart.cshtml" />
     <Content Include="Areas\MasterData\Views\web.config" />
   </ItemGroup>
 
