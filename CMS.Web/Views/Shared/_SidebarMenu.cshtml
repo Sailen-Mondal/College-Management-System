@@ -1,0 +1,65 @@
+@using System.Collections.Generic
+@using CMS.Models.Auth
+@{
+    var dynamicMenu = ViewBag.SidebarMenu as IEnumerable<MenuItemDto>;
+    var activeArea = (ViewContext.RouteData.DataTokens["area"] as string) ?? string.Empty;
+    var activeController = (ViewContext.RouteData.Values["controller"] as string) ?? string.Empty;
+
+    var defaultModules = new[]
+    {
+        new MenuItemDto { MenuItemId = 1, ModuleCode = "AUTH", Title = "Auth and RBAC", AreaName = "Auth", RouteUrl = Url.Action("Index", "Home", new { area = "" }) },
+        new MenuItemDto { MenuItemId = 2, ModuleCode = "MST", Title = "Master Data", AreaName = "MasterData", RouteUrl = Url.Content("~/MasterData") },
+        new MenuItemDto { MenuItemId = 3, ModuleCode = "ADM", Title = "Admissions", AreaName = "Admissions", RouteUrl = Url.Content("~/Admissions") },
+        new MenuItemDto { MenuItemId = 4, ModuleCode = "SIS", Title = "Students (SIS)", AreaName = "Students", RouteUrl = Url.Content("~/Students") },
+        new MenuItemDto { MenuItemId = 5, ModuleCode = "FAC", Title = "Faculty and Staff", AreaName = "Faculty", RouteUrl = Url.Content("~/Faculty") },
+        new MenuItemDto { MenuItemId = 6, ModuleCode = "TT", Title = "Timetable", AreaName = "Timetable", RouteUrl = Url.Content("~/Timetable") },
+        new MenuItemDto { MenuItemId = 7, ModuleCode = "ATT", Title = "Attendance", AreaName = "Attendance", RouteUrl = Url.Content("~/Attendance") },
+        new MenuItemDto { MenuItemId = 8, ModuleCode = "EXAM", Title = "Exams and Results", AreaName = "Exams", RouteUrl = Url.Content("~/Exams") },
+        new MenuItemDto { MenuItemId = 9, ModuleCode = "FEE", Title = "Fees and Finance", AreaName = "Fees", RouteUrl = Url.Content("~/Fees") },
+        new MenuItemDto { MenuItemId = 10, ModuleCode = "LIB", Title = "Library", AreaName = "Library", RouteUrl = Url.Content("~/Library") },
+        new MenuItemDto { MenuItemId = 11, ModuleCode = "HT", Title = "Hostel and Transport", AreaName = "HostelTransport", RouteUrl = Url.Content("~/HostelTransport") },
+        new MenuItemDto { MenuItemId = 12, ModuleCode = "COMM", Title = "Communication", AreaName = "Communication", RouteUrl = Url.Content("~/Communication") },
+        new MenuItemDto { MenuItemId = 13, ModuleCode = "POR", Title = "Student Portal", AreaName = "Portal", RouteUrl = Url.Content("~/Portal") },
+        new MenuItemDto { MenuItemId = 14, ModuleCode = "RPT", Title = "Reports and Audit", AreaName = "Reports", RouteUrl = Url.Content("~/Reports") }
+    };
+
+    var itemsToRender = (dynamicMenu != null && System.Linq.Enumerable.Any(dynamicMenu))
+        ? dynamicMenu
+        : defaultModules;
+}
+<nav aria-label="Primary module navigation" class="p-3 d-flex flex-column gap-1">
+    <div class="px-2 pb-2 mb-1 border-bottom border-light-subtle">
+        <span class="text-uppercase fw-semibold cms-ink-muted" style="font-size: 0.7rem; letter-spacing: 0.06em;">Workspace</span>
+    </div>
+    <a href="@Url.Action("Index", "Home", new { area = "" })"
+       class="cms-nav-link @(string.IsNullOrEmpty(activeArea) && string.Equals(activeController, "Home", System.StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+        <svg class="cms-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+        </svg>
+        <span>ERP Overview</span>
+    </a>
+
+    <div class="px-2 pt-3 pb-1">
+        <span class="text-uppercase fw-semibold cms-ink-muted" style="font-size: 0.7rem; letter-spacing: 0.06em;">14 ERP Modules</span>
+    </div>
+
+    @foreach (var item in itemsToRender)
+    {
+        var href = !string.IsNullOrWhiteSpace(item.RouteUrl)
+            ? item.RouteUrl
+            : Url.Content("~/" + (item.AreaName ?? string.Empty));
+        var isActive = !string.IsNullOrWhiteSpace(activeArea) &&
+            string.Equals(activeArea, item.AreaName, System.StringComparison.OrdinalIgnoreCase);
+
+        <a href="@href" class="cms-nav-link @(isActive ? "active" : "")">
+            <svg class="cms-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="4"></circle>
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"></path>
+            </svg>
+            <span class="text-truncate">@item.Title</span>
+        </a>
+    }
+</nav>

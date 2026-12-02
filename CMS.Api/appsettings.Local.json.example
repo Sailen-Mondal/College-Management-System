@@ -1,0 +1,19 @@
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=(localdb)\\MSSQLLocalDB;Database=CMS_Dev;Trusted_Connection=True;TrustServerCertificate=True;Encrypt=True;",
+    "LogWriterConnection": "Server=(localdb)\\MSSQLLocalDB;Database=CMS_Dev;Trusted_Connection=True;TrustServerCertificate=True;Encrypt=True;"
+  },
+  "Jwt": {
+    "Issuer": "CMS.Api",
+    "Audience": "CMS.Web",
+    "SigningKey": "REPLACE_WITH_DEV_ONLY_MIN_32_CHAR_SECRET_KEY",
+    "AccessTokenMinutes": 20,
+    "RefreshTokenDays": 7
+  },
+  "Outbox": {
+    "RunEmbeddedInApi": false
+  },
+  "Seed": {
+    "DemoDataset": true
+  }
+}

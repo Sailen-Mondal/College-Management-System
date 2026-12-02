@@ -1,0 +1,31 @@
+@{
+    ViewBag.Title = "Unexpected Server Error (500)";
+    ViewBag.Breadcrumb = "Error 500";
+    var correlationId = ViewBag.CorrelationId as string;
+}
+
+<section class="py-4">
+    <div class="cms-glass-surface p-4 p-md-5 mx-auto" style="max-width: 620px;">
+        <div class="d-flex align-items-center gap-3 mb-3">
+            <svg class="cms-icon-svg cms-ink-primary" style="width: 32px; height: 32px;" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                <line x1="12" y1="9" x2="12" y2="13"></line>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <div>
+                <p class="small text-uppercase fw-semibold cms-ink-muted mb-0">HTTP 500</p>
+                <h1 class="h4 fw-bold cms-ink-primary mb-0">Something Went Wrong</h1>
+            </div>
+        </div>
+        <p class="cms-ink-secondary mb-3">
+            An unexpected error occurred while processing your request. The failure has been logged with a correlation trace for diagnostics.
+        </p>
+        @if (!string.IsNullOrWhiteSpace(correlationId))
+        {
+            <p class="small cms-ink-muted mb-3">Correlation ID: <code>@correlationId</code></p>
+        }
+        <a href="@Url.Action("Index", "Home", new { area = "" })" class="btn btn-primary btn-sm">
+            Return to Dashboard
+        </a>
+    </div>
+</section>

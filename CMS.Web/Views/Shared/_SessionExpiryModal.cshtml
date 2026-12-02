@@ -1,0 +1,39 @@
+<div class="modal fade cms-glass-modal cms-no-print"
+     id="cmsSessionExpiryModal"
+     data-bs-backdrop="static"
+     data-bs-keyboard="false"
+     tabindex="-1"
+     aria-labelledby="cmsSessionExpiryTitle"
+     aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-bottom border-light-subtle">
+                <h2 class="modal-title h5 fw-semibold cms-ink-primary d-flex align-items-center gap-2" id="cmsSessionExpiryTitle">
+                    <svg class="cms-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <polyline points="12 7 12 12 15 14"></polyline>
+                    </svg>
+                    <span>Session Expiring Soon</span>
+                </h2>
+            </div>
+            <div class="modal-body">
+                <p class="cms-ink-secondary mb-2">
+                    Your active ERP session will expire in
+                    <strong id="cmsSessionCountdown" class="cms-ink-primary">02:00</strong>.
+                </p>
+                <p class="small cms-ink-muted mb-0">
+                    Extend your session now to preserve any unsaved marks, attendance, or fee entries on screen.
+                </p>
+            </div>
+            <div class="modal-footer border-top border-light-subtle">
+                <a href="@Url.Content("~/Auth/Account/Login")" class="btn btn-outline-secondary btn-sm">Sign Out</a>
+                <button type="button"
+                        id="cmsExtendSessionBtn"
+                        data-keepalive-url="@Url.Action("KeepAlive", "Home", new { area = "" })"
+                        class="btn btn-primary btn-sm">
+                    Keep Working
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

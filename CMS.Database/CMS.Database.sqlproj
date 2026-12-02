@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003" ToolsVersion="4.0">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <Name>CMS.Database</Name>
+    <SchemaVersion>2.0</SchemaVersion>
+    <ProjectVersion>4.1</ProjectVersion>
+    <ProjectGuid>{B1000001-0007-0000-0000-000000000007}</ProjectGuid>
+    <DSP>Microsoft.Data.Tools.Schema.Sql.Sql150DatabaseSchemaProvider</DSP>
+    <OutputType>Database</OutputType>
+    <RootPath>
+    </RootPath>
+    <RootNamespace>CMS.Database</RootNamespace>
+    <AssemblyName>CMS.Database</AssemblyName>
+    <ModelCollation>1033, CI</ModelCollation>
+    <DefaultCollation>SQL_Latin1_General_CP1_CI_AS</DefaultCollation>
+    <DefaultFileStructure>BySchemaAndSchemaType</DefaultFileStructure>
+    <DeployToDatabase>True</DeployToDatabase>
+    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <TargetLanguage>CS</TargetLanguage>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <SqlServerVerification>False</SqlServerVerification>
+    <IncludeCompositeObjects>True</IncludeCompositeObjects>
+    <TargetDatabaseSet>True</TargetDatabaseSet>
+    <CompatibilityMode>150</CompatibilityMode>
+    <ReadCommittedSnapshot>True</ReadCommittedSnapshot>
+    <AllowSnapshotIsolation>True</AllowSnapshotIsolation>
+    <QueryStoreDesiredState>ReadWrite</QueryStoreDesiredState>
+    <QueryStoreCaptureMode>Auto</QueryStoreCaptureMode>
+    <ValidateCasingOnIdentifiers>True</ValidateCasingOnIdentifiers>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <OutputPath>bin\Release\</OutputPath>
+    <BuildScriptName>$(MSBuildProjectName).sql</BuildScriptName>
+    <TreatWarningsAsErrors>False</TreatWarningsAsErrors>
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <DefineDebug>false</DefineDebug>
+    <DefineTrace>true</DefineTrace>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <OutputPath>bin\Debug\</OutputPath>
+    <BuildScriptName>$(MSBuildProjectName).sql</BuildScriptName>
+    <TreatWarningsAsErrors>False</TreatWarningsAsErrors>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <DefineDebug>true</DefineDebug>
+    <DefineTrace>true</DefineTrace>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup>
+    <VisualStudioVersion Condition="'$(VisualStudioVersion)' == ''">17.0</VisualStudioVersion>
+    <SSDTExists Condition="Exists('$(MSBuildExtensionsPath)\Microsoft\VisualStudio\v$(VisualStudioVersion)\SSDT\Microsoft.Data.Tools.Schema.SqlTasks.targets')">True</SSDTExists>
+    <VisualStudioVersion Condition="'$(SSDTExists)' == ''">18.0</VisualStudioVersion>
+  </PropertyGroup>
+  <Import Condition="'$(SQLDBExtensionsRefPath)' != ''" Project="$(SQLDBExtensionsRefPath)\Microsoft.Data.Tools.Schema.SqlTasks.targets" />
+  <Import Condition="'$(SQLDBExtensionsRefPath)' == ''" Project="$(MSBuildExtensionsPath)\Microsoft\VisualStudio\v$(VisualStudioVersion)\SSDT\Microsoft.Data.Tools.Schema.SqlTasks.targets" />
+
+  <!-- ======================================================================== -->
+  <!-- 1. Security, Schemas, Database Roles & Partition Storage                 -->
+  <!-- ======================================================================== -->
+  <ItemGroup Label="Schema_Security">
+    <Folder Include="Security\" />
+    <Folder Include="Security\Schemas\" />
+    <Folder Include="Security\Roles\" />
+    <Folder Include="Storage\" />
+    <Build Include="Security\Schemas\auth.sql" />
+    <Build Include="Security\Schemas\mst.sql" />
+    <Build Include="Security\Schemas\adm.sql" />
+    <Build Include="Security\Schemas\sis.sql" />
+    <Build Include="Security\Schemas\fac.sql" />
+    <Build Include="Security\Schemas\tt.sql" />
+    <Build Include="Security\Schemas\att.sql" />
+    <Build Include="Security\Schemas\exam.sql" />
+    <Build Include="Security\Schemas\fee.sql" />
+    <Build Include="Security\Schemas\lib.sql" />
+    <Build Include="Security\Schemas\ht.sql" />
+    <Build Include="Security\Schemas\comm.sql" />
+    <Build Include="Security\Schemas\audit.sql" />
+    <Build Include="Security\Schemas\logging.sql" />
+    <Build Include="Security\Roles\cms_app.sql" />
+    <Build Include="Security\Roles\cms_log_writer.sql" />
+    <Build Include="Storage\PF_AuditLog_Yearly.sql" />
+    <Build Include="Storage\PS_AuditLog_Yearly.sql" />
+  </ItemGroup>
+
+  <!-- ======================================================================== -->
+  <!-- 2. Schema: auth (Owner: Sailen)                                          -->
+  <!-- ======================================================================== -->
+  <ItemGroup Label="Schema_auth">
+    <Folder Include="auth\" />
+    <Folder Include="auth\StoredProcedures\" />
+    <Build Include="auth\StoredProcedures\usp_AUTH_HealthCheck.sql" />
+  </ItemGroup>
+
+  <!-- ======================================================================== -->
+  <!-- 3. Schema: mst (Owner: Anushka)                                          -->
+  <!-- ======================================================================== -->
+  <ItemGroup Label="Schema_mst">
+    <!-- Reserved for Sprint 1 Master Data tables and stored procedures -->
+  </ItemGroup>
+
+  <!-- ======================================================================== -->
+  <!-- 4. Schema: adm (Owner: Sailen)                                           -->
+  <!-- ======================================================================== -->
+  <ItemGroup Label="Schema_adm">
+    <!-- Reserved for Sprint 2 Admissions tables and stored procedures -->
+  </ItemGroup>
+
+  <!-- ======================================================================== -->
+  <!-- 5. Schema: sis (Owner: Sailen)                                           -->
+  <!-- ======================================================================== -->
+  <ItemGroup Label="Schema_sis">
+    <!-- Reserved for Sprint 2 Student Information System & Portal tables/SPs -->
+  </ItemGroup>
+
+  <!-- ======================================================================== -->
+  <!-- 6. Schema: fac (Owner: Anushka)                                          -->
+  <!-- ======================================================================== -->
+  <ItemGroup Label="Schema_fac">
+    <!-- Reserved for Sprint 2 Faculty & Staff tables and stored procedures -->
+  </ItemGroup>
+
+  <!-- ======================================================================== -->
+  <!-- 7. Schema: tt (Owner: Anushka)                                           -->
+  <!-- ======================================================================== -->
+  <ItemGroup Label="Schema_tt">
+    <!-- Reserved for Sprint 2 Timetable tables and stored procedures -->
+  </ItemGroup>
+
+  <!-- ======================================================================== -->
+  <!-- 8. Schema: att (Owner: Anushka)                                          -->
+  <!-- ======================================================================== -->
+  <ItemGroup Label="Schema_att">
+    <!-- Reserved for Sprint 3 Attendance tables and stored procedures -->
+  </ItemGroup>
+
+  <!-- ======================================================================== -->
+  <!-- 9. Schema: exam (Owner: Sailen)                                          -->
+  <!-- ======================================================================== -->
+  <ItemGroup Label="Schema_exam">
+    <!-- Reserved for Sprint 4 Exams & Results tables and stored procedures -->
+  </ItemGroup>
+
+  <!-- ======================================================================== -->
+  <!-- 10. Schema: fee (Owner: Sailen)                                          -->
+  <!-- ======================================================================== -->
+  <ItemGroup Label="Schema_fee">
+    <!-- Reserved for Sprint 3 Fees & Finance tables and stored procedures -->
+  </ItemGroup>
+
+  <!-- ======================================================================== -->
+  <!-- 11. Schema: lib (Owner: Anushka)                                         -->
+  <!-- ======================================================================== -->
+  <ItemGroup Label="Schema_lib">
+    <!-- Reserved for Sprint 4 Library tables and stored procedures -->
+  </ItemGroup>
+
+  <!-- ======================================================================== -->
+  <!-- 12. Schema: ht (Owner: Anushka)                                          -->
+  <!-- ======================================================================== -->
+  <ItemGroup Label="Schema_ht">
+    <!-- Reserved for Sprint 4 Hostel & Transport tables and stored procedures -->
+  </ItemGroup>
+
+  <!-- ======================================================================== -->
+  <!-- 13. Schema: comm (Owner: Anushka)                                        -->
+  <!-- ======================================================================== -->
+  <ItemGroup Label="Schema_comm">
+    <Folder Include="comm\" />
+    <Folder Include="comm\Tables\" />
+    <Folder Include="comm\StoredProcedures\" />
+    <Build Include="comm\Tables\OutboxJobs.sql" />
+    <Build Include="comm\StoredProcedures\usp_COM_OutboxJob_ClaimBatch.sql" />
+    <Build Include="comm\StoredProcedures\usp_COM_OutboxJob_MarkComplete.sql" />
+    <Build Include="comm\StoredProcedures\usp_COM_OutboxJob_MarkFailed.sql" />
+  </ItemGroup>
+
+  <!-- ======================================================================== -->
+  <!-- 14. Schema: audit (Owner: Sailen)                                        -->
+  <!-- ======================================================================== -->
+  <ItemGroup Label="Schema_audit">
+    <Folder Include="audit\" />
+    <Folder Include="audit\Tables\" />
+    <Folder Include="audit\StoredProcedures\" />
+    <Build Include="audit\Tables\AuditLog.sql" />
+    <Build Include="audit\StoredProcedures\usp_AUD_AuditLog_Insert.sql" />
+    <Build Include="audit\StoredProcedures\usp_AUD_AuditLog_Search.sql" />
+  </ItemGroup>
+
+  <!-- ======================================================================== -->
+  <!-- 15. Schema: logging (Owner: Sailen)                                      -->
+  <!-- ======================================================================== -->
+  <ItemGroup Label="Schema_logging">
+    <Folder Include="logging\" />
+    <Folder Include="logging\Tables\" />
+    <Folder Include="logging\Types\" />
+    <Folder Include="logging\StoredProcedures\" />
+    <Build Include="logging\Tables\AppLogs.sql" />
+    <Build Include="logging\Types\AppLogTableType.sql" />
+    <Build Include="logging\StoredProcedures\usp_LOG_AppLogs_BulkInsert.sql" />
+  </ItemGroup>
+
+  <!-- ======================================================================== -->
+  <!-- 16. Post-Deployment Manifest & Idempotent Module Seeds (None ONLY)       -->
+  <!-- ======================================================================== -->
+  <ItemGroup Label="PostDeployment_Seeds">
+    <Folder Include="Scripts\" />
+    <Folder Include="Scripts\PostDeployment\" />
+    <Folder Include="Scripts\PostDeployment\Seeds\" />
+    <PostDeploy Include="Scripts\PostDeployment\Script.PostDeployment.sql" />
+    <None Include="Scripts\PostDeployment\Seeds\01_Auth_Seed.sql" />
+    <None Include="Scripts\PostDeployment\Seeds\02_MasterData_Seed.sql" />
+    <None Include="Scripts\PostDeployment\Seeds\03_Admissions_Seed.sql" />
+    <None Include="Scripts\PostDeployment\Seeds\04_SIS_Seed.sql" />
+    <None Include="Scripts\PostDeployment\Seeds\05_Faculty_Seed.sql" />
+    <None Include="Scripts\PostDeployment\Seeds\06_Timetable_Seed.sql" />
+    <None Include="Scripts\PostDeployment\Seeds\07_Attendance_Seed.sql" />
+    <None Include="Scripts\PostDeployment\Seeds\08_Exams_Seed.sql" />
+    <None Include="Scripts\PostDeployment\Seeds\09_Fees_Seed.sql" />
+    <None Include="Scripts\PostDeployment\Seeds\10_Library_Seed.sql" />
+    <None Include="Scripts\PostDeployment\Seeds\11_HostelTransport_Seed.sql" />
+    <None Include="Scripts\PostDeployment\Seeds\12_Communication_Seed.sql" />
+    <None Include="Scripts\PostDeployment\Seeds\13_Portal_Menu_Seed.sql" />
+    <None Include="Scripts\PostDeployment\Seeds\14_ReportsAudit_Menu_Seed.sql" />
+  </ItemGroup>
+
+  <!-- ======================================================================== -->
+  <!-- 17. Publish Profile Templates                                            -->
+  <!-- ======================================================================== -->
+  <ItemGroup Label="Publish_Profiles">
+    <Folder Include="Publish\" />
+    <None Include="Publish\LocalDev.template.publish.xml" />
+  </ItemGroup>
+</Project>

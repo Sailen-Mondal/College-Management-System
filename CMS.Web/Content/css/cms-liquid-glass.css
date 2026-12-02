@@ -1,0 +1,341 @@
+/* Author: Anushka */
+/* Date: 2026-12-02 */
+/* Purpose: Apple White Translucent Liquid Glass design system on Bootstrap 5.3 with WCAG AA contrast and A4 print support. */
+
+:root {
+    --cms-canvas-bg: #f5f7fa;
+    --cms-glass-chrome-bg: rgba(255, 255, 255, 0.76);
+    --cms-glass-surface-bg: rgba(255, 255, 255, 0.84);
+    --cms-glass-blur: blur(18px) saturate(180%);
+    --cms-glass-border: rgba(255, 255, 255, 0.85);
+    --cms-glass-edge: rgba(15, 23, 42, 0.08);
+    --cms-glass-shadow: 0 10px 30px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    --cms-solid-bg: #ffffff;
+    --cms-solid-border: #e2e8f0;
+    --cms-ink-primary: #0f172a;
+    --cms-ink-secondary: #334155;
+    --cms-ink-muted: #475569;
+    --cms-border-input: #64748b;
+    --cms-accent: #1d4ed8;
+    --cms-accent-soft: rgba(29, 78, 216, 0.10);
+    --cms-sidebar-width: 264px;
+    --cms-navbar-height: 60px;
+}
+
+html,
+body {
+    min-height: 100%;
+    background-color: var(--cms-canvas-bg);
+    color: var(--cms-ink-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+body.cms-body-shell {
+    background-image:
+        radial-gradient(circle at 12% 10%, rgba(29, 78, 216, 0.05), transparent 36%),
+        radial-gradient(circle at 88% 16%, rgba(14, 116, 144, 0.05), transparent 32%);
+    background-attachment: fixed;
+}
+
+/* Liquid Glass Chrome (max <= 3 simultaneous blur layers per viewport; never stack glass-on-glass) */
+.cms-glass-navbar {
+    min-height: var(--cms-navbar-height);
+    background: var(--cms-glass-chrome-bg);
+    -webkit-backdrop-filter: var(--cms-glass-blur);
+    backdrop-filter: var(--cms-glass-blur);
+    border-bottom: 1px solid var(--cms-glass-edge);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 4px 20px rgba(15, 23, 42, 0.04);
+    z-index: 1030;
+}
+
+.cms-glass-sidebar {
+    width: var(--cms-sidebar-width);
+    background: var(--cms-glass-chrome-bg);
+    -webkit-backdrop-filter: var(--cms-glass-blur);
+    backdrop-filter: var(--cms-glass-blur);
+    border-right: 1px solid var(--cms-glass-edge);
+    box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.78);
+}
+
+.cms-glass-surface {
+    background: var(--cms-glass-surface-bg);
+    -webkit-backdrop-filter: var(--cms-glass-blur);
+    backdrop-filter: var(--cms-glass-blur);
+    border: 1px solid var(--cms-glass-border);
+    box-shadow: var(--cms-glass-shadow);
+    border-radius: 14px;
+}
+
+.cms-glass-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.75rem;
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid var(--cms-glass-edge);
+    border-radius: 999px;
+    color: var(--cms-ink-secondary);
+    font-size: 0.8125rem;
+    font-weight: 500;
+}
+
+.cms-glass-modal .modal-content {
+    background: rgba(255, 255, 255, 0.90);
+    -webkit-backdrop-filter: var(--cms-glass-blur);
+    backdrop-filter: var(--cms-glass-blur);
+    border: 1px solid var(--cms-glass-border);
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16);
+    border-radius: 16px;
+}
+
+/* Crisp opaque #ffffff surfaces for dense ERP DataTables, marks/attendance sheets, and forms */
+.cms-solid-panel {
+    background-color: var(--cms-solid-bg);
+    border: 1px solid var(--cms-solid-border);
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.cms-solid-table {
+    background-color: var(--cms-solid-bg);
+    color: var(--cms-ink-primary);
+}
+
+.cms-solid-table thead th {
+    background-color: #f8fafc;
+    color: var(--cms-ink-secondary);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--cms-solid-border);
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+
+.cms-solid-table tbody td {
+    color: var(--cms-ink-primary);
+    border-color: #f1f5f9;
+    vertical-align: middle;
+}
+
+.cms-solid-panel .form-control,
+.cms-solid-panel .form-select,
+.cms-input-solid {
+    background-color: #ffffff;
+    color: var(--cms-ink-primary);
+    border: 1px solid var(--cms-border-input);
+}
+
+.cms-solid-panel .form-control:focus,
+.cms-solid-panel .form-select:focus,
+.cms-input-solid:focus {
+    border-color: var(--cms-accent);
+    box-shadow: 0 0 0 0.2rem rgba(29, 78, 216, 0.15);
+}
+
+/* Typography & WCAG 2.1 AA ink helpers */
+.cms-ink-primary {
+    color: var(--cms-ink-primary);
+}
+
+.cms-ink-secondary {
+    color: var(--cms-ink-secondary);
+}
+
+.cms-ink-muted {
+    color: var(--cms-ink-muted);
+}
+
+/* Layout Structure */
+.cms-shell-wrapper {
+    display: flex;
+    min-height: calc(100vh - var(--cms-navbar-height));
+}
+
+.cms-desktop-sidebar {
+    flex: 0 0 var(--cms-sidebar-width);
+    position: sticky;
+    top: var(--cms-navbar-height);
+    height: calc(100vh - var(--cms-navbar-height));
+    overflow-y: auto;
+}
+
+.cms-main-content {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 1.5rem;
+}
+
+.cms-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 8px;
+    color: var(--cms-ink-secondary);
+    text-decoration: none;
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.cms-nav-link:hover,
+.cms-nav-link:focus-visible {
+    background-color: rgba(15, 23, 42, 0.06);
+    color: var(--cms-ink-primary);
+}
+
+.cms-nav-link.active {
+    background-color: var(--cms-accent-soft);
+    color: var(--cms-accent);
+    font-weight: 600;
+}
+
+.cms-icon-svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.cms-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: 1px solid #cbd5e1;
+    background-color: #f8fafc;
+    color: var(--cms-ink-primary);
+}
+
+.cms-status-badge--ready {
+    background-color: #ecfdf5;
+    border-color: #86efac;
+    color: #065f46;
+}
+
+.cms-kbd-chip {
+    display: inline-block;
+    padding: 0.1rem 0.4rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--cms-ink-secondary);
+    background-color: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+}
+
+/* Mobile (< 768px): lighter 12px blur and offcanvas sidebar */
+@media (max-width: 767.98px) {
+    :root {
+        --cms-glass-blur: blur(12px) saturate(150%);
+    }
+
+    .cms-desktop-sidebar {
+        display: none;
+    }
+
+    .cms-main-content {
+        padding: 1rem;
+    }
+}
+
+/* 3-Way Fallback: Safari / OS Reduced Transparency, High Contrast, and Manual Solid Toggle */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .cms-glass-navbar,
+    .cms-glass-sidebar,
+    .cms-glass-surface,
+    .cms-glass-modal .modal-content {
+        background: #ffffff !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+        border-color: #cbd5e1 !important;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08) !important;
+    }
+}
+
+html.cms-solid-surface .cms-glass-navbar,
+html.cms-solid-surface .cms-glass-sidebar,
+html.cms-solid-surface .cms-glass-surface,
+html.cms-solid-surface .cms-glass-modal .modal-content,
+body.cms-solid-surface .cms-glass-navbar,
+body.cms-solid-surface .cms-glass-sidebar,
+body.cms-solid-surface .cms-glass-surface,
+body.cms-solid-surface .cms-glass-modal .modal-content {
+    background: #ffffff !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    border-color: #cbd5e1 !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08) !important;
+}
+
+/* Clean A4 Print Layout for Receipts, Hall Tickets, Certificates, Timetables & Grade Cards */
+@media print {
+    @page {
+        size: A4 portrait;
+        margin: 12mm;
+    }
+
+    html,
+    body {
+        background: #ffffff !important;
+        background-image: none !important;
+        color: #0f172a !important;
+        font-size: 10pt;
+    }
+
+    .cms-no-print,
+    .cms-glass-navbar,
+    .cms-glass-sidebar,
+    .cms-desktop-sidebar,
+    .offcanvas,
+    .modal,
+    .dataTables_wrapper .dt-buttons,
+    .dataTables_wrapper .dt-search,
+    .dataTables_wrapper .dt-paging,
+    .dataTables_filter,
+    .dataTables_paginate,
+    .dataTables_length {
+        display: none !important;
+    }
+
+    .cms-shell-wrapper {
+        display: block !important;
+    }
+
+    .cms-main-content {
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+    }
+
+    .cms-glass-surface,
+    .cms-solid-panel {
+        background: #ffffff !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+    }
+
+    table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+    }
+
+    tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+}

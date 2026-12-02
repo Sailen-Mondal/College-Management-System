@@ -1,0 +1,30 @@
+@{
+    ViewBag.Title = "Page Not Found (404)";
+    ViewBag.Breadcrumb = "Error 404";
+    var correlationId = ViewBag.CorrelationId as string;
+}
+
+<section class="py-4">
+    <div class="cms-glass-surface p-4 p-md-5 mx-auto" style="max-width: 620px;">
+        <div class="d-flex align-items-center gap-3 mb-3">
+            <svg class="cms-icon-svg cms-ink-primary" style="width: 32px; height: 32px;" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle>
+                <line x1="16.65" y1="16.65" x2="21" y2="21"></line>
+            </svg>
+            <div>
+                <p class="small text-uppercase fw-semibold cms-ink-muted mb-0">HTTP 404</p>
+                <h1 class="h4 fw-bold cms-ink-primary mb-0">Page or Module Route Not Found</h1>
+            </div>
+        </div>
+        <p class="cms-ink-secondary mb-3">
+            The requested module controller or record could not be located. Module feature pages are rolled out across Sprints 1 to 5.
+        </p>
+        @if (!string.IsNullOrWhiteSpace(correlationId))
+        {
+            <p class="small cms-ink-muted mb-3">Correlation ID: <code>@correlationId</code></p>
+        }
+        <a href="@Url.Action("Index", "Home", new { area = "" })" class="btn btn-primary btn-sm">
+            Return to Dashboard
+        </a>
+    </div>
+</section>
