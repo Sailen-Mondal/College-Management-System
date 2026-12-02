@@ -16,6 +16,7 @@ using Newtonsoft.Json;
 
 namespace CMS.Web.Areas.Communication.Controllers
 {
+    [Authorize]
     public class HomeController : Controller
     {
         private const string ApiPrefix = "api/v1/communication";
