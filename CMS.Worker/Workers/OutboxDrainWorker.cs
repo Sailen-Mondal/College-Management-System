@@ -1,9 +1,11 @@
 // Author: Sailen Mondal & Anushka
 // Date: 2026-12-02
-// Purpose: Outbox background worker draining comm.usp_COM_OutboxJob_ClaimBatch on configurable intervals.
+// Purpose: Outbox background worker draining comm.usp_COM_OutboxJob_ClaimBatch and dispatching through Email/SMS channels.
 
+using CMS.Business.Communication;
 using CMS.DataAccess.Communication;
 using CMS.DataAccess.Core;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace CMS.Worker.Workers
@@ -29,12 +31,24 @@ namespace CMS.Worker.Workers
         private readonly IOptionsMonitor<OutboxOptions> _outboxOptions;
         private readonly IOptions<DatabaseOptions> _databaseOptions;
         private readonly ILogger<OutboxDrainWorker> _logger;
+        private readonly IOutboxJobProcessor? _jobProcessor;
 
         public OutboxDrainWorker(
             IOutboxRepository outboxRepository,
             IOptionsMonitor<OutboxOptions> outboxOptions,
             IOptions<DatabaseOptions> databaseOptions,
             ILogger<OutboxDrainWorker> logger)
+            : this(outboxRepository, outboxOptions, databaseOptions, logger, null)
+        {
+        }
+
+        [ActivatorUtilitiesConstructor]
+        public OutboxDrainWorker(
+            IOutboxRepository outboxRepository,
+            IOptionsMonitor<OutboxOptions> outboxOptions,
+            IOptions<DatabaseOptions> databaseOptions,
+            ILogger<OutboxDrainWorker> logger,
+            IOutboxJobProcessor? jobProcessor)
         {
             ArgumentNullException.ThrowIfNull(outboxRepository);
             ArgumentNullException.ThrowIfNull(outboxOptions);
@@ -45,6 +59,7 @@ namespace CMS.Worker.Workers
             _outboxOptions = outboxOptions;
             _databaseOptions = databaseOptions;
             _logger = logger;
+            _jobProcessor = jobProcessor;
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -99,9 +114,13 @@ namespace CMS.Worker.Workers
             {
                 try
                 {
-                    // Phase 0 foundation completes claimed test jobs; Sprint 1 plugs SMTP/SMS channel dispatchers here.
+                    if (_jobProcessor != null)
+                    {
+                        await _jobProcessor.ProcessJobAsync(job, cancellationToken).ConfigureAwait(false);
+                    }
+
                     _logger.LogInformation(
-                        "Claimed outbox job {OutboxJobId} ({JobType}/{Channel}) for {Recipient}.",
+                        "Dispatched outbox job {OutboxJobId} ({JobType}/{Channel}) for {Recipient}.",
                         job.OutboxJobId,
                         job.JobType,
                         job.Channel,
@@ -114,8 +133,9 @@ namespace CMS.Worker.Workers
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     _logger.LogError(ex, "Failed processing outbox job {OutboxJobId}.", job.OutboxJobId);
+                    var retryDelaySeconds = Math.Min(3600, 60 * Math.Max(1, job.AttemptCount));
                     await _outboxRepository
-                        .MarkFailedAsync(job.OutboxJobId, ex.Message, 60, workerId, cancellationToken)
+                        .MarkFailedAsync(job.OutboxJobId, ex.Message, retryDelaySeconds, workerId, cancellationToken)
                         .ConfigureAwait(false);
                 }
             }

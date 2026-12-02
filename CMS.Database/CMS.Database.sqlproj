@@ -211,10 +211,20 @@
     <Folder Include="comm\" />
     <Folder Include="comm\Tables\" />
     <Folder Include="comm\StoredProcedures\" />
+    <Build Include="comm\Tables\NotificationTemplates.sql" />
     <Build Include="comm\Tables\OutboxJobs.sql" />
+    <Build Include="comm\Tables\SmsSandboxMessages.sql" />
+    <Build Include="comm\StoredProcedures\usp_COM_NotificationTemplate_GetByCode.sql" />
+    <Build Include="comm\StoredProcedures\usp_COM_NotificationTemplate_List.sql" />
+    <Build Include="comm\StoredProcedures\usp_COM_NotificationTemplate_Upsert.sql" />
     <Build Include="comm\StoredProcedures\usp_COM_OutboxJob_ClaimBatch.sql" />
+    <Build Include="comm\StoredProcedures\usp_COM_OutboxJob_Enqueue.sql" />
+    <Build Include="comm\StoredProcedures\usp_COM_OutboxJob_List.sql" />
     <Build Include="comm\StoredProcedures\usp_COM_OutboxJob_MarkComplete.sql" />
     <Build Include="comm\StoredProcedures\usp_COM_OutboxJob_MarkFailed.sql" />
+    <Build Include="comm\StoredProcedures\usp_COM_OutboxJob_RetryDeadLetter.sql" />
+    <Build Include="comm\StoredProcedures\usp_COM_SmsSandbox_Insert.sql" />
+    <Build Include="comm\StoredProcedures\usp_COM_SmsSandbox_List.sql" />
   </ItemGroup>
 
   <!-- ======================================================================== -->

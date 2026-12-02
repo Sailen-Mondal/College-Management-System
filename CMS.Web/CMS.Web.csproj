@@ -337,12 +337,16 @@
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_Communication_Compile">
     <Compile Include="Areas\Communication\CommunicationAreaRegistration.cs" />
+    <Compile Include="Areas\Communication\Controllers\HomeController.cs" />
+    <Compile Include="Areas\Communication\Models\CommunicationWorkspaceViewModel.cs" />
   </ItemGroup>
 
   <!-- ========================================================================= -->
   <!-- Module 12: Communication Content                                          -->
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_Communication_Content">
+    <Content Include="Areas\Communication\Views\Home\Index.cshtml" />
+    <Content Include="Areas\Communication\Views\_ViewStart.cshtml" />
     <Content Include="Areas\Communication\Views\web.config" />
   </ItemGroup>
 
