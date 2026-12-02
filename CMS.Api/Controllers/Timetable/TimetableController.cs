@@ -132,8 +132,15 @@ namespace CMS.Api.Controllers.Timetable
             CancellationToken cancellationToken)
         {
             await ValidateAsync(request, cancellationToken).ConfigureAwait(false);
-            var result = await _service.CheckClashesAsync(request, cancellationToken).ConfigureAwait(false);
-            return Ok(ApiEnvelope<TimetableClashCheckResultDto>.Ok(result, GetCorrelationId()));
+            try
+            {
+                var result = await _service.CheckClashesAsync(request, cancellationToken).ConfigureAwait(false);
+                return Ok(ApiEnvelope<TimetableClashCheckResultDto>.Ok(result, GetCorrelationId()));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(ApiEnvelope<TimetableClashCheckResultDto>.Fail("Timetable Clash Check Conflict", StatusCodes.Status409Conflict, ex.Message, GetCorrelationId(), HttpContext.Request.Path.Value));
+            }
         }
 
         [HttpPost("entries")]

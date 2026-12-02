@@ -76,12 +76,22 @@ namespace CMS.Business.Timetable
             if (request.IsActive)
             {
                 var existingSlots = await _repository
-                    .ListPeriodSlotsAsync(request.AcademicYearId, activeOnly: true, includeBreaks: true, cancellationToken)
+                    .ListPeriodSlotsAsync(request.AcademicYearId, activeOnly: null, includeBreaks: true, cancellationToken)
                     .ConfigureAwait(false);
+
+                var targetSlotId = request.PeriodSlotId;
+                if (!targetSlotId.HasValue)
+                {
+                    targetSlotId = existingSlots
+                        .FirstOrDefault(s =>
+                            s.AcademicYearId == request.AcademicYearId
+                            && string.Equals(s.SlotCode, request.SlotCode, StringComparison.OrdinalIgnoreCase))
+                        ?.PeriodSlotId;
+                }
 
                 var overlap = existingSlots.FirstOrDefault(s =>
                     s.IsActive
-                    && (!request.PeriodSlotId.HasValue || s.PeriodSlotId != request.PeriodSlotId.Value)
+                    && (!targetSlotId.HasValue || s.PeriodSlotId != targetSlotId.Value)
                     && s.AcademicYearId == request.AcademicYearId
                     && string.Equals(s.ShiftName, request.ShiftName, StringComparison.OrdinalIgnoreCase)
                     && s.StartTime < request.EndTime
@@ -176,14 +186,33 @@ namespace CMS.Business.Timetable
             CancellationToken cancellationToken = default)
         {
             var effectiveFacultyId = facultyId;
-            if (IsAuthenticatedCaller()
-                && !IsAdminOrRegistrarOrPrincipal()
-                && !_currentUser!.IsInRole(SecurityConstants.HOD)
-                && !_currentUser.IsInRole(SecurityConstants.EXAM_CONTROLLER)
-                && _currentUser.IsInRole(SecurityConstants.FACULTY)
-                && facultyId.HasValue)
+            if (IsAuthenticatedCaller() && facultyId.HasValue)
             {
-                effectiveFacultyId = await EnforceFacultySelfScopeAsync(facultyId, cancellationToken).ConfigureAwait(false);
+                if (IsAdminOrRegistrarOrPrincipal()
+                    || _currentUser!.IsInRole(SecurityConstants.HOD)
+                    || _currentUser.IsInRole(SecurityConstants.EXAM_CONTROLLER))
+                {
+                    if (_currentUser!.IsInRole(SecurityConstants.HOD)
+                        && !IsAdminOrRegistrarOrPrincipal()
+                        && _currentUser.DepartmentId.HasValue)
+                    {
+                        var facProfile = await _facultyRepository
+                            .GetProfileByIdAsync(facultyId: facultyId.Value, cancellationToken: cancellationToken)
+                            .ConfigureAwait(false);
+                        if (facProfile != null)
+                        {
+                            EnsureHodDepartmentAccess(facProfile.DepartmentId, "HOD can inspect faculty timetables only within their own department.");
+                        }
+                    }
+                }
+                else if (_currentUser.IsInRole(SecurityConstants.FACULTY))
+                {
+                    effectiveFacultyId = await EnforceFacultySelfScopeAsync(facultyId, cancellationToken).ConfigureAwait(false);
+                }
+                else
+                {
+                    throw new UnauthorizedAccessException("You are not authorized to filter timetable entries by faculty.");
+                }
             }
 
             return await _repository

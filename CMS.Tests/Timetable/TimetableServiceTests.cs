@@ -486,6 +486,49 @@ namespace CMS.Tests.Timetable
             Assert.Equal("%PDF-", Encoding.ASCII.GetString(bytes, 0, 5));
         }
 
+        [Fact]
+        public async Task UpsertPeriodSlotAsync_UpsertBySlotCodeWithoutId_DoesNotSelfOverlap()
+        {
+            var repoMock = new Mock<ITimetableRepository>();
+            repoMock.Setup(r => r.ListPeriodSlotsAsync(null, null, true, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[]
+                {
+                    BuildTeachingSlot(1, "P1", new TimeSpan(9, 30, 0), new TimeSpan(10, 25, 0)),
+                    BuildTeachingSlot(2, "P2", new TimeSpan(10, 25, 0), new TimeSpan(11, 20, 0))
+                });
+            repoMock.Setup(r => r.UpsertPeriodSlotAsync(It.IsAny<UpsertPeriodSlotRequest>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(1);
+
+            var service = new TimetableService(repoMock.Object, new Mock<IFacultyRepository>().Object, new QuestPdfDocumentRenderer());
+
+            // Updating P1 by SlotCode without PeriodSlotId must succeed without false self-overlap.
+            var id = await service.UpsertPeriodSlotAsync(new UpsertPeriodSlotRequest
+            {
+                SlotCode = "p1",
+                SlotName = "Period 1 (Updated)",
+                ShiftName = "Day",
+                PeriodNumber = 1,
+                StartTime = new TimeSpan(9, 35, 0),
+                EndTime = new TimeSpan(10, 25, 0),
+                WorkingDaysCsv = "1,2,3,4,5,6",
+                IsActive = true
+            });
+            Assert.Equal(1L, id);
+
+            // Extending P1 into P2's window must still fail as overlap against P2.
+            await Assert.ThrowsAsync<InvalidOperationException>(() => service.UpsertPeriodSlotAsync(new UpsertPeriodSlotRequest
+            {
+                SlotCode = "P1",
+                SlotName = "Period 1 (Overlap P2)",
+                ShiftName = "Day",
+                PeriodNumber = 1,
+                StartTime = new TimeSpan(9, 30, 0),
+                EndTime = new TimeSpan(10, 45, 0),
+                WorkingDaysCsv = "1,2,3,4,5,6",
+                IsActive = true
+            }));
+        }
+
         private static PeriodSlotDto BuildTeachingSlot(long id, string code, TimeSpan start, TimeSpan end)
         {
             return new PeriodSlotDto

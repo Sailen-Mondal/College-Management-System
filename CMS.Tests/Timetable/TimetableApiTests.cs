@@ -369,6 +369,64 @@ namespace CMS.Tests.Timetable
             Assert.Equal("%PDF-", Encoding.ASCII.GetString(bytes, 0, 5));
         }
 
+        [Fact]
+        public async Task Student_QueryEntriesByFacultyId_Returns403Forbidden()
+        {
+            var ttRepo = new Mock<ITimetableRepository>(MockBehavior.Strict);
+            var facRepo = new Mock<IFacultyRepository>(MockBehavior.Strict);
+
+            using var factory = CreateFactory(ttRepo.Object, facRepo.Object);
+            using var client = factory.CreateClient();
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", CreateJwt(SecurityConstants.STUDENT, studentId: 301));
+
+            var response = await client.GetAsync("/api/v1/timetable/entries?facultyId=1");
+
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task CheckClashes_InactivePeriodSlot_Returns409Conflict()
+        {
+            var ttRepo = new Mock<ITimetableRepository>();
+            ttRepo.Setup(r => r.ListPeriodSlotsAsync(1, null, true, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[]
+                {
+                    new PeriodSlotDto
+                    {
+                        PeriodSlotId = 9,
+                        SlotCode = "P9",
+                        SlotName = "Retired Slot",
+                        StartTime = new TimeSpan(17, 0, 0),
+                        EndTime = new TimeSpan(17, 50, 0),
+                        WorkingDaysCsv = "1,2,3,4,5",
+                        IsBreak = false,
+                        IsActive = false
+                    }
+                });
+
+            using var factory = CreateFactory(ttRepo.Object, new Mock<IFacultyRepository>().Object);
+            using var client = factory.CreateClient();
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", CreateJwt(SecurityConstants.HOD, departmentId: 1, facultyId: 1));
+
+            var response = await client.PostAsJsonAsync("/api/v1/timetable/entries/check-clashes", new UpsertTimetableEntryRequest
+            {
+                AcademicYearId = 1,
+                SemesterNumber = 1,
+                SectionId = 1,
+                CourseId = 1,
+                FacultyId = 1,
+                RoomId = 1,
+                PeriodSlotId = 9,
+                DayOfWeek = 1
+            });
+
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            var envelope = await response.Content.ReadFromJsonAsync<ApiEnvelope<TimetableClashCheckResultDto>>(JsonOptions);
+            Assert.NotNull(envelope);
+            Assert.False(envelope.Success);
+            Assert.Equal(409, envelope.Error?.Status);
+        }
+
         private WebApplicationFactory<Program> CreateFactory(
             ITimetableRepository timetableRepository,
             IFacultyRepository facultyRepository,
