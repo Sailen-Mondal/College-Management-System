@@ -1,0 +1,68 @@
+@model CMS.Web.Areas.Auth.Models.VerifyOtpViewModel
+@{
+    ViewBag.Title = "Two-Factor Verification";
+    ViewBag.Breadcrumb = "2FA Verification";
+}
+
+<section class="py-4">
+    <div class="cms-glass-surface p-4 p-md-5 mx-auto" style="max-width: 480px;">
+        <div class="d-flex align-items-center gap-3 mb-4">
+            <div class="p-2 rounded-3 bg-white border">
+                <svg class="cms-icon-svg cms-ink-primary" style="width: 24px; height: 24px;" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    <polyline points="9 12 11 14 15 10"></polyline>
+                </svg>
+            </div>
+            <div>
+                <p class="text-uppercase fw-semibold cms-ink-muted mb-0" style="font-size: 0.72rem; letter-spacing: 0.06em;">
+                    Two-Factor Authentication
+                </p>
+                <h1 class="h4 fw-bold cms-ink-primary mb-0">Verify Security Code</h1>
+            </div>
+        </div>
+
+        <p class="small cms-ink-secondary mb-3">
+            Enter the 6-digit verification OTP generated for
+            <strong class="cms-ink-primary">@(!string.IsNullOrWhiteSpace(Model.Username) ? Model.Username : "your account")</strong>.
+        </p>
+
+        @if (!string.IsNullOrWhiteSpace(Model.DevOtpPreview))
+        {
+            <div class="alert alert-info border small mb-3" role="status">
+                <strong>Development Sandbox OTP:</strong> <code>@Model.DevOtpPreview</code>
+            </div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+        {
+            <div class="alert alert-danger border small mb-3" role="alert">@Model.ErrorMessage</div>
+        }
+
+        @Html.ValidationSummary(true, "", new { @class = "alert alert-danger border small mb-3" })
+
+        @using (Html.BeginForm("VerifyOtp", "Account", new { area = "Auth" }, FormMethod.Post, new { autocomplete = "one-time-code" }))
+        {
+            @Html.AntiForgeryToken()
+            @Html.HiddenFor(m => m.ChallengeId)
+            @Html.HiddenFor(m => m.Username)
+            @Html.HiddenFor(m => m.ReturnUrl)
+            @Html.HiddenFor(m => m.DevOtpPreview)
+
+            <div class="mb-3">
+                @Html.LabelFor(m => m.OtpCode, new { @class = "form-label small fw-semibold cms-ink-secondary" })
+                @Html.TextBoxFor(m => m.OtpCode, new { @class = "form-control cms-input-solid text-center fw-semibold", style = "letter-spacing: 0.25em;", maxlength = "16", placeholder = "000000", autofocus = "autofocus", required = "required" })
+                @Html.ValidationMessageFor(m => m.OtpCode, "", new { @class = "text-danger small mt-1 d-block" })
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 fw-semibold py-2 mb-3">
+                Verify and Continue
+            </button>
+        }
+
+        <div class="text-center">
+            <a href="@Url.Action("Login", "Account", new { area = "Auth" })" class="small text-decoration-none">
+                Back to Sign In
+            </a>
+        </div>
+    </div>
+</section>

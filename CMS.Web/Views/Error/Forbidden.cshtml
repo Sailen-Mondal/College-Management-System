@@ -1,3 +1,5 @@
+@using System
+@using System.Globalization
 @{
     ViewBag.Title = "Access Denied (403)";
     ViewBag.Breadcrumb = "Error 403";
@@ -5,26 +7,56 @@
 }
 
 <section class="py-4">
-    <div class="cms-glass-surface p-4 p-md-5 mx-auto" style="max-width: 620px;">
-        <div class="d-flex align-items-center gap-3 mb-3">
-            <svg class="cms-icon-svg cms-ink-primary" style="width: 32px; height: 32px;" viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="12" cy="12" r="9"></circle>
-                <line x1="5.6" y1="5.6" x2="18.4" y2="18.4"></line>
-            </svg>
-            <div>
-                <p class="small text-uppercase fw-semibold cms-ink-muted mb-0">HTTP 403</p>
-                <h1 class="h4 fw-bold cms-ink-primary mb-0">Access Denied</h1>
-            </div>
+    <div class="cms-glass-surface p-4 p-md-5 mx-auto" style="max-width: 660px;">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <span class="cms-status-badge cms-status-badge--danger">
+                <svg class="cms-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <line x1="5.6" y1="5.6" x2="18.4" y2="18.4"></line>
+                </svg>
+                <span>HTTP 403 - Access Denied</span>
+            </span>
+            <span class="small cms-ink-muted">@DateTime.UtcNow.ToString("dd-MMM-yyyy HH:mm 'UTC'", CultureInfo.InvariantCulture)</span>
         </div>
+
+        <h1 class="h4 fw-bold cms-ink-primary mb-2">Permission Required for This Workspace</h1>
         <p class="cms-ink-secondary mb-3">
-            Your active role or department scope does not grant permission to view this resource.
+            Your active role, department assignment, or record ownership scope does not grant access to view or modify this resource.
         </p>
-        @if (!string.IsNullOrWhiteSpace(correlationId))
-        {
-            <p class="small cms-ink-muted mb-3">Correlation ID: <code>@correlationId</code></p>
-        }
-        <a href="@Url.Action("Index", "Home", new { area = "" })" class="btn btn-primary btn-sm">
-            Return to Dashboard
-        </a>
+
+        <div class="cms-solid-panel p-3 mb-4">
+            <div class="small fw-semibold cms-ink-primary mb-1">Next Steps</div>
+            <ul class="small cms-ink-secondary mb-0 ps-3">
+                <li>Return to your ERP overview or switch to an account with the required role.</li>
+                <li>If you believe this restriction is unexpected, share the diagnostic trace below with IT support.</li>
+            </ul>
+            @if (!string.IsNullOrWhiteSpace(correlationId))
+            {
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 mt-2 border-top">
+                    <span class="small cms-ink-muted">Correlation ID: <code>@correlationId</code></span>
+                    <button type="button"
+                            data-cms-action="copy-correlation"
+                            data-cms-copy-text="@correlationId"
+                            class="btn btn-outline-secondary btn-sm">
+                        Copy Trace ID
+                    </button>
+                </div>
+            }
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 cms-no-print">
+            <a href="@Url.Action("Index", "Home", new { area = "" })" class="btn btn-primary btn-sm">
+                Return to Dashboard
+            </a>
+            <button type="button"
+                    data-cms-action="back"
+                    data-fallback-url="@Url.Action("Index", "Home", new { area = "" })"
+                    class="btn btn-outline-secondary btn-sm">
+                Go Back
+            </button>
+            <a href="@Url.Action("Login", "Account", new { area = "Auth" })" class="btn btn-outline-secondary btn-sm">
+                Switch Account
+            </a>
+        </div>
     </div>
 </section>

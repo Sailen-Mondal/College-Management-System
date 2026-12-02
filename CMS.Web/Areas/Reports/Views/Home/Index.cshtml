@@ -1,0 +1,307 @@
+@using System.Globalization
+@using CMS.Models.Audit
+@model CMS.Web.Areas.Reports.Models.AuditLogViewerViewModel
+@{
+    ViewBag.Title = "Audit Log Viewer";
+    ViewBag.Breadcrumb = "Audit and Reports (audit)";
+    var entries = Model.Logs != null && Model.Logs.Items != null ? Model.Logs.Items : new List<AuditLogEntryDto>();
+    var totalCount = Model.Logs != null ? Model.Logs.TotalCount : 0;
+    var totalPages = Model.Logs != null && Model.Logs.TotalPages > 0 ? Model.Logs.TotalPages : 1;
+}
+
+<section class="cms-glass-surface p-4 mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+        <div>
+            <p class="text-uppercase fw-semibold cms-ink-muted mb-1" style="font-size: 0.75rem; letter-spacing: 0.06em;">
+                Module 14 - Statutory Audit Trail and Governance (FR-RPT-04)
+            </p>
+            <h1 class="h3 fw-bold cms-ink-primary mb-1">Audit Log Viewer</h1>
+            <p class="cms-ink-secondary mb-0">
+                Matching Entries: <strong>@totalCount</strong>
+                | Page: <strong>@Model.PageNumber</strong> of <strong>@totalPages</strong>
+                | Printed: <strong>@DateTimeOffset.UtcNow.ToString("dd-MMM-yyyy HH:mm", CultureInfo.InvariantCulture) UTC</strong>
+            </p>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2 cms-no-print">
+            <span class="cms-glass-pill">
+                <svg class="cms-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                </svg>
+                <span>@(Model.ApiConnected ? "Audit API Connected" : "API Offline / Auth Required")</span>
+            </span>
+            <button type="button" onclick="window.print()" class="btn btn-sm btn-light border cms-ink-secondary">
+                Print A4 Report
+            </button>
+        </div>
+    </div>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="alert alert-warning border shadow-sm mb-3" role="alert">@Model.ErrorMessage</div>
+}
+
+<section class="cms-solid-panel p-3 mb-3 cms-no-print">
+    @using (Html.BeginForm("Index", "Home", new { area = "Reports" }, FormMethod.Get, new { @class = "row g-2 align-items-end" }))
+    {
+        <div class="col-6 col-md-2">
+            <label class="form-label small fw-semibold cms-ink-secondary" for="moduleCode">Module</label>
+            <select id="moduleCode" name="moduleCode" class="form-select form-select-sm cms-input-solid">
+                <option value="">All Modules</option>
+                @foreach (var mod in Model.ModuleOptions)
+                {
+                    <option value="@mod" @(string.Equals(Model.ModuleCode, mod, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@mod</option>
+                }
+            </select>
+        </div>
+
+        <div class="col-6 col-md-2">
+            <label class="form-label small fw-semibold cms-ink-secondary" for="entityName">Entity</label>
+            <input id="entityName" name="entityName" value="@Model.EntityName" class="form-control form-control-sm cms-input-solid" placeholder="e.g. auth.Users" maxlength="128" />
+        </div>
+
+        <div class="col-6 col-md-2">
+            <label class="form-label small fw-semibold cms-ink-secondary" for="action">Action</label>
+            <input id="action" name="action" list="auditActionSuggestions" value="@Model.Action" class="form-control form-control-sm cms-input-solid" placeholder="e.g. LOGIN" maxlength="32" />
+            <datalist id="auditActionSuggestions">
+                @foreach (var act in Model.ActionOptions)
+                {
+                    <option value="@act"></option>
+                }
+            </datalist>
+        </div>
+
+        <div class="col-6 col-md-2">
+            <label class="form-label small fw-semibold cms-ink-secondary" for="fromUtc">From (UTC)</label>
+            <input id="fromUtc" name="fromUtc" type="date" value="@Model.FromUtc" class="form-control form-control-sm cms-input-solid" />
+        </div>
+
+        <div class="col-6 col-md-2">
+            <label class="form-label small fw-semibold cms-ink-secondary" for="toUtc">To (UTC)</label>
+            <input id="toUtc" name="toUtc" type="date" value="@Model.ToUtc" class="form-control form-control-sm cms-input-solid" />
+        </div>
+
+        <div class="col-6 col-md-2">
+            <label class="form-label small fw-semibold cms-ink-secondary" for="pageSize">Rows</label>
+            <select id="pageSize" name="pageSize" class="form-select form-select-sm cms-input-solid">
+                <option value="10" @(Model.PageSize == 10 ? "selected" : "")>10</option>
+                <option value="25" @(Model.PageSize == 25 ? "selected" : "")>25</option>
+                <option value="50" @(Model.PageSize == 50 ? "selected" : "")>50</option>
+                <option value="100" @(Model.PageSize == 100 ? "selected" : "")>100</option>
+            </select>
+        </div>
+
+        <div class="col-12 col-md-5">
+            <label class="form-label small fw-semibold cms-ink-secondary" for="searchTerm">Search User / Entity ID / JSON</label>
+            <input id="searchTerm" name="searchTerm" value="@Model.SearchTerm" class="form-control form-control-sm cms-input-solid" placeholder="Search actor username, entity ID, or diff text" maxlength="150" />
+        </div>
+
+        <div class="col-12 col-md-4">
+            <label class="form-label small fw-semibold cms-ink-secondary" for="correlationId">Correlation ID</label>
+            <input id="correlationId" name="correlationId" value="@Model.CorrelationId" class="form-control form-control-sm cms-input-solid" placeholder="Optional trace ID" maxlength="64" />
+        </div>
+
+        <div class="col-12 col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary flex-fill">Search Audit Logs</button>
+            <a href="@Url.Action("Index", "Home", new { area = "Reports" })" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    }
+</section>
+
+<section class="cms-solid-panel p-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 fw-bold cms-ink-primary mb-0">Immutable Partitioned Audit Trail</h2>
+        <span class="small cms-ink-muted">7-Year Statutory Retention (RCSI)</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-sm table-hover cms-solid-table align-middle mb-0" aria-label="Audit Log Entries">
+            <thead>
+                <tr>
+                    <th scope="col">Timestamp (UTC)</th>
+                    <th scope="col">Module</th>
+                    <th scope="col">Action</th>
+                    <th scope="col">Entity / Record</th>
+                    <th scope="col">Actor</th>
+                    <th scope="col">IP / Trace</th>
+                    <th scope="col" class="cms-no-print">Diff</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in entries)
+                {
+                    var formattedDate = item.CreatedAtUtc.ToString("dd-MMM-yyyy HH:mm:ss", CultureInfo.InvariantCulture);
+                    var hasDiff = !string.IsNullOrWhiteSpace(item.OldValuesJson) || !string.IsNullOrWhiteSpace(item.NewValuesJson);
+                    var actorDisplay = !string.IsNullOrWhiteSpace(item.UserName)
+                        ? item.UserName
+                        : (item.UserId.HasValue ? "User #" + item.UserId.Value.ToString(CultureInfo.InvariantCulture) : "System");
+                    var shortCorrelation = !string.IsNullOrWhiteSpace(item.CorrelationId) && item.CorrelationId.Length > 12
+                        ? item.CorrelationId.Substring(0, 12) + "..."
+                        : item.CorrelationId;
+
+                    <tr>
+                        <td class="small cms-ink-secondary text-nowrap">@formattedDate</td>
+                        <td>
+                            <span class="cms-status-badge">@item.ModuleCode</span>
+                        </td>
+                        <td>
+                            <span class="cms-status-badge">
+                                <svg class="cms-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                                </svg>
+                                <span>@item.Action</span>
+                            </span>
+                        </td>
+                        <td>
+                            <div class="fw-semibold cms-ink-primary">@item.EntityName</div>
+                            <div class="small cms-ink-muted">ID: <code>@item.EntityId</code></div>
+                        </td>
+                        <td>
+                            <div class="fw-semibold cms-ink-primary">@actorDisplay</div>
+                            @if (!string.IsNullOrWhiteSpace(item.UserRole))
+                            {
+                                <div class="small cms-ink-muted">@item.UserRole</div>
+                            }
+                        </td>
+                        <td class="small cms-ink-secondary">
+                            <div>@(!string.IsNullOrWhiteSpace(item.IpAddress) ? item.IpAddress : "-")</div>
+                            @if (!string.IsNullOrWhiteSpace(shortCorrelation))
+                            {
+                                <div class="cms-ink-muted"><code>@shortCorrelation</code></div>
+                            }
+                            @if (item.IsPiiScrubbed)
+                            {
+                                <span class="cms-status-badge mt-1">DPDP Scrubbed</span>
+                            }
+                        </td>
+                        <td class="cms-no-print">
+                            @if (hasDiff)
+                            {
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-secondary py-0 px-2"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#auditDiffModal"
+                                        data-audit-id="@item.AuditLogId"
+                                        data-audit-meta="@(item.ModuleCode + " / " + item.Action + " / " + item.EntityName + " #" + item.EntityId + " at " + formattedDate + " UTC")"
+                                        data-audit-old="@(item.OldValuesJson ?? string.Empty)"
+                                        data-audit-new="@(item.NewValuesJson ?? string.Empty)">
+                                    View Diff
+                                </button>
+                            }
+                            else
+                            {
+                                <span class="small cms-ink-muted">-</span>
+                            }
+                        </td>
+                    </tr>
+                }
+                @if (entries.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="text-center cms-ink-muted py-4">No audit log entries matched the selected filters.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Model.Logs != null && Model.Logs.TotalPages > 1)
+    {
+        <div class="d-flex justify-content-between align-items-center pt-3 mt-3 border-top cms-no-print">
+            <div>
+                @if (Model.Logs.HasPreviousPage)
+                {
+                    <a href="@Url.Action("Index", "Home", new { area = "Reports", moduleCode = Model.ModuleCode, entityName = Model.EntityName, action = Model.Action, fromUtc = Model.FromUtc, toUtc = Model.ToUtc, searchTerm = Model.SearchTerm, correlationId = Model.CorrelationId, pageNumber = Model.Logs.PageNumber - 1, pageSize = Model.PageSize })"
+                       class="btn btn-sm btn-outline-secondary">Previous</a>
+                }
+            </div>
+            <span class="small cms-ink-muted">Showing page @Model.Logs.PageNumber of @Model.Logs.TotalPages (@totalCount total records)</span>
+            <div>
+                @if (Model.Logs.HasNextPage)
+                {
+                    <a href="@Url.Action("Index", "Home", new { area = "Reports", moduleCode = Model.ModuleCode, entityName = Model.EntityName, action = Model.Action, fromUtc = Model.FromUtc, toUtc = Model.ToUtc, searchTerm = Model.SearchTerm, correlationId = Model.CorrelationId, pageNumber = Model.Logs.PageNumber + 1, pageSize = Model.PageSize })"
+                       class="btn btn-sm btn-outline-secondary">Next</a>
+                }
+            </div>
+        </div>
+    }
+</section>
+
+<div class="modal fade cms-glass-modal cms-no-print" id="auditDiffModal" tabindex="-1" aria-labelledby="auditDiffModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header border-bottom border-light-subtle">
+                <div>
+                    <h2 class="modal-title h6 fw-bold cms-ink-primary mb-0" id="auditDiffModalTitle">Audit Payload Diff</h2>
+                    <div id="auditDiffMeta" class="small cms-ink-muted"></div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-12 col-md-6">
+                        <div class="cms-solid-panel p-3 h-100">
+                            <h3 class="h6 fw-semibold cms-ink-secondary mb-2">Previous Values (OldValuesJson)</h3>
+                            <pre id="auditDiffOldPre" class="small cms-ink-primary mb-0" style="white-space: pre-wrap; word-break: break-word;"></pre>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <div class="cms-solid-panel p-3 h-100">
+                            <h3 class="h6 fw-semibold cms-ink-secondary mb-2">Updated Values (NewValuesJson)</h3>
+                            <pre id="auditDiffNewPre" class="small cms-ink-primary mb-0" style="white-space: pre-wrap; word-break: break-word;"></pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-top border-light-subtle">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+        (function () {
+            var diffModal = document.getElementById("auditDiffModal");
+            if (!diffModal) {
+                return;
+            }
+
+            function formatJsonSafe(raw) {
+                if (!raw || !raw.trim()) {
+                    return "(none)";
+                }
+                try {
+                    return JSON.stringify(JSON.parse(raw), null, 2);
+                } catch (err) {
+                    return raw;
+                }
+            }
+
+            diffModal.addEventListener("show.bs.modal", function (event) {
+                var button = event.relatedTarget;
+                if (!button) {
+                    return;
+                }
+
+                var metaEl = document.getElementById("auditDiffMeta");
+                var oldEl = document.getElementById("auditDiffOldPre");
+                var newEl = document.getElementById("auditDiffNewPre");
+
+                if (metaEl) {
+                    metaEl.textContent = button.getAttribute("data-audit-meta") || "";
+                }
+                if (oldEl) {
+                    oldEl.textContent = formatJsonSafe(button.getAttribute("data-audit-old"));
+                }
+                if (newEl) {
+                    newEl.textContent = formatJsonSafe(button.getAttribute("data-audit-new"));
+                }
+            });
+        })();
+    </script>
+}

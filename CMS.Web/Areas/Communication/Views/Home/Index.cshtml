@@ -1,0 +1,196 @@
+@using System.Globalization
+@using CMS.Models.Communication
+@model CMS.Web.Areas.Communication.Models.CommunicationWorkspaceViewModel
+@{
+    ViewBag.Title = "Communication and Outbox Core";
+    ViewBag.Breadcrumb = "Communication (comm)";
+    var tab = Model.ActiveTab ?? "outbox";
+}
+
+<section class="cms-glass-surface p-4 mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+        <div>
+            <p class="text-uppercase fw-semibold cms-ink-muted mb-1" style="font-size: 0.75rem; letter-spacing: 0.06em;">
+                Module 12 - Transactional Outbox, Templates and SMS Sandbox
+            </p>
+            <h1 class="h3 fw-bold cms-ink-primary mb-1">Communication Engine</h1>
+            <p class="cms-ink-secondary mb-0">
+                Outbox Jobs: <strong>@Model.OutboxJobs.Count</strong> | Templates: <strong>@Model.Templates.Count</strong> | Sandbox SMS: <strong>@Model.SmsSandboxMessages.Count</strong>
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 cms-no-print">
+            <span class="cms-glass-pill">@(Model.ApiConnected ? "API Connected" : "API Offline / Auth Required")</span>
+            @using (Html.BeginForm("DrainNow", "Home", new { area = "Communication" }, FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-sm btn-primary">Drain Pending Outbox</button>
+            }
+        </div>
+    </div>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+{
+    <div class="alert alert-success border shadow-sm mb-3" role="status">@Model.StatusMessage</div>
+}
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="alert alert-warning border shadow-sm mb-3" role="alert">@Model.ErrorMessage</div>
+}
+
+<ul class="nav nav-tabs mb-3 cms-no-print" role="tablist">
+    <li class="nav-item">
+        <a class="nav-link @(tab == "outbox" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "outbox" })">Outbox Queue</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(tab == "templates" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "templates" })">Notification Templates</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(tab == "sandbox" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "sandbox" })">In-App SMS Sandbox</a>
+    </li>
+</ul>
+
+@if (tab == "outbox")
+{
+    <section class="cms-solid-panel p-3">
+        <h2 class="h5 fw-bold cms-ink-primary mb-3">Outbox Job Queue</h2>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>ID</th><th>Job Type</th><th>Channel</th><th>Recipient</th><th>Status</th><th>Attempts</th><th>Created (UTC)</th><th>Action</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var j in Model.OutboxJobs)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@j.OutboxJobId</td>
+                            <td>@j.JobType</td>
+                            <td>@j.Channel</td>
+                            <td>@j.Recipient</td>
+                            <td><span class="badge bg-light text-dark border">@j.Status</span></td>
+                            <td>@j.AttemptCount / @j.MaxAttempts</td>
+                            <td>@j.CreatedAtUtc.ToString("dd-MMM-yyyy HH:mm", CultureInfo.InvariantCulture)</td>
+                            <td>
+                                @if (j.Status == OutboxJobStatuses.Failed || j.Status == OutboxJobStatuses.DeadLetter)
+                                {
+                                    using (Html.BeginForm("RetryJob", "Home", new { area = "Communication" }, FormMethod.Post))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="outboxJobId" value="@j.OutboxJobId" />
+                                        <button type="submit" class="btn btn-sm btn-outline-primary">Retry</button>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="cms-ink-muted">-</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    @if (Model.OutboxJobs.Count == 0)
+                    {
+                        <tr><td colspan="8" class="text-center cms-ink-muted py-3">No outbox jobs found.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+else if (tab == "templates")
+{
+    <div class="row g-3">
+        <div class="col-12 col-lg-8">
+            <section class="cms-solid-panel p-3">
+                <h2 class="h5 fw-bold cms-ink-primary mb-3">Notification Templates (@Model.Templates.Count)</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr><th>Code</th><th>Name</th><th>Channel</th><th>DLT Template ID</th><th>Active</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var t in Model.Templates)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@t.TemplateCode</td>
+                                    <td>@t.TemplateName</td>
+                                    <td>@t.Channel</td>
+                                    <td>@(t.DltTemplateId ?? "-")</td>
+                                    <td>@(t.IsActive ? "Active" : "Inactive")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+        <div class="col-12 col-lg-4 cms-no-print">
+            <section class="cms-solid-panel p-3">
+                <h2 class="h6 fw-bold cms-ink-primary mb-3">Add or Update Template</h2>
+                @using (Html.BeginForm("SaveTemplate", "Home", new { area = "Communication" }, FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="TemplateCode">Template Code</label>
+                        <input id="TemplateCode" name="TemplateCode" class="form-control form-control-sm border-secondary" required />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="TemplateName">Template Name</label>
+                        <input id="TemplateName" name="TemplateName" class="form-control form-control-sm border-secondary" required />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="Channel">Channel</label>
+                        <select id="Channel" name="Channel" class="form-select form-select-sm border-secondary">
+                            @foreach (var ch in NotificationChannels.All)
+                            {
+                                <option value="@ch">@ch</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="SubjectTemplate">Subject Template</label>
+                        <input id="SubjectTemplate" name="SubjectTemplate" class="form-control form-control-sm border-secondary" />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="BodyTemplate">Body Template</label>
+                        <textarea id="BodyTemplate" name="BodyTemplate" rows="3" class="form-control form-control-sm border-secondary" required></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="DltTemplateId">DLT Template ID</label>
+                        <input id="DltTemplateId" name="DltTemplateId" class="form-control form-control-sm border-secondary" />
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Save Template</button>
+                }
+            </section>
+        </div>
+    </div>
+}
+else
+{
+    <section class="cms-solid-panel p-3">
+        <h2 class="h5 fw-bold cms-ink-primary mb-3">In-App SMS Sandbox Log (Dev / UAT)</h2>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>ID</th><th>Mobile</th><th>Job Type</th><th>DLT ID</th><th>Message</th><th>Sent (UTC)</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in Model.SmsSandboxMessages)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@s.SmsSandboxMessageId</td>
+                            <td>@s.RecipientMobile</td>
+                            <td>@s.JobType</td>
+                            <td>@(s.DltTemplateId ?? "-")</td>
+                            <td>@s.MessageText</td>
+                            <td>@s.CreatedAtUtc.ToString("dd-MMM-yyyy HH:mm", CultureInfo.InvariantCulture)</td>
+                        </tr>
+                    }
+                    @if (Model.SmsSandboxMessages.Count == 0)
+                    {
+                        <tr><td colspan="6" class="text-center cms-ink-muted py-3">No sandbox SMS messages logged yet.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}

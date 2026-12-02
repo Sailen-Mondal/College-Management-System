@@ -34,3 +34,9 @@ CREATE NONCLUSTERED INDEX [IX_audit_AuditLog_User]
     WHERE ([UserId] IS NOT NULL)
     ON [PS_AuditLog_Yearly]([CreatedAtUtc]);
 GO
+
+CREATE NONCLUSTERED INDEX [IX_audit_AuditLog_CreatedAtUtc]
+    ON [audit].[AuditLog] ([CreatedAtUtc] DESC, [AuditLogId] DESC)
+    INCLUDE ([ModuleCode], [EntityName], [Action], [UserName])
+    ON [PS_AuditLog_Yearly]([CreatedAtUtc]);
+GO

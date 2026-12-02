@@ -1,22 +1,25 @@
 /* Author: Anushka */
 /* Date: 2026-12-02 */
-/* Purpose: Apple White Translucent Liquid Glass design system on Bootstrap 5.3 with WCAG AA contrast and A4 print support. */
+/* Purpose: Apple White Translucent Liquid Glass design system on Bootstrap 5.3 with WCAG 2.1 AA contrast, <=3 blur cap, 3-way Safari fallback, and A4 print reset. */
 
 :root {
     --cms-canvas-bg: #f5f7fa;
-    --cms-glass-chrome-bg: rgba(255, 255, 255, 0.76);
-    --cms-glass-surface-bg: rgba(255, 255, 255, 0.84);
+    --cms-glass-chrome-bg: rgba(255, 255, 255, 0.78);
+    --cms-glass-surface-bg: rgba(255, 255, 255, 0.86);
+    --cms-glass-modal-bg: rgba(255, 255, 255, 0.92);
     --cms-glass-blur: blur(18px) saturate(180%);
-    --cms-glass-border: rgba(255, 255, 255, 0.85);
-    --cms-glass-edge: rgba(15, 23, 42, 0.08);
-    --cms-glass-shadow: 0 10px 30px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    --cms-glass-border: rgba(255, 255, 255, 0.88);
+    --cms-glass-edge: rgba(15, 23, 42, 0.10);
+    --cms-glass-shadow: 0 10px 30px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.94);
     --cms-solid-bg: #ffffff;
+    --cms-solid-subtle-bg: #f8fafc;
     --cms-solid-border: #e2e8f0;
     --cms-ink-primary: #0f172a;
     --cms-ink-secondary: #334155;
     --cms-ink-muted: #475569;
     --cms-border-input: #64748b;
     --cms-accent: #1d4ed8;
+    --cms-accent-ink: #1e40af;
     --cms-accent-soft: rgba(29, 78, 216, 0.10);
     --cms-sidebar-width: 264px;
     --cms-navbar-height: 60px;
@@ -38,14 +41,42 @@ body.cms-body-shell {
     background-attachment: fixed;
 }
 
-/* Liquid Glass Chrome (max <= 3 simultaneous blur layers per viewport; never stack glass-on-glass) */
+/* Skip link and WCAG 2.1 AA focus-visible indicators */
+.cms-skip-link {
+    position: fixed;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 1090;
+    padding: 0.5rem 0.9rem;
+    background-color: var(--cms-solid-bg);
+    color: var(--cms-ink-primary);
+    border: 2px solid var(--cms-accent);
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+}
+
+.cms-nav-link:focus-visible,
+.cms-nav-sublink:focus-visible,
+.cms-command-item:focus-visible,
+.cms-glass-navbar .btn:focus-visible,
+.cms-glass-surface .btn:focus-visible,
+.cms-glass-modal .btn:focus-visible,
+.cms-solid-panel .btn:focus-visible {
+    outline: 2px solid var(--cms-accent);
+    outline-offset: 2px;
+}
+
+/* Liquid Glass Chrome (max <= 3 simultaneous backdrop-filter layers per viewport; never stack glass-on-glass) */
 .cms-glass-navbar {
     min-height: var(--cms-navbar-height);
     background: var(--cms-glass-chrome-bg);
     -webkit-backdrop-filter: var(--cms-glass-blur);
     backdrop-filter: var(--cms-glass-blur);
     border-bottom: 1px solid var(--cms-glass-edge);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 4px 20px rgba(15, 23, 42, 0.04);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.94), 0 4px 20px rgba(15, 23, 42, 0.04);
     z-index: 1030;
 }
 
@@ -55,7 +86,7 @@ body.cms-body-shell {
     -webkit-backdrop-filter: var(--cms-glass-blur);
     backdrop-filter: var(--cms-glass-blur);
     border-right: 1px solid var(--cms-glass-edge);
-    box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.78);
+    box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.80);
 }
 
 .cms-glass-surface {
@@ -67,12 +98,20 @@ body.cms-body-shell {
     border-radius: 14px;
 }
 
+.cms-glass-drawer {
+    background: var(--cms-glass-modal-bg);
+    -webkit-backdrop-filter: var(--cms-glass-blur);
+    backdrop-filter: var(--cms-glass-blur);
+    border-left: 1px solid var(--cms-glass-edge);
+    box-shadow: -12px 0 36px rgba(15, 23, 42, 0.12);
+}
+
 .cms-glass-pill {
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
     padding: 0.35rem 0.75rem;
-    background: rgba(255, 255, 255, 0.88);
+    background: rgba(255, 255, 255, 0.94);
     border: 1px solid var(--cms-glass-edge);
     border-radius: 999px;
     color: var(--cms-ink-secondary);
@@ -81,29 +120,68 @@ body.cms-body-shell {
 }
 
 .cms-glass-modal .modal-content {
-    background: rgba(255, 255, 255, 0.90);
+    background: var(--cms-glass-modal-bg);
     -webkit-backdrop-filter: var(--cms-glass-blur);
     backdrop-filter: var(--cms-glass-blur);
     border: 1px solid var(--cms-glass-border);
-    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16);
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.95);
     border-radius: 16px;
+}
+
+.cms-glass-divider {
+    border-color: var(--cms-glass-edge) !important;
+}
+
+/* Defensive anti-stacking: prevent glass-on-glass if a surface is nested inside chrome or another surface */
+.cms-glass-navbar .cms-glass-surface,
+.cms-glass-sidebar .cms-glass-surface,
+.cms-glass-surface .cms-glass-surface,
+.cms-glass-modal .cms-glass-surface,
+.cms-glass-drawer .cms-glass-surface {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: var(--cms-solid-bg);
+    border-color: var(--cms-solid-border);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+/* Layer budget enforcement: hidden overlays allocate 0 layers; modal/offcanvas suspends background surface blur */
+.offcanvas.cms-glass-sidebar:not(.show):not(.showing):not(.hiding),
+.cms-glass-drawer:not(.show):not(.showing):not(.hiding),
+.cms-glass-modal:not(.show) .modal-content {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+body.modal-open .cms-main-content .cms-glass-surface,
+body.cms-offcanvas-open .cms-main-content .cms-glass-surface,
+.cms-main-content .cms-glass-surface ~ .cms-glass-surface,
+.cms-glass-surface.cms-blur-deferred {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: rgba(255, 255, 255, 0.94);
 }
 
 /* Crisp opaque #ffffff surfaces for dense ERP DataTables, marks/attendance sheets, and forms */
 .cms-solid-panel {
     background-color: var(--cms-solid-bg);
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
     border: 1px solid var(--cms-solid-border);
     border-radius: 12px;
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    color: var(--cms-ink-primary);
 }
 
-.cms-solid-table {
+.cms-solid-table,
+.cms-solid-panel .table {
     background-color: var(--cms-solid-bg);
     color: var(--cms-ink-primary);
 }
 
-.cms-solid-table thead th {
-    background-color: #f8fafc;
+.cms-solid-table thead th,
+.cms-solid-panel .table thead th {
+    background-color: var(--cms-solid-subtle-bg);
     color: var(--cms-ink-secondary);
     font-size: 0.78rem;
     font-weight: 600;
@@ -115,28 +193,89 @@ body.cms-body-shell {
     z-index: 2;
 }
 
-.cms-solid-table tbody td {
+.cms-solid-table tbody td,
+.cms-solid-panel .table tbody td {
+    background-color: var(--cms-solid-bg);
     color: var(--cms-ink-primary);
     border-color: #f1f5f9;
     vertical-align: middle;
 }
 
-.cms-solid-panel .form-control,
-.cms-solid-panel .form-select,
-.cms-input-solid {
-    background-color: #ffffff;
+.cms-sheet-scroll {
+    max-height: 68vh;
+    overflow: auto;
+    background-color: var(--cms-solid-bg);
+    border: 1px solid var(--cms-solid-border);
+    border-radius: 8px;
+}
+
+.cms-solid-panel .form-control:not(.is-invalid):not(.is-valid),
+.cms-solid-panel .form-select:not(.is-invalid):not(.is-valid),
+.cms-solid-form .form-control:not(.is-invalid):not(.is-valid),
+.cms-solid-form .form-select:not(.is-invalid):not(.is-valid),
+.cms-input-solid:not(.is-invalid):not(.is-valid) {
+    background-color: var(--cms-solid-bg);
     color: var(--cms-ink-primary);
-    border: 1px solid var(--cms-border-input);
+    border: 1px solid var(--cms-border-input) !important;
+}
+
+.cms-solid-panel .form-check-input:not(:checked):not(.is-invalid),
+.cms-solid-form .form-check-input:not(:checked):not(.is-invalid) {
+    background-color: var(--cms-solid-bg);
+    border-color: var(--cms-border-input);
+}
+
+.cms-solid-panel .form-control::placeholder,
+.cms-solid-form .form-control::placeholder,
+.cms-input-solid::placeholder {
+    color: var(--cms-ink-muted);
+    opacity: 1;
 }
 
 .cms-solid-panel .form-control:focus,
 .cms-solid-panel .form-select:focus,
+.cms-solid-form .form-control:focus,
+.cms-solid-form .form-select:focus,
 .cms-input-solid:focus {
-    border-color: var(--cms-accent);
-    box-shadow: 0 0 0 0.2rem rgba(29, 78, 216, 0.15);
+    background-color: var(--cms-solid-bg);
+    color: var(--cms-ink-primary);
+    border-color: var(--cms-accent) !important;
+    box-shadow: 0 0 0 0.2rem rgba(29, 78, 216, 0.16);
 }
 
-/* Typography & WCAG 2.1 AA ink helpers */
+.cms-solid-panel code,
+.cms-glass-surface code,
+.cms-glass-modal code {
+    color: var(--cms-ink-primary);
+    background-color: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    padding: 0.1rem 0.35rem;
+    border-radius: 4px;
+    font-size: 0.84em;
+}
+
+/* Chrome and panel secondary buttons with WCAG AA contrast */
+.cms-glass-navbar .btn-light,
+.cms-glass-navbar .btn-outline-secondary,
+.cms-glass-surface .btn-outline-secondary,
+.cms-glass-modal .btn-outline-secondary,
+.cms-solid-panel .btn-outline-secondary {
+    color: var(--cms-ink-secondary);
+    border-color: #94a3b8;
+    background-color: rgba(255, 255, 255, 0.94);
+}
+
+.cms-glass-navbar .btn-light:hover,
+.cms-glass-navbar .btn-outline-secondary:hover,
+.cms-glass-surface .btn-outline-secondary:hover,
+.cms-glass-modal .btn-outline-secondary:hover,
+.cms-solid-panel .btn-outline-secondary:hover {
+    color: var(--cms-ink-primary);
+    border-color: var(--cms-border-input);
+    background-color: #f1f5f9;
+}
+
+/* Typography & WCAG 2.1 AA ink helpers (#0F172A, #334155, #475569 only) */
 .cms-ink-primary {
     color: var(--cms-ink-primary);
 }
@@ -169,17 +308,23 @@ body.cms-body-shell {
     padding: 1.5rem;
 }
 
+.cms-nav-section-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+}
+
 .cms-nav-link {
     display: flex;
     align-items: center;
     gap: 0.65rem;
     padding: 0.5rem 0.75rem;
     border-radius: 8px;
+    border-left: 3px solid transparent;
     color: var(--cms-ink-secondary);
     text-decoration: none;
     font-size: 0.875rem;
     font-weight: 500;
-    transition: background-color 0.15s ease, color 0.15s ease;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .cms-nav-link:hover,
@@ -189,8 +334,32 @@ body.cms-body-shell {
 }
 
 .cms-nav-link.active {
-    background-color: var(--cms-accent-soft);
-    color: var(--cms-accent);
+    background-color: rgba(29, 78, 216, 0.11);
+    border-left-color: var(--cms-accent);
+    color: var(--cms-accent-ink);
+    font-weight: 600;
+}
+
+.cms-nav-sublink {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0.75rem;
+    border-radius: 6px;
+    color: var(--cms-ink-muted);
+    text-decoration: none;
+    font-size: 0.8125rem;
+    font-weight: 500;
+}
+
+.cms-nav-sublink:hover,
+.cms-nav-sublink:focus-visible {
+    background-color: rgba(15, 23, 42, 0.05);
+    color: var(--cms-ink-primary);
+}
+
+.cms-nav-sublink.active {
+    color: var(--cms-accent-ink);
     font-weight: 600;
 }
 
@@ -205,6 +374,12 @@ body.cms-body-shell {
     stroke-linejoin: round;
 }
 
+.cms-icon-svg--lg {
+    width: 32px;
+    height: 32px;
+}
+
+/* Monochrome-SVG paired status badges (WCAG 2.1 AA ink on light semantic surfaces) */
 .cms-status-badge {
     display: inline-flex;
     align-items: center;
@@ -224,18 +399,94 @@ body.cms-body-shell {
     color: #065f46;
 }
 
+.cms-status-badge--info {
+    background-color: #eff6ff;
+    border-color: #93c5fd;
+    color: #1e40af;
+}
+
+.cms-status-badge--warning {
+    background-color: #fffbeb;
+    border-color: #fcd34d;
+    color: #92400e;
+}
+
+.cms-status-badge--danger {
+    background-color: #fef2f2;
+    border-color: #fca5a5;
+    color: #991b1b;
+}
+
+.cms-status-badge--neutral {
+    background-color: #f8fafc;
+    border-color: #cbd5e1;
+    color: var(--cms-ink-secondary);
+}
+
 .cms-kbd-chip {
     display: inline-block;
     padding: 0.1rem 0.4rem;
     font-size: 0.72rem;
     font-weight: 600;
     color: var(--cms-ink-secondary);
-    background-color: #f8fafc;
+    background-color: var(--cms-solid-subtle-bg);
     border: 1px solid #cbd5e1;
     border-radius: 5px;
+    line-height: 1.3;
 }
 
-/* Mobile (< 768px): lighter 12px blur and offcanvas sidebar */
+/* Command Palette */
+.cms-command-list {
+    max-height: 55vh;
+    overflow-y: auto;
+    border: 1px solid var(--cms-solid-border);
+    border-radius: 10px;
+    background-color: var(--cms-solid-bg);
+}
+
+.cms-command-item {
+    background-color: var(--cms-solid-bg);
+    color: var(--cms-ink-primary);
+    border-color: #f1f5f9;
+    border-left: 3px solid transparent;
+    padding: 0.6rem 0.85rem;
+    transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.cms-command-item:hover {
+    background-color: var(--cms-solid-subtle-bg);
+    color: var(--cms-ink-primary);
+}
+
+.cms-command-item.active {
+    background-color: #eff6ff;
+    color: var(--cms-accent-ink);
+    border-left-color: var(--cms-accent);
+    border-color: #dbeafe;
+}
+
+.cms-command-item.active .cms-ink-muted {
+    color: var(--cms-ink-secondary);
+}
+
+.cms-session-countdown {
+    font-variant-numeric: tabular-nums;
+}
+
+.cms-draft-banner {
+    background-color: var(--cms-solid-bg);
+    border: 1px solid #93c5fd;
+    border-left: 4px solid var(--cms-accent);
+    border-radius: 10px;
+    color: var(--cms-ink-primary);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+
+.cms-print-only {
+    display: none;
+}
+
+/* Mobile (< 768px): lighter 12px blur, offcanvas sidebar, and 360px-safe navbar */
 @media (max-width: 767.98px) {
     :root {
         --cms-glass-blur: blur(12px) saturate(150%);
@@ -248,13 +499,38 @@ body.cms-body-shell {
     .cms-main-content {
         padding: 1rem;
     }
+
+    .cms-glass-navbar {
+        padding-left: 0.75rem !important;
+        padding-right: 0.75rem !important;
+    }
+
+    .offcanvas.cms-glass-sidebar {
+        --bs-offcanvas-width: min(85vw, var(--cms-sidebar-width));
+        width: min(85vw, var(--cms-sidebar-width));
+    }
 }
 
-/* 3-Way Fallback: Safari / OS Reduced Transparency, High Contrast, and Manual Solid Toggle */
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+/* 3-Way Fallback: Unsupported backdrop-filter, Safari/OS Reduced Transparency, High Contrast, and Manual Solid Toggle */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .cms-glass-navbar,
     .cms-glass-sidebar,
     .cms-glass-surface,
+    .cms-glass-drawer,
+    .cms-glass-pill,
+    .cms-glass-modal .modal-content {
+        background: #ffffff !important;
+        border-color: #cbd5e1 !important;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08) !important;
+    }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .cms-glass-navbar,
+    .cms-glass-sidebar,
+    .cms-glass-surface,
+    .cms-glass-drawer,
+    .cms-glass-pill,
     .cms-glass-modal .modal-content {
         background: #ffffff !important;
         -webkit-backdrop-filter: none !important;
@@ -264,13 +540,54 @@ body.cms-body-shell {
     }
 }
 
+@media (prefers-contrast: more) {
+    body.cms-body-shell {
+        background-image: none !important;
+    }
+
+    .cms-glass-navbar,
+    .cms-glass-sidebar,
+    .cms-glass-surface,
+    .cms-glass-drawer,
+    .cms-glass-pill,
+    .cms-glass-modal .modal-content {
+        background: #ffffff !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+        border-color: var(--cms-border-input) !important;
+        box-shadow: none !important;
+    }
+
+    .cms-solid-panel,
+    .cms-solid-table thead th,
+    .cms-solid-panel .table thead th,
+    .cms-command-list {
+        border-color: var(--cms-border-input) !important;
+    }
+
+    .cms-nav-link,
+    .cms-glass-pill,
+    .cms-ink-muted {
+        color: var(--cms-ink-primary);
+    }
+}
+
+html.cms-solid-surface body.cms-body-shell,
+body.cms-solid-surface {
+    background-image: none !important;
+}
+
 html.cms-solid-surface .cms-glass-navbar,
 html.cms-solid-surface .cms-glass-sidebar,
 html.cms-solid-surface .cms-glass-surface,
+html.cms-solid-surface .cms-glass-drawer,
+html.cms-solid-surface .cms-glass-pill,
 html.cms-solid-surface .cms-glass-modal .modal-content,
 body.cms-solid-surface .cms-glass-navbar,
 body.cms-solid-surface .cms-glass-sidebar,
 body.cms-solid-surface .cms-glass-surface,
+body.cms-solid-surface .cms-glass-drawer,
+body.cms-solid-surface .cms-glass-pill,
 body.cms-solid-surface .cms-glass-modal .modal-content {
     background: #ffffff !important;
     -webkit-backdrop-filter: none !important;
@@ -279,7 +596,7 @@ body.cms-solid-surface .cms-glass-modal .modal-content {
     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08) !important;
 }
 
-/* Clean A4 Print Layout for Receipts, Hall Tickets, Certificates, Timetables & Grade Cards */
+/* Clean A4 Print Reset for Receipts, Hall Tickets, Certificates, Timetables & Grade Cards */
 @media print {
     @page {
         size: A4 portrait;
@@ -292,25 +609,43 @@ body.cms-solid-surface .cms-glass-modal .modal-content {
         background-image: none !important;
         color: #0f172a !important;
         font-size: 10pt;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
     }
 
     .cms-no-print,
+    .cms-skip-link,
+    .cms-draft-banner,
     .cms-glass-navbar,
     .cms-glass-sidebar,
     .cms-desktop-sidebar,
+    .cms-glass-drawer,
     .offcanvas,
+    .offcanvas-backdrop,
     .modal,
+    .modal-backdrop,
     .dataTables_wrapper .dt-buttons,
     .dataTables_wrapper .dt-search,
     .dataTables_wrapper .dt-paging,
+    .dataTables_wrapper .dt-info,
+    .dataTables_wrapper .dt-length,
+    .dataTables_wrapper .dt-processing,
     .dataTables_filter,
     .dataTables_paginate,
-    .dataTables_length {
+    .dataTables_length,
+    .dataTables_info,
+    .dataTables_processing,
+    .pagination {
         display: none !important;
+    }
+
+    .cms-print-only {
+        display: block !important;
     }
 
     .cms-shell-wrapper {
         display: block !important;
+        min-height: 0 !important;
     }
 
     .cms-main-content {
@@ -319,8 +654,16 @@ body.cms-solid-surface .cms-glass-modal .modal-content {
         width: 100% !important;
     }
 
+    .table-responsive,
+    .cms-sheet-scroll {
+        overflow: visible !important;
+        max-height: none !important;
+        border: none !important;
+    }
+
     .cms-glass-surface,
-    .cms-solid-panel {
+    .cms-solid-panel,
+    .cms-glass-pill {
         background: #ffffff !important;
         -webkit-backdrop-filter: none !important;
         backdrop-filter: none !important;
@@ -334,8 +677,46 @@ body.cms-solid-surface .cms-glass-modal .modal-content {
         border-collapse: collapse !important;
     }
 
-    tr {
+    thead {
+        display: table-header-group;
+    }
+
+    .cms-solid-table thead th,
+    .cms-solid-panel .table thead th {
+        position: static !important;
+        background-color: #f8fafc !important;
+        color: #0f172a !important;
+        border-bottom: 1.5px solid #94a3b8 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .cms-solid-table th,
+    .cms-solid-table td,
+    .cms-solid-panel .table th,
+    .cms-solid-panel .table td {
+        border-color: #cbd5e1 !important;
+    }
+
+    tr,
+    img,
+    svg,
+    .cms-print-card {
         break-inside: avoid;
         page-break-inside: avoid;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4,
+    .cms-print-avoid-break {
+        break-after: avoid;
+        page-break-after: avoid;
+    }
+
+    a[href] {
+        color: #0f172a !important;
+        text-decoration: none !important;
     }
 }

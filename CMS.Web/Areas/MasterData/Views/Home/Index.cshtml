@@ -1,0 +1,391 @@
+@using System.Globalization
+@using CMS.Models.MasterData
+@model CMS.Web.Areas.MasterData.Models.MasterDataWorkspaceViewModel
+@{
+    ViewBag.Title = "Master Data and Configuration";
+    ViewBag.Breadcrumb = "Master Data (mst)";
+    var tab = Model.ActiveTab ?? "years";
+}
+
+<section class="cms-glass-surface p-4 mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+        <div>
+            <p class="text-uppercase fw-semibold cms-ink-muted mb-1" style="font-size: 0.75rem; letter-spacing: 0.06em;">
+                Module 02 - Master Data and Academic Configuration
+            </p>
+            <h1 class="h3 fw-bold cms-ink-primary mb-1">
+                @(string.IsNullOrWhiteSpace(Model.Institution?.InstitutionName) ? "Institution Master Setup" : Model.Institution.InstitutionName)
+            </h1>
+            <p class="cms-ink-secondary mb-0">
+                Currency: <strong>@(Model.Institution?.DefaultCurrency ?? "INR")</strong> | Date Format: <strong>@(Model.Institution?.DateDisplayFormat ?? "dd-MMM-yyyy")</strong> | Academic Years: <strong>@Model.AcademicYears.Count</strong>
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 cms-no-print">
+            <span class="cms-glass-pill">
+                @(Model.ApiConnected ? "API Connected" : "API Offline / Auth Required")
+            </span>
+            <button type="button" onclick="window.print()" class="btn btn-sm btn-light border cms-ink-secondary">
+                Print A4 Summary
+            </button>
+        </div>
+    </div>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+{
+    <div class="alert alert-success border shadow-sm mb-3" role="status">@Model.StatusMessage</div>
+}
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="alert alert-warning border shadow-sm mb-3" role="alert">@Model.ErrorMessage</div>
+}
+
+<ul class="nav nav-tabs mb-3 cms-no-print" role="tablist">
+    <li class="nav-item">
+        <a class="nav-link @(tab == "years" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "years" })">Academic Years</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(tab == "structure" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "structure" })">Departments and Programs</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(tab == "curriculum" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "curriculum" })">Courses and Sections</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(tab == "grading" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "grading" })">Regulations</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(tab == "finance" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "finance" })">Fee Heads and Holidays</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(tab == "institution" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "institution" })">Institution and Bulk Excel</a>
+    </li>
+</ul>
+
+@if (tab == "years")
+{
+    <div class="row g-3">
+        <div class="col-12 col-lg-8">
+            <section class="cms-solid-panel p-3">
+                <h2 class="h5 fw-bold cms-ink-primary mb-3">Concurrent Academic Years (CR #2)</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Code</th>
+                                <th>Name</th>
+                                <th>Start</th>
+                                <th>End</th>
+                                <th>Lifecycle State</th>
+                                <th>Default</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var y in Model.AcademicYears)
+                            {
+                                <tr>
+                                    <td class="fw-semibold cms-ink-primary">@y.YearCode</td>
+                                    <td>@y.YearName</td>
+                                    <td>@y.StartDate.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</td>
+                                    <td>@y.EndDate.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</td>
+                                    <td><span class="badge bg-light text-dark border">@y.LifecycleState</span></td>
+                                    <td>@(y.IsCurrentDefault ? "Default" : "-")</td>
+                                </tr>
+                            }
+                            @if (Model.AcademicYears.Count == 0)
+                            {
+                                <tr><td colspan="6" class="text-center cms-ink-muted py-3">No academic years loaded.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+        <div class="col-12 col-lg-4 cms-no-print">
+            <section class="cms-solid-panel p-3">
+                <h2 class="h6 fw-bold cms-ink-primary mb-3">Add or Update Academic Year</h2>
+                @using (Html.BeginForm("SaveAcademicYear", "Home", new { area = "MasterData" }, FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="YearCode">Year Code</label>
+                        <input id="YearCode" name="YearCode" class="form-control form-control-sm border-secondary" placeholder="2027-28" required />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="YearName">Year Name</label>
+                        <input id="YearName" name="YearName" class="form-control form-control-sm border-secondary" placeholder="Academic Year 2027-28" required />
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="StartDate">Start Date</label>
+                            <input id="StartDate" name="StartDate" type="date" class="form-control form-control-sm border-secondary" required />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="EndDate">End Date</label>
+                            <input id="EndDate" name="EndDate" type="date" class="form-control form-control-sm border-secondary" required />
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="LifecycleState">Lifecycle State</label>
+                        <select id="LifecycleState" name="LifecycleState" class="form-select form-select-sm border-secondary">
+                            @foreach (var state in AcademicYearLifecycleStates.All)
+                            {
+                                <option value="@state">@state</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input id="IsCurrentDefault" name="IsCurrentDefault" type="checkbox" value="true" class="form-check-input" />
+                        <label class="form-check-label small cms-ink-secondary" for="IsCurrentDefault">Set as Current Default</label>
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Save Academic Year</button>
+                }
+            </section>
+        </div>
+    </div>
+}
+else if (tab == "structure")
+{
+    <div class="row g-3">
+        <div class="col-12 col-lg-6">
+            <section class="cms-solid-panel p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h2 class="h5 fw-bold cms-ink-primary mb-0">Departments (@Model.Departments.Count)</h2>
+                    <a href="@Url.Action("ExportExcel", new { entityType = "departments" })" class="btn btn-sm btn-outline-secondary cms-no-print">Export XLSX</a>
+                </div>
+                <div class="table-responsive mb-3">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr><th>Code</th><th>Department Name</th><th>Academic</th><th>Status</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var d in Model.Departments)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@d.DepartmentCode</td>
+                                    <td>@d.DepartmentName</td>
+                                    <td>@(d.IsAcademic ? "Yes" : "Admin")</td>
+                                    <td>@(d.IsActive ? "Active" : "Inactive")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+        <div class="col-12 col-lg-6">
+            <section class="cms-solid-panel p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h2 class="h5 fw-bold cms-ink-primary mb-0">Programs (@Model.Programs.Count)</h2>
+                    <a href="@Url.Action("ExportExcel", new { entityType = "programs" })" class="btn btn-sm btn-outline-secondary cms-no-print">Export XLSX</a>
+                </div>
+                <div class="table-responsive mb-3">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr><th>Code</th><th>Program</th><th>Dept</th><th>Level</th><th>Intake</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var p in Model.Programs)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@p.ProgramCode</td>
+                                    <td>@p.ProgramName</td>
+                                    <td>@p.DepartmentCode</td>
+                                    <td>@p.DegreeLevel</td>
+                                    <td>@p.IntakeCapacity</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </div>
+}
+else if (tab == "curriculum")
+{
+    <section class="cms-solid-panel p-3 mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="h5 fw-bold cms-ink-primary mb-0">Courses and Subjects (@Model.Courses.Count)</h2>
+            <a href="@Url.Action("ExportExcel", new { entityType = "courses" })" class="btn btn-sm btn-outline-secondary cms-no-print">Export XLSX</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>Code</th><th>Title</th><th>Type</th><th>Sem</th><th>Credits</th><th>Marks (Int/Ext)</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model.Courses)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@c.CourseCode</td>
+                            <td>@c.CourseTitle</td>
+                            <td>@c.CourseType</td>
+                            <td>@c.SemesterNumber</td>
+                            <td>@c.Credits.ToString("0.##", CultureInfo.InvariantCulture)</td>
+                            <td>@c.MaxInternalMarks / @c.MaxExternalMarks</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="cms-solid-panel p-3">
+        <h2 class="h5 fw-bold cms-ink-primary mb-2">Sections and Batches (@Model.Sections.Count)</h2>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>Program</th><th>Year</th><th>Semester</th><th>Section</th><th>Batch</th><th>Max Strength</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in Model.Sections)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@s.ProgramCode</td>
+                            <td>@s.YearCode</td>
+                            <td>@s.SemesterNumber</td>
+                            <td>@s.SectionCode</td>
+                            <td>@(s.BatchLabel ?? "-")</td>
+                            <td>@s.MaxStrength</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+else if (tab == "grading")
+{
+    <section class="cms-solid-panel p-3">
+        <h2 class="h5 fw-bold cms-ink-primary mb-2">Program Regulations (@Model.Regulations.Count)</h2>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>Code</th><th>Regulation</th><th>Program</th><th>From Year</th><th>Min Att %</th><th>Condonation %</th><th>Pass %</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Regulations)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@r.RegulationCode</td>
+                            <td>@r.RegulationName</td>
+                            <td>@r.ProgramCode</td>
+                            <td>@r.EffectiveFromYear</td>
+                            <td>@r.MinAttendancePercent.ToString("0.##", CultureInfo.InvariantCulture)%</td>
+                            <td>@r.CondonationMinPercent.ToString("0.##", CultureInfo.InvariantCulture)%</td>
+                            <td>@r.PassMinTotalPercent.ToString("0.##", CultureInfo.InvariantCulture)%</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+else if (tab == "finance")
+{
+    <div class="row g-3">
+        <div class="col-12 col-lg-6">
+            <section class="cms-solid-panel p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h2 class="h5 fw-bold cms-ink-primary mb-0">Fee Heads (@Model.FeeHeads.Count)</h2>
+                    <a href="@Url.Action("ExportExcel", new { entityType = "fee-heads" })" class="btn btn-sm btn-outline-secondary cms-no-print">Export XLSX</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr><th>Code</th><th>Fee Head</th><th>Category</th><th>Refundable</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var f in Model.FeeHeads)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@f.FeeHeadCode</td>
+                                    <td>@f.FeeHeadName</td>
+                                    <td>@f.Category</td>
+                                    <td>@(f.IsRefundable ? "Yes" : "No")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+        <div class="col-12 col-lg-6">
+            <section class="cms-solid-panel p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h2 class="h5 fw-bold cms-ink-primary mb-0">Holiday Calendar (@Model.Holidays.Count)</h2>
+                    <a href="@Url.Action("ExportExcel", new { entityType = "holidays" })" class="btn btn-sm btn-outline-secondary cms-no-print">Export XLSX</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr><th>Date</th><th>Holiday</th><th>Type</th><th>Year</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var h in Model.Holidays)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@h.HolidayDate.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</td>
+                                    <td>@h.HolidayName</td>
+                                    <td>@h.HolidayType</td>
+                                    <td>@h.YearCode</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        <div class="col-12 col-lg-6">
+            <section class="cms-solid-panel p-3 h-100">
+                <h2 class="h5 fw-bold cms-ink-primary mb-3">Institution Profile</h2>
+                <dl class="row small mb-0">
+                    <dt class="col-4 cms-ink-muted">Code</dt><dd class="col-8">@Model.Institution.InstitutionCode</dd>
+                    <dt class="col-4 cms-ink-muted">Name</dt><dd class="col-8">@Model.Institution.InstitutionName</dd>
+                    <dt class="col-4 cms-ink-muted">Affiliation</dt><dd class="col-8">@(Model.Institution.AffiliationNo ?? "-")</dd>
+                    <dt class="col-4 cms-ink-muted">City / State</dt><dd class="col-8">@Model.Institution.City, @Model.Institution.State</dd>
+                    <dt class="col-4 cms-ink-muted">Currency</dt><dd class="col-8">@Model.Institution.DefaultCurrency</dd>
+                </dl>
+            </section>
+        </div>
+        <div class="col-12 col-lg-6 cms-no-print">
+            <section class="cms-solid-panel p-3 h-100">
+                <h2 class="h5 fw-bold cms-ink-primary mb-2">Bulk Excel Import (FR-MST-05)</h2>
+                <p class="small cms-ink-secondary mb-3">Download an official template, populate rows, and upload (.xlsx up to 2 MB).</p>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    @foreach (var ent in MasterEntityConstants.BulkImportEntities)
+                    {
+                        <a href="@Url.Action("DownloadTemplate", new { entityType = ent })" class="btn btn-sm btn-outline-secondary">Template: @ent</a>
+                    }
+                </div>
+                @using (Html.BeginForm("BulkImport", "Home", new { area = "MasterData" }, FormMethod.Post, new { enctype = "multipart/form-data" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <div class="row g-2 align-items-end">
+                        <div class="col-5">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="entityType">Entity</label>
+                            <select id="entityType" name="entityType" class="form-select form-select-sm border-secondary">
+                                @foreach (var ent in MasterEntityConstants.BulkImportEntities)
+                                {
+                                    <option value="@ent">@ent</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-7">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="file">Workbook (.xlsx)</label>
+                            <input id="file" name="file" type="file" accept=".xlsx" class="form-control form-control-sm border-secondary" required />
+                        </div>
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-sm btn-primary">Upload and Validate</button>
+                        </div>
+                    </div>
+                }
+            </section>
+        </div>
+    </div>
+}

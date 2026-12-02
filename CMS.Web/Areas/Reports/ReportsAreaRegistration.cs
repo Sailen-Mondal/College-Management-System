@@ -15,7 +15,7 @@ namespace CMS.Web.Areas.Reports
             context.MapRoute(
                 "Reports_default",
                 "Reports/{controller}/{action}/{id}",
-                new { action = "Index", id = UrlParameter.Optional },
+                new { controller = "Home", action = "Index", id = UrlParameter.Optional },
                 namespaces: new[] { "CMS.Web.Areas.Reports.Controllers" }
             );
         }

@@ -1,0 +1,715 @@
+@using System.Globalization
+@using CMS.Models.Faculty
+@model CMS.Web.Areas.Faculty.Models.FacultyWorkspaceViewModel
+@{
+    ViewBag.Title = "Faculty and Staff Management";
+    ViewBag.Breadcrumb = "Faculty and Staff (fac)";
+    var tab = Model.ActiveTab ?? "profiles";
+}
+
+<section class="cms-glass-surface p-4 mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+        <div>
+            <p class="text-uppercase fw-semibold cms-ink-muted mb-1" style="font-size: 0.75rem; letter-spacing: 0.06em;">
+                Module 05 - Faculty and Staff Management
+            </p>
+            <h1 class="h3 fw-bold cms-ink-primary mb-1">Faculty Roster, Allocations, Leaves and Payroll</h1>
+            <p class="cms-ink-secondary mb-0">
+                Active Faculty: <strong>@Model.Directory.Count</strong> |
+                Subject Allocations: <strong>@Model.Allocations.Count</strong> |
+                Leave Requests: <strong>@Model.LeaveRequests.Count</strong>
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 cms-no-print">
+            <span class="cms-glass-pill">
+                @(Model.ApiConnected ? "API Connected" : "API Offline / Auth Required")
+            </span>
+            <button type="button" onclick="window.print()" class="btn btn-sm btn-light border cms-ink-secondary">
+                Print A4 Summary
+            </button>
+        </div>
+    </div>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+{
+    <div class="alert alert-success border shadow-sm mb-3" role="status">@Model.StatusMessage</div>
+}
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="alert alert-warning border shadow-sm mb-3" role="alert">@Model.ErrorMessage</div>
+}
+
+<ul class="nav nav-tabs mb-3 cms-no-print" role="tablist">
+    <li class="nav-item">
+        <a class="nav-link @(tab == "profiles" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "profiles" })">Profiles and Directory</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(tab == "allocations" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "allocations" })">Subject Allocations</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(tab == "leaves" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "leaves" })">Leaves and Balances</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(tab == "workload" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "workload" })">Weekly Workload</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(tab == "payroll" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "payroll" })">Payroll Export</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(tab == "feedback" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "feedback" })">Anonymous Feedback</a>
+    </li>
+</ul>
+
+@if (tab == "profiles")
+{
+    <div class="row g-3">
+        <div class="col-12 col-lg-8">
+            <section class="cms-solid-panel p-3">
+                <h2 class="h5 fw-bold cms-ink-primary mb-3">Faculty and Staff Profiles</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle cms-solid-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Emp Code</th>
+                                <th>Name</th>
+                                <th>Dept</th>
+                                <th>Designation</th>
+                                <th>Qualification</th>
+                                <th>Max Hrs/Wk</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var p in Model.Profiles)
+                            {
+                                <tr>
+                                    <td class="fw-semibold cms-ink-primary">@p.EmployeeCode</td>
+                                    <td>
+                                        <div>@p.FullName</div>
+                                        <div class="small cms-ink-muted">@p.Email</div>
+                                    </td>
+                                    <td>@p.DepartmentCode @(p.IsHod ? "(HOD)" : "")</td>
+                                    <td>@p.Designation</td>
+                                    <td>@p.Qualification</td>
+                                    <td>@p.MaxWeeklyHours</td>
+                                    <td><span class="cms-status-badge">@p.EmploymentStatus</span></td>
+                                </tr>
+                            }
+                            @if (Model.Profiles.Count == 0)
+                            {
+                                <tr><td colspan="7" class="text-center cms-ink-muted py-3">No faculty profiles loaded.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+        <div class="col-12 col-lg-4 cms-no-print">
+            <section class="cms-solid-panel p-3">
+                <h2 class="h6 fw-bold cms-ink-primary mb-3">Add or Update Faculty Profile</h2>
+                @using (Html.BeginForm("SaveProfile", "Home", new { area = "Faculty" }, FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="DepartmentId">Department</label>
+                        <select id="DepartmentId" name="DepartmentId" class="form-select form-select-sm" required>
+                            @foreach (var d in Model.Departments)
+                            {
+                                <option value="@d.DepartmentId">@d.DepartmentCode - @d.DepartmentName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="EmployeeCode">Employee Code</label>
+                            <input id="EmployeeCode" name="EmployeeCode" class="form-control form-control-sm" placeholder="FAC-CSE-010" required />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="DateOfJoining">Joining Date</label>
+                            <input id="DateOfJoining" name="DateOfJoining" type="date" class="form-control form-control-sm" required />
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="FirstName">First Name</label>
+                            <input id="FirstName" name="FirstName" class="form-control form-control-sm" required />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="LastName">Last Name</label>
+                            <input id="LastName" name="LastName" class="form-control form-control-sm" />
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-7">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="Email">Email</label>
+                            <input id="Email" name="Email" type="email" class="form-control form-control-sm" required />
+                        </div>
+                        <div class="col-5">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="Phone">Phone</label>
+                            <input id="Phone" name="Phone" class="form-control form-control-sm" placeholder="+91-98300-00000" />
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-7">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="Designation">Designation</label>
+                            <input id="Designation" name="Designation" class="form-control form-control-sm" value="Assistant Professor" required />
+                        </div>
+                        <div class="col-5">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="EmploymentType">Type</label>
+                            <select id="EmploymentType" name="EmploymentType" class="form-select form-select-sm">
+                                @foreach (var et in FacultyEntityConstants.EmploymentTypes)
+                                {
+                                    <option value="@et">@et</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="Qualification">Qualification</label>
+                        <input id="Qualification" name="Qualification" class="form-control form-control-sm" placeholder="Ph.D. / M.Tech" required />
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="ExperienceYears">Experience (Yrs)</label>
+                            <input id="ExperienceYears" name="ExperienceYears" type="number" step="0.5" min="0" max="70" value="2" class="form-control form-control-sm" />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="MaxWeeklyHours">Max Hrs / Wk</label>
+                            <input id="MaxWeeklyHours" name="MaxWeeklyHours" type="number" min="0" max="60" value="18" class="form-control form-control-sm" />
+                        </div>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input id="IsHod" name="IsHod" type="checkbox" value="true" class="form-check-input" />
+                        <label class="form-check-label small cms-ink-secondary" for="IsHod">Mark as Department HOD</label>
+                    </div>
+                    <input type="hidden" name="EmploymentStatus" value="Active" />
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Save Faculty Profile</button>
+                }
+            </section>
+        </div>
+    </div>
+}
+else if (tab == "allocations")
+{
+    <div class="row g-3">
+        <div class="col-12 col-lg-8">
+            <section class="cms-solid-panel p-3">
+                <h2 class="h5 fw-bold cms-ink-primary mb-3">Subject Allocations per Section and Semester (@Model.Allocations.Count)</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle cms-solid-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Year / Sem</th>
+                                <th>Program / Sec</th>
+                                <th>Course</th>
+                                <th>Faculty</th>
+                                <th>Role</th>
+                                <th>Hrs/Wk</th>
+                                <th>Status</th>
+                                <th class="cms-no-print">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var a in Model.Allocations)
+                            {
+                                <tr>
+                                    <td>@a.YearCode (S@a.SemesterNumber)</td>
+                                    <td>@a.ProgramCode - @a.SectionCode</td>
+                                    <td class="fw-semibold">@a.CourseCode - @a.CourseTitle</td>
+                                    <td>@a.FacultyName</td>
+                                    <td>@a.RoleType</td>
+                                    <td>@a.WeeklyHours.ToString("0.#", CultureInfo.InvariantCulture)</td>
+                                    <td>@(a.IsActive ? "Active" : "Inactive")</td>
+                                    <td class="cms-no-print">
+                                        @using (Html.BeginForm("ToggleAllocation", "Home", new { area = "Faculty" }, FormMethod.Post, new { @class = "d-inline" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="subjectAllocationId" value="@a.SubjectAllocationId" />
+                                            <input type="hidden" name="isActive" value="@(a.IsActive ? "false" : "true")" />
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2">
+                                                @(a.IsActive ? "Deactivate" : "Activate")
+                                            </button>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                            @if (Model.Allocations.Count == 0)
+                            {
+                                <tr><td colspan="8" class="text-center cms-ink-muted py-3">No subject allocations found.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+        <div class="col-12 col-lg-4 cms-no-print">
+            <section class="cms-solid-panel p-3">
+                <h2 class="h6 fw-bold cms-ink-primary mb-3">Allocate Subject (HOD)</h2>
+                @using (Html.BeginForm("SaveAllocation", "Home", new { area = "Faculty" }, FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="AllocFacultyId">Faculty</label>
+                        <select id="AllocFacultyId" name="FacultyId" class="form-select form-select-sm" required>
+                            @foreach (var f in Model.Directory)
+                            {
+                                <option value="@f.FacultyId">@f.EmployeeCode - @f.FullName (@f.DepartmentCode)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="AllocCourseId">Course</label>
+                        <select id="AllocCourseId" name="CourseId" class="form-select form-select-sm" required>
+                            @foreach (var c in Model.Courses)
+                            {
+                                <option value="@c.CourseId">@c.CourseCode - @c.CourseTitle (@c.CourseType)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="AllocSectionId">Section</label>
+                        <select id="AllocSectionId" name="SectionId" class="form-select form-select-sm" required>
+                            @foreach (var s in Model.Sections)
+                            {
+                                <option value="@s.SectionId">@s.ProgramCode Sem @s.SemesterNumber - Sec @s.SectionCode (@s.YearCode)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="AllocYearId">Academic Year</label>
+                            <select id="AllocYearId" name="AcademicYearId" class="form-select form-select-sm" required>
+                                @foreach (var y in Model.AcademicYears)
+                                {
+                                    <option value="@y.AcademicYearId" @(y.IsCurrentDefault ? "selected" : "")>@y.YearCode</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="AllocSemesterNumber">Semester</label>
+                            <input id="AllocSemesterNumber" name="SemesterNumber" type="number" min="1" max="12" value="1" class="form-control form-control-sm" required />
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="AllocRoleType">Role</label>
+                            <select id="AllocRoleType" name="RoleType" class="form-select form-select-sm">
+                                @foreach (var r in FacultyEntityConstants.AllocationRoles)
+                                {
+                                    <option value="@r">@r</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="AllocWeeklyHours">Hours / Week</label>
+                            <input id="AllocWeeklyHours" name="WeeklyHours" type="number" step="0.5" min="0.5" max="40" value="4" class="form-control form-control-sm" required />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="AllocRemarks">Remarks</label>
+                        <input id="AllocRemarks" name="Remarks" class="form-control form-control-sm" />
+                    </div>
+                    <input type="hidden" name="IsActive" value="true" />
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Save Subject Allocation</button>
+                }
+            </section>
+        </div>
+    </div>
+}
+else if (tab == "leaves")
+{
+    <div class="row g-3">
+        <div class="col-12 col-lg-8">
+            <section class="cms-solid-panel p-3 mb-3">
+                <h2 class="h5 fw-bold cms-ink-primary mb-2">Leave Requests (@Model.LeaveRequests.Count)</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle cms-solid-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Faculty</th>
+                                <th>Type</th>
+                                <th>Dates</th>
+                                <th>Days</th>
+                                <th>Reason</th>
+                                <th>Status</th>
+                                <th class="cms-no-print">Decision</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var lr in Model.LeaveRequests)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">@lr.FacultyName</div>
+                                        <div class="small cms-ink-muted">@lr.DepartmentCode</div>
+                                    </td>
+                                    <td>@lr.LeaveCode</td>
+                                    <td>@lr.FromDate.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture) to @lr.ToDate.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</td>
+                                    <td>@lr.TotalDays.ToString("0.#", CultureInfo.InvariantCulture)</td>
+                                    <td>@lr.Reason</td>
+                                    <td><span class="cms-status-badge">@lr.Status</span></td>
+                                    <td class="cms-no-print">
+                                        @if (lr.Status == "Pending" || lr.Status == "HodApproved")
+                                        {
+                                            using (Html.BeginForm("ReviewLeave", "Home", new { area = "Faculty" }, FormMethod.Post, new { @class = "d-inline" }))
+                                            {
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="leaveRequestId" value="@lr.LeaveRequestId" />
+                                                <input type="hidden" name="NewStatus" value="Approved" />
+                                                <button type="submit" class="btn btn-sm btn-outline-success py-0 px-2">Approve</button>
+                                            }
+                                            using (Html.BeginForm("ReviewLeave", "Home", new { area = "Faculty" }, FormMethod.Post, new { @class = "d-inline" }))
+                                            {
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="leaveRequestId" value="@lr.LeaveRequestId" />
+                                                <input type="hidden" name="NewStatus" value="Rejected" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2">Reject</button>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span class="small cms-ink-muted">@(lr.ReviewerRemarks ?? "-")</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                            @if (Model.LeaveRequests.Count == 0)
+                            {
+                                <tr><td colspan="7" class="text-center cms-ink-muted py-3">No leave requests found.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="cms-solid-panel p-3">
+                <h2 class="h5 fw-bold cms-ink-primary mb-2">Faculty Leave Balances (@Model.LeaveBalances.Count)</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle cms-solid-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Faculty</th>
+                                <th>Leave</th>
+                                <th>Allocated</th>
+                                <th>Carried</th>
+                                <th>Used</th>
+                                <th>Pending</th>
+                                <th>Remaining</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var lb in Model.LeaveBalances)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@lb.FacultyName</td>
+                                    <td>@lb.LeaveCode - @lb.LeaveName</td>
+                                    <td>@lb.AllocatedDays.ToString("0.#", CultureInfo.InvariantCulture)</td>
+                                    <td>@lb.CarriedForwardDays.ToString("0.#", CultureInfo.InvariantCulture)</td>
+                                    <td>@lb.UsedDays.ToString("0.#", CultureInfo.InvariantCulture)</td>
+                                    <td>@lb.PendingDays.ToString("0.#", CultureInfo.InvariantCulture)</td>
+                                    <td class="fw-bold">@lb.RemainingDays.ToString("0.#", CultureInfo.InvariantCulture)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-12 col-lg-4 cms-no-print">
+            <section class="cms-solid-panel p-3 mb-3">
+                <h2 class="h6 fw-bold cms-ink-primary mb-3">Apply for Leave</h2>
+                @using (Html.BeginForm("ApplyLeave", "Home", new { area = "Faculty" }, FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="LeaveFacultyId">Faculty</label>
+                        <select id="LeaveFacultyId" name="FacultyId" class="form-select form-select-sm" required>
+                            @foreach (var f in Model.Directory)
+                            {
+                                <option value="@f.FacultyId">@f.EmployeeCode - @f.FullName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="LeaveYearId">Academic Year</label>
+                            <select id="LeaveYearId" name="AcademicYearId" class="form-select form-select-sm" required>
+                                @foreach (var y in Model.AcademicYears)
+                                {
+                                    <option value="@y.AcademicYearId" @(y.IsCurrentDefault ? "selected" : "")>@y.YearCode</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="LeaveTypeId">Leave Type</label>
+                            <select id="LeaveTypeId" name="LeaveTypeId" class="form-select form-select-sm" required>
+                                @foreach (var lt in Model.LeaveTypes)
+                                {
+                                    <option value="@lt.LeaveTypeId">@lt.LeaveCode - @lt.LeaveName</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="FromDate">From Date</label>
+                            <input id="FromDate" name="FromDate" type="date" class="form-control form-control-sm" required />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="ToDate">To Date</label>
+                            <input id="ToDate" name="ToDate" type="date" class="form-control form-control-sm" required />
+                        </div>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input id="IsHalfDay" name="IsHalfDay" type="checkbox" value="true" class="form-check-input" />
+                        <label class="form-check-label small cms-ink-secondary" for="IsHalfDay">Half-Day Leave (0.5 day)</label>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="SubstituteFacultyId">Substitute Faculty (Optional)</label>
+                        <select id="SubstituteFacultyId" name="SubstituteFacultyId" class="form-select form-select-sm">
+                            <option value="">None assigned</option>
+                            @foreach (var f in Model.Directory)
+                            {
+                                <option value="@f.FacultyId">@f.EmployeeCode - @f.FullName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="Reason">Reason</label>
+                        <textarea id="Reason" name="Reason" rows="2" class="form-control form-control-sm" required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Submit Leave Request</button>
+                }
+            </section>
+        </div>
+    </div>
+}
+else if (tab == "workload")
+{
+    <section class="cms-solid-panel p-3">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h5 fw-bold cms-ink-primary mb-0">Faculty Weekly Workload Report (@Model.WorkloadItems.Count)</h2>
+            <button type="button" onclick="window.print()" class="btn btn-sm btn-outline-secondary cms-no-print">Print Workload</button>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle cms-solid-table mb-0">
+                <thead>
+                    <tr>
+                        <th>Emp Code</th>
+                        <th>Faculty</th>
+                        <th>Dept</th>
+                        <th>Courses / Sec</th>
+                        <th>Theory Hrs</th>
+                        <th>Lab Hrs</th>
+                        <th>Total Hrs/Wk</th>
+                        <th>Max Hrs</th>
+                        <th>Utilization</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var w in Model.WorkloadItems)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@w.EmployeeCode</td>
+                            <td>@w.FacultyName</td>
+                            <td>@w.DepartmentCode</td>
+                            <td>@w.AllocatedCoursesCount / @w.AllocatedSectionsCount</td>
+                            <td>@w.TheoryHoursPerWeek.ToString("0.#", CultureInfo.InvariantCulture)</td>
+                            <td>@w.LabHoursPerWeek.ToString("0.#", CultureInfo.InvariantCulture)</td>
+                            <td class="fw-bold">@w.TotalWeeklyHours.ToString("0.#", CultureInfo.InvariantCulture)</td>
+                            <td>@w.MaxWeeklyHours</td>
+                            <td>@w.UtilizationPercent.ToString("0.##", CultureInfo.InvariantCulture)%</td>
+                            <td><span class="cms-status-badge">@w.WorkloadStatus</span></td>
+                        </tr>
+                    }
+                    @if (Model.WorkloadItems.Count == 0)
+                    {
+                        <tr><td colspan="10" class="text-center cms-ink-muted py-3">No workload records available.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+else if (tab == "payroll")
+{
+    <section class="cms-solid-panel p-3">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
+            <h2 class="h5 fw-bold cms-ink-primary mb-0">
+                Monthly Payroll Leave &amp; Attendance Export (@Model.PayrollYear-@Model.PayrollMonth.ToString("00", CultureInfo.InvariantCulture))
+            </h2>
+            <div class="d-flex flex-wrap gap-2 cms-no-print">
+                @using (Html.BeginForm("Index", "Home", new { area = "Faculty" }, FormMethod.Get, new { @class = "d-flex gap-2" }))
+                {
+                    <input type="hidden" name="tab" value="payroll" />
+                    <input type="number" name="year" value="@Model.PayrollYear" min="2000" max="2100" class="form-control form-control-sm" style="width: 90px;" />
+                    <input type="number" name="month" value="@Model.PayrollMonth" min="1" max="12" class="form-control form-control-sm" style="width: 72px;" />
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">Load</button>
+                }
+                <a href="@Url.Action("ExportPayroll", new { year = Model.PayrollYear, month = Model.PayrollMonth, departmentId = Model.SelectedDepartmentId })"
+                   class="btn btn-sm btn-primary">
+                    Export Payroll XLSX
+                </a>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle cms-solid-table mb-0">
+                <thead>
+                    <tr>
+                        <th>Emp Code</th>
+                        <th>Faculty Name</th>
+                        <th>Dept</th>
+                        <th>Designation</th>
+                        <th>Cal Days</th>
+                        <th>Holidays</th>
+                        <th>Working Days</th>
+                        <th>Paid Leave</th>
+                        <th>Unpaid (LWP)</th>
+                        <th>Pending</th>
+                        <th>Payable Days</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var pr in Model.PayrollRows)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@pr.EmployeeCode</td>
+                            <td>@pr.FacultyName</td>
+                            <td>@pr.DepartmentCode</td>
+                            <td>@pr.Designation</td>
+                            <td>@pr.TotalCalendarDays</td>
+                            <td>@pr.HolidayDays</td>
+                            <td>@pr.WorkingDays</td>
+                            <td>@pr.PaidLeaveDays.ToString("0.#", CultureInfo.InvariantCulture)</td>
+                            <td>@pr.UnpaidLeaveDays.ToString("0.#", CultureInfo.InvariantCulture)</td>
+                            <td>@pr.PendingLeaveDays.ToString("0.#", CultureInfo.InvariantCulture)</td>
+                            <td class="fw-bold">@pr.PayableDays.ToString("0.#", CultureInfo.InvariantCulture)</td>
+                        </tr>
+                    }
+                    @if (Model.PayrollRows.Count == 0)
+                    {
+                        <tr><td colspan="11" class="text-center cms-ink-muted py-3">No payroll rows loaded for the selected month.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+else
+{
+    <div class="row g-3">
+        <div class="col-12 col-lg-8">
+            <section class="cms-solid-panel p-3 mb-3">
+                <h2 class="h5 fw-bold cms-ink-primary mb-2">Anonymous Subject Feedback Summary (@Model.FeedbackSummaries.Count)</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle cms-solid-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Faculty</th>
+                                <th>Course</th>
+                                <th>Sem</th>
+                                <th>Responses</th>
+                                <th>Clarity</th>
+                                <th>Punctuality</th>
+                                <th>Knowledge</th>
+                                <th>Interaction</th>
+                                <th>Overall</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var fs in Model.FeedbackSummaries)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@fs.FacultyName</td>
+                                    <td>@fs.CourseCode - @fs.CourseTitle</td>
+                                    <td>@fs.SemesterNumber</td>
+                                    <td>@fs.ResponseCount</td>
+                                    <td>@fs.AvgTeachingClarity.ToString("0.00", CultureInfo.InvariantCulture)</td>
+                                    <td>@fs.AvgPunctuality.ToString("0.00", CultureInfo.InvariantCulture)</td>
+                                    <td>@fs.AvgSubjectKnowledge.ToString("0.00", CultureInfo.InvariantCulture)</td>
+                                    <td>@fs.AvgInteraction.ToString("0.00", CultureInfo.InvariantCulture)</td>
+                                    <td class="fw-bold">@fs.OverallAverageRating.ToString("0.00", CultureInfo.InvariantCulture) / 5</td>
+                                </tr>
+                            }
+                            @if (Model.FeedbackSummaries.Count == 0)
+                            {
+                                <tr><td colspan="9" class="text-center cms-ink-muted py-3">No anonymous feedback aggregated yet.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-12 col-lg-4 cms-no-print">
+            <section class="cms-solid-panel p-3">
+                <h2 class="h6 fw-bold cms-ink-primary mb-3">Submit Anonymous Student Feedback</h2>
+                @using (Html.BeginForm("SubmitFeedback", "Home", new { area = "Faculty" }, FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="FbFacultyId">Faculty</label>
+                        <select id="FbFacultyId" name="FacultyId" class="form-select form-select-sm" required>
+                            @foreach (var f in Model.Directory)
+                            {
+                                <option value="@f.FacultyId">@f.FullName (@f.DepartmentCode)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="FbCourseId">Course</label>
+                        <select id="FbCourseId" name="CourseId" class="form-select form-select-sm" required>
+                            @foreach (var c in Model.Courses)
+                            {
+                                <option value="@c.CourseId">@c.CourseCode - @c.CourseTitle</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="FbYearId">Academic Year</label>
+                            <select id="FbYearId" name="AcademicYearId" class="form-select form-select-sm" required>
+                                @foreach (var y in Model.AcademicYears)
+                                {
+                                    <option value="@y.AcademicYearId" @(y.IsCurrentDefault ? "selected" : "")>@y.YearCode</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="FbSem">Semester</label>
+                            <input id="FbSem" name="SemesterNumber" type="number" min="1" max="12" value="1" class="form-control form-control-sm" required />
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="TeachingClarityRating">Clarity (1-5)</label>
+                            <input id="TeachingClarityRating" name="TeachingClarityRating" type="number" min="1" max="5" value="5" class="form-control form-control-sm" required />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="PunctualityRating">Punctuality (1-5)</label>
+                            <input id="PunctualityRating" name="PunctualityRating" type="number" min="1" max="5" value="5" class="form-control form-control-sm" required />
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="SubjectKnowledgeRating">Knowledge (1-5)</label>
+                            <input id="SubjectKnowledgeRating" name="SubjectKnowledgeRating" type="number" min="1" max="5" value="5" class="form-control form-control-sm" required />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="InteractionRating">Interaction (1-5)</label>
+                            <input id="InteractionRating" name="InteractionRating" type="number" min="1" max="5" value="5" class="form-control form-control-sm" required />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="FbComments">Comments (Anonymous)</label>
+                        <textarea id="FbComments" name="Comments" rows="2" class="form-control form-control-sm" maxlength="1000"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Submit Anonymous Feedback</button>
+                }
+            </section>
+        </div>
+    </div>
+}

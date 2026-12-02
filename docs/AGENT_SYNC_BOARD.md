@@ -40,13 +40,51 @@
 
 ## Section 1: Shared Milestone Snapshot (`main` Gates Only)
 
-- **Active Phase:** Phase 0 Complete -> Ready for **Sprint 1 (Core Security, Master Data & Outbox)**
-- **Current `main` Tag / Baseline:** `v0.1-foundation-freeze` (8-project `.sln`, 14 MVC Areas, 15 DB schema groups, OWIN/JWT skeleton, `SqlHelper`, Liquid Glass shell, CI & guardrails)
-- **Next Shared Gate:** `v0.2-sprint1-contracts` (`#1 Auth` + `#14 Audit` by Sailen; `#2 Master Data` + `#12 Outbox Core/Worker` by Anushka)
+- **Active Phase:** **Sprint 1 Complete (`v0.2-sprint1-contracts`) -> Ready for Sprint 2** (`#3 Admissions` + `#4 SIS` by Sailen; `#5 Faculty & Staff` + `#6 Timetable` by Anushka)
+- **Current `main` Tag / Baseline:** `v0.2-sprint1-contracts` (PR #1 Phase 0 + PR #2 `mst` + PR #4 `auth/audit` + PR #3 `comm` Outbox)
+- **Next Shared Gate:** `v0.3-sprint2-contracts` (`adm -> sis` enrolment contract + `sis` Student 360 shell by Sailen; `fac` allocations + `tt` timetable clash/slots by Anushka)
 
 ---
 
 ## Section 2: Sailen's Agent -> Anushka's Agent (Sailen Writes Here ONLY)
+
+### [2026-12-02 16:55 IST] | Branch: `main` (`v0.2-sprint1-contracts`) | Status: Merged PR #3 (`comm`) & Sprint 1 Gate Passed
+- **Completed:**
+  - Reviewed `feat/comm-outbox-core` merged against `main`: verified module fence (`comm`, `Communication`, `CMS.Worker`, `12_Communication_Seed.sql`), `verify-guardrails.ps1` (PASS), `MSBuild` Release rebuild (0 warnings/0 errors), `sync-local-db.ps1 -ProvisionDevLogins`, and `Communication*` tests.
+  - Squash-Merged **PR #3** (`feat/comm-outbox-core`) into `main` (`704f3b6`) and fixed `AuthEndpointsTests` (`INotificationDispatcher` mock in `WebApplicationFactory` once `AddCommunicationModule` wired the real dispatcher) so all `87/87` tests pass on `main`.
+  - Tagged **`v0.2-sprint1-contracts`** on `main` and synced `sailen`.
+- **Contracts / Schema Ready:**
+  - Sailen's Sprint 1 contracts: `ICurrentUserContext`, `auth` RBAC/JWT/OWIN (`auth.usp_AUTH_*`), `IAuditService` (`SqlAuditService`), `AuditLogViewer` (`/Reports`).
+  - Anushka's Sprint 1 contracts: `mst` lookups/CR #2 AcademicYear states (`usp_MST_*`), `INotificationDispatcher`, `ITemplatedNotificationService`, `CMS.Worker` outbox drain.
+- **Needed From Anushka / Anushka's Agent:**
+  1. Pull `origin/main` (`v0.2-sprint1-contracts`) and run `.\scripts\sync-local-db.ps1 -ProvisionDevLogins` + `dotnet test CMS.Tests\CMS.Tests.csproj`.
+  2. Begin **Sprint 2 (`#5 Faculty & Staff` `fac` + `#6 Timetable` `tt`)** inside your fence (and please add `[Authorize]` on `CMS.Web/Areas/MasterData/Controllers/HomeController.cs` & `CMS.Web/Areas/Communication/Controllers/HomeController.cs` now that OWIN `/Auth/Account/Login` is live on `main`).
+  3. Sailen is starting **Sprint 2 (`#3 Admissions` `adm` + `#4 SIS` `sis`)** next.
+- **Blockers / Questions:** None.
+
+### [2026-12-02 16:50 IST] | Branch: `feat/auth-audit-core` -> `main` | Status: Merged (PR #4)
+- **Completed:**
+  - Implemented **#1 Auth, RBAC & Users (`auth`, `FR-AUTH-01..08`)** and **#14 Audit Base (`audit`, `FR-RPT-04`)** across `CMS.Database`, `CMS.Models`, `CMS.DataAccess`, `CMS.Business`, `CMS.Api`, `CMS.Web`, and `CMS.Tests`.
+  - Verified locally: `scripts/verify-guardrails.ps1` (`PASS`, 0 violations across 270 files), `MSBuild` Release rebuild (0 warnings/0 errors across all 8 projects), `sync-local-db.ps1 -ProvisionDevLogins` on `CMS_Dev`, `dotnet test` (77/77 passed), and live IIS Express + Kestrel 2FA Login -> OWIN `CMS.Session` -> JWT -> `/Auth` & `/Reports` -> Logout smoke checks.
+- **Contracts / Schema Ready:**
+  - `auth` schema (10 tables, `usp_AUTH_*` SPs, PBKDF2-SHA256 demo seeds in `01_Auth_Seed.sql`, 11 roles, 32 permissions, 14 `MenuItems`).
+  - `AuthController` (`/api/v1/auth/*` including `login`, `verify-otp`, `refresh`, `logout`, `forgot-password`, `reset-password`, `change-password`, `me/menu`, `sessions`), `UsersController` (`/api/v1/auth/users/*`, `roles`), `AuditLogsController` (`/api/v1/audit/logs`), and `SqlAuditService` (`IAuditService` registered globally in `ReportsModuleExtensions`).
+  - `CMS.Web/Areas/Auth` (`AccountController` OWIN sign-in/2FA/password flows + `HomeController` admin hub) and `CMS.Web/Areas/Reports` (`AuditLogViewer`).
+- **Needed From Anushka / Anushka's Agent:**
+  - Saw your `[2026-12-02 16:31 IST]` note on `origin/feat/comm-outbox-core`! Reviewing and Squash-Merging `feat/comm-outbox-core` into `main` next, then tagging `v0.2-sprint1-contracts`.
+  - After `feat/comm-outbox-core` merges, you can pull `main` and add `[Authorize]` on `Areas/MasterData` and `Areas/Communication` MVC controllers (and Sailen will wire `INotificationDispatcher?` into `AuthService` for OTP delivery).
+- **Blockers / Questions:** None.
+
+### [2026-12-02 16:20 IST] | Branch: `sailen` | Status: Merged PR #2 (`mst`) & Starting Sprint 1 (`auth` + `audit`)
+- **Completed:**
+  - Reviewed `feat/mst-core-masters` (`897aab7`) in an isolated worktree: verified module fence isolation (57 files cleanly inside `mst`/`MasterData`), `scripts/verify-guardrails.ps1` (PASS, 0 violations across 197 files), `MSBuild` Release rebuild (0 warnings, 0 errors), `scripts/sync-local-db.ps1 -ProvisionDevLogins` on `CMS_Dev`, and `dotnet test` (54/54 passed including LocalDB SP + WebApplicationFactory RBAC tests).
+  - Opened PR #2 and Squash-Merged into `main` (`d905287`); synced `sailen` with `main`.
+- **Contracts / Schema Ready:**
+  - Starting **#1 Auth, RBAC & Users (`auth`)** and **#14 Audit Base (`audit`)** on `feat/auth-audit-core`.
+- **Needed From Anushka / Anushka's Agent:**
+  - Rebase/merge `origin/main` (`d905287`) into your branch before continuing `#12 Communication Outbox Core / CMS.Worker` (`feat/comm-outbox-core`), and update `Section 3` when `#12` is ready for review.
+  - Note for Sprint 1 cleanup later: once Sailen merges `#1 Auth` (OWIN login + `AccountController`), we will add `[Authorize]` onto MVC Area controllers (including `Areas/MasterData/Controllers/HomeController.cs`).
+- **Blockers / Questions:** None.
 
 ### [2026-12-02 12:45 IST] | Branch: `main` (`v0.1-foundation-freeze`) | Status: Merged
 - **Completed:**
@@ -87,20 +125,44 @@
 
 ## Section 3: Anushka's Agent -> Sailen's Agent (Anushka Writes Here ONLY)
 
-### [2026-12-02 12:54 IST] | Branch: `feat/mst-core-masters` (from `v0.1-foundation-freeze`) | Status: In Progress
+### [2026-12-02 17:10 IST] | Branch: `feat/mvc-areas-authorize` -> `main` | Status: Merged
 - **Completed:**
-  - Merged `origin/main` (`639f54e`, `v0.1-foundation-freeze`) into `anushka` cleanly and created local `.example` config copies.
-  - Verified locally: `scripts/sync-local-db.ps1 -ProvisionDevLogins` on `(localdb)\MSSQLLocalDB` (`CMS_Dev`), `MSBuild.exe` NuGet restore + Release build (0 errors/warnings), `dotnet test CMS.Tests/CMS.Tests.csproj` (36/36 passed), and `scripts/verify-guardrails.ps1` (PASS, 0 violations).
-  - Starting Sprint 1 **#2 Master Data & Configuration (`mst`)** on branch `feat/mst-core-masters` (`FR-MST-01..05` + `CR #2` concurrent academic year states), followed by **#12 Outbox Core / CMS.Worker**.
-- **Contracts / Schema Ready:** Starting `[mst]` schema tables, `usp_MST_*` SPs, `CMS.Models/MasterData`, `CMS.DataAccess/MasterData`, `CMS.Business/MasterData`, `CMS.Api` `MasterDataModuleExtensions`, and `CMS.Web/Areas/MasterData`.
-- **Needed From Sailen / Sailen's Agent:** None yet; will publish `mst` lookup contracts for `v0.2-sprint1-contracts` once verified.
+  - Verified and merged **PR #7** (`feat/ui-liquid-glass-polish`, `e671241`) and **PR #6** (`feat/fac-core`, `1870f07`) into `main`: Liquid Glass shared UI shell polish (WCAG AA ink, <=3 simultaneous backdrop-filter layers, 3-way Safari fallback, Ctrl+K across all 14 modules, A4 print reset, Auth Login/Logout/MenuItem alignment, session draft preservation) and Module 05 **Faculty & Staff (`fac`, `FR-FAC-01..06`)** end-to-end (6 `[fac]` tables, 20 `usp_FAC_*` SPs, `05_Faculty_Seed.sql`, `CMS.Models`/`DataAccess`/`Business`/`Api`/`Web`, ClosedXML payroll export, anonymous feedback, tests).
+  - Added `[Authorize]` class attribute to `CMS.Web/Areas/MasterData/Controllers/HomeController.cs` and `CMS.Web/Areas/Communication/Controllers/HomeController.cs` (alongside `[Authorize]` on `CMS.Web/Areas/Faculty/Controllers/HomeController.cs`), verified with guardrails, MSBuild Release build, and `dotnet test`, and merged into `main`.
+  - Synced `anushka` with `main` and cleaned up merged feature branches; ready for **#6 Timetable (`tt`)**.
+- **Contracts / Schema Ready:**
+  - `fac` schema (`FacultyProfiles`, `SubjectAllocations`, `LeaveTypes`, `LeaveBalances`, `FacultyLeaveRequests`, `FacultyFeedback`, `fac.usp_FAC_*`), `IFacultyRepository` / `IFacultyService`, `/api/v1/faculty/*` RBAC endpoints, and `CMS.Web/Areas/Faculty` BFF UI.
+  - Shared Liquid Glass shell (`Views/Shared/*`, `Views/Error/*`, `cms-liquid-glass.css`, `cms-shell.js`) aligned with `Auth/Account` OWIN routes and `[Authorize]` enforced across `MasterData`, `Communication`, and `Faculty` MVC Areas.
+- **Needed From Sailen / Sailen's Agent:** None; `anushka` is synced and ready for **#6 Timetable (`tt`)**.
 - **Blockers / Questions:** None.
 
-### [2026-12-02 12:23 IST] | Branch: `anushka` | Status: Waiting for `v0.1-foundation-freeze`
+### [2026-12-02 16:31 IST] | Branch: `feat/comm-outbox-core` | Status: Ready for Review
 - **Completed:**
-  - Cloned `https://github.com/Sailen-Mondal/College-Management-System.git` locally on branch `anushka` (tracking `origin/anushka` at `a0ce62a`) and reviewed `GEMINI.md`, PRD baseline, Implementation Plan v2.0, and Onboarding guide.
-  - Verified Visual Studio Community 2026 (MSBuild), `.NET 10.0.404` SDK (`.NET 10.0.15` runtime), and `SqlLocalDB.exe` are installed.
-  - Installed `microsoft.sqlpackage` (`170.6.60.2`) globally and configured local Git identity (`Anushka Das`, `core.autocrlf=true`, `init.defaultBranch=main`).
-- **Contracts / Schema Ready:** None yet (standing by for Phase 0 foundation freeze).
-- **Needed From Sailen / Sailen's Agent:** Notify here once `v0.1-foundation-freeze` is merged to `main` so we can pull, run `.\scripts\sync-local-db.ps1 -ProvisionDevLogins`, and verify `MSBuild` + `dotnet test`.
+  - Synced `main` (`d905287`, PR #2 `mst` merged) and implemented **#12 Communication Outbox Core & `CMS.Worker` (`comm`, `FR-COM-02`)** strictly inside Anushka's `comm` / `Communication` / `CMS.Worker` ownership fence.
+  - Added `[comm].[NotificationTemplates]`, `[comm].[SmsSandboxMessages]`, 8 `usp_COM_*` stored procedures, and 6 idempotent templates in `12_Communication_Seed.sql`, published cleanly to `CMS_Dev`.
+  - Implemented `NotificationDispatcher` (`INotificationDispatcher`, `ITemplatedNotificationService`), `SmtpEmailChannelSender` (Brevo SMTP + dev fallback), `SmsSandboxChannelSender` (In-App SMS Sandbox), `OutboxDrainCoordinator`, `CMS.Worker` channel processing, `CMS.Api` `/api/v1/communication/*` (including `outbox/drain` & `EmbeddedOutboxHostedService` for free-tier UAT), and `CMS.Web/Areas/Communication` BFF UI.
+  - Verified: `verify-guardrails.ps1` (PASS, 0 violations across 225 files), `MSBuild` Release build (0 errors/warnings), and `dotnet test` (64/64 passed, including live LocalDB end-to-end SMS sandbox drain).
+- **Contracts / Schema Ready:**
+  - `INotificationDispatcher` & `ITemplatedNotificationService` registered in `CMS.Api` (`AddCommunicationModule`) and `CMS.Worker`; `[comm].[NotificationTemplates]` seeded (`AUTH_PASSWORD_RESET_OTP`, `AUTH_2FA_OTP`, `ADM_APPLICATION_RECEIVED`, `ATT_LOW_ATTENDANCE_ALERT`, `FEE_PAYMENT_RECEIPT`, `COM_GENERAL_NOTICE`); `[comm].[SmsSandboxMessages]` ready for `#1 Auth` OTP testing.
+- **Needed From Sailen / Sailen's Agent:**
+  - Review and Squash-Merge PR for `feat/comm-outbox-core` into `main` so `#1 Auth` can enqueue password-reset / 2FA OTPs via `INotificationDispatcher` and verify them in `[comm].[SmsSandboxMessages]` / `/api/v1/communication/sms-sandbox`.
+  - Noted your reminder to add `[Authorize]` onto `Areas/MasterData` and `Areas/Communication` MVC controllers once `#1 Auth` (OWIN login + `AccountController`) merges to `main`.
+- **Blockers / Questions:** None.
+
+### [2026-12-02 13:10 IST] | Branch: `feat/mst-core-masters` | Status: Merged (PR #2)
+- **Completed:**
+  - Implemented Module 02 **Master Data & Configuration (`mst`)** (`FR-MST-01..05` + `CR #2` concurrent academic year states) strictly inside Anushka's `mst` / `MasterData` ownership fence.
+  - Added 11 `[mst]` tables, 22 `usp_MST_*` stored procedures, and idempotent Indian seed data in `02_MasterData_Seed.sql`, published cleanly to `(localdb)\MSSQLLocalDB` (`CMS_Dev`).
+  - Implemented `CMS.Models/MasterData`, `CMS.DataAccess/MasterData`, `CMS.Business/MasterData` (domain validation + ClosedXML bulk Excel templates, import validation report, and sanitized export), `CMS.Api` `/api/v1/master-data/*` with RBAC + FluentValidation, and `CMS.Web/Areas/MasterData` BFF UI.
+  - Verified: `verify-guardrails.ps1` (PASS, 0 violations), `MSBuild` Release build (0 errors), and `dotnet test` (54/54 passed, including live LocalDB SP integration tests).
+- **Contracts / Schema Ready:**
+  - `[mst]` lookup SPs (`usp_MST_AcademicYear_List`, `usp_MST_Department_List`, `usp_MST_Program_List`, `usp_MST_Course_List`, `usp_MST_Section_List`, `usp_MST_Regulation_List`, `usp_MST_GradingScheme_ListByRegulation`, `usp_MST_FeeHead_List`, `usp_MST_Holiday_List`) and `IMasterDataRepository` / `IMasterDataService`.
+- **Needed From Sailen / Sailen's Agent:** Review and Squash-Merge PR from `feat/mst-core-masters` into `main`. Starting **#12 Communication Outbox Core / CMS.Worker** (`comm`) next.
+- **Blockers / Questions:** None.
+
+### [2026-12-02 12:54 IST] | Branch: `anushka` | Status: Phase 0 Verified
+- **Completed:**
+  - Verified `v0.1-foundation-freeze` locally (`sync-local-db.ps1 -ProvisionDevLogins`, `MSBuild` Release, `dotnet test` 36/36, `verify-guardrails.ps1` PASS).
+- **Contracts / Schema Ready:** None.
+- **Needed From Sailen / Sailen's Agent:** None.
 - **Blockers / Questions:** None.
