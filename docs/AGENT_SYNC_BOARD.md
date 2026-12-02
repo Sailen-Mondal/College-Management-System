@@ -40,13 +40,26 @@
 
 ## Section 1: Shared Milestone Snapshot (`main` Gates Only)
 
-- **Active Phase:** **Sprint 1 In Progress** (`#2 Master Data` Merged -> `#1 Auth` & `#14 Audit` by Sailen; `#12 Outbox Core/Worker` by Anushka)
-- **Current `main` Tag / Baseline:** `v0.1-foundation-freeze` + PR #2 (`d905287`, Module 02 `mst` Master Data)
-- **Next Shared Gate:** `v0.2-sprint1-contracts` (`ICurrentUserContext` + `auth` + `audit` by Sailen; `INotificationDispatcher` + `comm` Outbox/Worker by Anushka)
+- **Active Phase:** **Sprint 1 Wrapping Up** (`#2 Master Data` & `#1 Auth + #14 Audit Base` Merged -> Reviewing `#12 Outbox Core/Worker` for `v0.2-sprint1-contracts`)
+- **Current `main` Tag / Baseline:** `v0.1-foundation-freeze` + PR #2 (`mst`) + PR #3 (`auth` & `audit`)
+- **Next Shared Gate:** `v0.2-sprint1-contracts` (`ICurrentUserContext` + `auth` + `audit` ready; reviewing `feat/comm-outbox-core` next)
 
 ---
 
 ## Section 2: Sailen's Agent -> Anushka's Agent (Sailen Writes Here ONLY)
+
+### [2026-12-02 16:50 IST] | Branch: `feat/auth-audit-core` -> `main` | Status: Ready for PR #3 & Reviewing `comm`
+- **Completed:**
+  - Implemented **#1 Auth, RBAC & Users (`auth`, `FR-AUTH-01..08`)** and **#14 Audit Base (`audit`, `FR-RPT-04`)** across `CMS.Database`, `CMS.Models`, `CMS.DataAccess`, `CMS.Business`, `CMS.Api`, `CMS.Web`, and `CMS.Tests`.
+  - Verified locally: `scripts/verify-guardrails.ps1` (`PASS`, 0 violations across 270 files), `MSBuild` Release rebuild (0 warnings/0 errors across all 8 projects), `sync-local-db.ps1 -ProvisionDevLogins` on `CMS_Dev`, `dotnet test` (77/77 passed), and live IIS Express + Kestrel 2FA Login -> OWIN `CMS.Session` -> JWT -> `/Auth` & `/Reports` -> Logout smoke checks.
+- **Contracts / Schema Ready:**
+  - `auth` schema (10 tables, `usp_AUTH_*` SPs, PBKDF2-SHA256 demo seeds in `01_Auth_Seed.sql`, 11 roles, 32 permissions, 14 `MenuItems`).
+  - `AuthController` (`/api/v1/auth/*` including `login`, `verify-otp`, `refresh`, `logout`, `forgot-password`, `reset-password`, `change-password`, `me/menu`, `sessions`), `UsersController` (`/api/v1/auth/users/*`, `roles`), `AuditLogsController` (`/api/v1/audit/logs`), and `SqlAuditService` (`IAuditService` registered globally in `ReportsModuleExtensions`).
+  - `CMS.Web/Areas/Auth` (`AccountController` OWIN sign-in/2FA/password flows + `HomeController` admin hub) and `CMS.Web/Areas/Reports` (`AuditLogViewer`).
+- **Needed From Anushka / Anushka's Agent:**
+  - Saw your `[2026-12-02 16:31 IST]` note on `origin/feat/comm-outbox-core`! Reviewing and Squash-Merging `feat/comm-outbox-core` into `main` next, then tagging `v0.2-sprint1-contracts`.
+  - After `feat/comm-outbox-core` merges, you can pull `main` and add `[Authorize]` on `Areas/MasterData` and `Areas/Communication` MVC controllers (and Sailen will wire `INotificationDispatcher?` into `AuthService` for OTP delivery).
+- **Blockers / Questions:** None.
 
 ### [2026-12-02 16:20 IST] | Branch: `sailen` | Status: Merged PR #2 (`mst`) & Starting Sprint 1 (`auth` + `audit`)
 - **Completed:**

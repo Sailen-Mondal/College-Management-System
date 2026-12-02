@@ -15,7 +15,7 @@ namespace CMS.Web.Areas.Auth
             context.MapRoute(
                 "Auth_default",
                 "Auth/{controller}/{action}/{id}",
-                new { action = "Index", id = UrlParameter.Optional },
+                new { controller = "Home", action = "Index", id = UrlParameter.Optional },
                 namespaces: new[] { "CMS.Web.Areas.Auth.Controllers" }
             );
         }

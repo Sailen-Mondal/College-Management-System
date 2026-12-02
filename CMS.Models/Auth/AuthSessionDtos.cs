@@ -15,6 +15,8 @@ namespace CMS.Models.Auth
 
         public string? OtpCode { get; set; }
 
+        public string? ChallengeId { get; set; }
+
         public string? DeviceInfo { get; set; }
     }
 
@@ -48,6 +50,10 @@ namespace CMS.Models.Auth
         public bool RequiresPasswordChange { get; set; }
 
         public bool RequiresTwoFactor { get; set; }
+
+        public string? ChallengeId { get; set; }
+
+        public string? DevOtpPreview { get; set; }
     }
 
     public class MenuItemDto

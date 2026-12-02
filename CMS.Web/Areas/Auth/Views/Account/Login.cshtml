@@ -1,0 +1,82 @@
+@model CMS.Web.Areas.Auth.Models.LoginViewModel
+@{
+    ViewBag.Title = "Sign In";
+    ViewBag.Breadcrumb = "Authentication";
+    var hasSignedInUser = Request.IsAuthenticated && User != null && User.Identity != null;
+}
+
+<section class="py-4">
+    <div class="cms-glass-surface p-4 p-md-5 mx-auto" style="max-width: 480px;">
+        <div class="d-flex align-items-center gap-3 mb-4">
+            <div class="p-2 rounded-3 bg-white border">
+                <svg class="cms-icon-svg cms-ink-primary" style="width: 24px; height: 24px;" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="5" y="11" width="14" height="10" rx="2"></rect>
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+                </svg>
+            </div>
+            <div>
+                <p class="text-uppercase fw-semibold cms-ink-muted mb-0" style="font-size: 0.72rem; letter-spacing: 0.06em;">
+                    College Management System
+                </p>
+                <h1 class="h4 fw-bold cms-ink-primary mb-0">Sign In to ERP</h1>
+            </div>
+        </div>
+
+        @if (hasSignedInUser)
+        {
+            <div class="alert alert-light border d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+                <div class="small cms-ink-secondary">
+                    Signed in as <strong class="cms-ink-primary">@User.Identity.Name</strong>
+                </div>
+                @using (Html.BeginForm("Logout", "Account", new { area = "Auth" }, FormMethod.Post, new { @class = "m-0" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">Sign Out</button>
+                }
+            </div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Model.InfoMessage))
+        {
+            <div class="alert alert-info border small mb-3" role="status">@Model.InfoMessage</div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+        {
+            <div class="alert alert-danger border small mb-3" role="alert">@Model.ErrorMessage</div>
+        }
+
+        @Html.ValidationSummary(true, "", new { @class = "alert alert-danger border small mb-3" })
+
+        @using (Html.BeginForm("Login", "Account", new { area = "Auth" }, FormMethod.Post, new { autocomplete = "on" }))
+        {
+            @Html.AntiForgeryToken()
+            @Html.HiddenFor(m => m.ReturnUrl)
+
+            <div class="mb-3">
+                @Html.LabelFor(m => m.UsernameOrEmail, new { @class = "form-label small fw-semibold cms-ink-secondary" })
+                @Html.TextBoxFor(m => m.UsernameOrEmail, new { @class = "form-control cms-input-solid", placeholder = "e.g. admin.rahul or email@college.edu.in", autofocus = "autofocus", required = "required" })
+                @Html.ValidationMessageFor(m => m.UsernameOrEmail, "", new { @class = "text-danger small mt-1 d-block" })
+            </div>
+
+            <div class="mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    @Html.LabelFor(m => m.Password, new { @class = "form-label small fw-semibold cms-ink-secondary mb-0" })
+                    <a href="@Url.Action("ForgotPassword", "Account", new { area = "Auth" })" class="small text-decoration-none">
+                        Forgot password?
+                    </a>
+                </div>
+                @Html.PasswordFor(m => m.Password, new { @class = "form-control cms-input-solid", placeholder = "Enter your password", required = "required" })
+                @Html.ValidationMessageFor(m => m.Password, "", new { @class = "text-danger small mt-1 d-block" })
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">
+                Sign In
+            </button>
+        }
+
+        <div class="mt-4 pt-3 border-top border-light-subtle small cms-ink-muted">
+            Protected by opaque server-side sessions, 5-attempt lockout, and role-based two-factor OTP.
+        </div>
+    </div>
+</section>
