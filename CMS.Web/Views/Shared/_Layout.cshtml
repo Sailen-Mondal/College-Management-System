@@ -1,0 +1,153 @@
+@using System.Configuration
+@{
+    var pageTitle = ViewBag.Title as string ?? "College Management System";
+    var breadcrumb = ViewBag.Breadcrumb as string ?? "Phase 0 Overview";
+    var isAuthenticated = Request.IsAuthenticated ? "true" : "false";
+    var sessionTimeoutMinutes = 30;
+    int parsedTimeout;
+    if (int.TryParse(ConfigurationManager.AppSettings["SessionTimeoutMinutes"], out parsedTimeout) && parsedTimeout >= 5)
+    {
+        sessionTimeoutMinutes = parsedTimeout;
+    }
+    var sessionTimeoutSeconds = sessionTimeoutMinutes * 60;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@pageTitle - College Management System</title>
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          crossorigin="anonymous" />
+    @Styles.Render("~/Content/cms-css")
+    @RenderSection("styles", required: false)
+</head>
+<body class="cms-body-shell"
+      data-authenticated="@isAuthenticated"
+      data-session-timeout-seconds="@sessionTimeoutSeconds">
+
+    <header class="navbar sticky-top cms-glass-navbar px-3 cms-no-print">
+        <div class="container-fluid px-0 d-flex align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <button class="btn btn-sm btn-outline-secondary d-md-none"
+                        type="button"
+                        data-bs-toggle="offcanvas"
+                        data-bs-target="#cmsMobileSidebar"
+                        aria-controls="cmsMobileSidebar"
+                        aria-label="Open navigation menu">
+                    <svg class="cms-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+                <a class="navbar-brand d-flex align-items-center gap-2 fw-semibold cms-ink-primary mb-0 py-0"
+                   href="@Url.Action("Index", "Home", new { area = "" })">
+                    <svg class="cms-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 3L2 8l10 5 10-5-10-5z"></path>
+                        <path d="M6 10.5v5.5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5.5"></path>
+                    </svg>
+                    <span>CMS ERP</span>
+                </a>
+                <span class="cms-glass-pill d-none d-lg-inline-flex">@breadcrumb</span>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+                <button type="button"
+                        id="cmsCommandPaletteTrigger"
+                        class="btn btn-sm btn-light border d-inline-flex align-items-center gap-2 cms-ink-secondary"
+                        aria-label="Open quick command palette">
+                    <svg class="cms-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7"></circle>
+                        <line x1="16.65" y1="16.65" x2="21" y2="21"></line>
+                    </svg>
+                    <span class="d-none d-sm-inline">Quick Jump</span>
+                    <span class="cms-kbd-chip d-none d-md-inline">Ctrl+K</span>
+                </button>
+
+                <button type="button"
+                        id="cmsTransparencyToggle"
+                        class="btn btn-sm btn-light border cms-ink-secondary"
+                        aria-pressed="false"
+                        title="Toggle solid high-contrast surfaces">
+                    <span data-role="toggle-label">Solid Mode</span>
+                </button>
+
+                <span class="cms-glass-pill d-none d-sm-inline-flex">
+                    @(Request.IsAuthenticated && User != null && User.Identity != null ? User.Identity.Name : "Guest Preview")
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <div class="cms-shell-wrapper">
+        <aside class="cms-glass-sidebar cms-desktop-sidebar cms-no-print" aria-label="Sidebar">
+            @Html.Partial("_SidebarMenu")
+        </aside>
+
+        <main class="cms-main-content" role="main">
+            @RenderBody()
+        </main>
+    </div>
+
+    <div class="offcanvas offcanvas-start cms-glass-sidebar cms-no-print"
+         tabindex="-1"
+         id="cmsMobileSidebar"
+         aria-labelledby="cmsMobileSidebarLabel">
+        <div class="offcanvas-header border-bottom border-light-subtle">
+            <h2 class="offcanvas-title h6 fw-semibold cms-ink-primary mb-0" id="cmsMobileSidebarLabel">CMS Navigation</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body p-0">
+            @Html.Partial("_SidebarMenu")
+        </div>
+    </div>
+
+    <div class="modal fade cms-glass-modal cms-no-print"
+         id="cmsCommandPaletteModal"
+         tabindex="-1"
+         aria-labelledby="cmsCommandPaletteTitle"
+         aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header border-bottom border-light-subtle py-2">
+                    <h2 class="modal-title h6 fw-semibold cms-ink-primary" id="cmsCommandPaletteTitle">Command Palette</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="search"
+                           id="cmsCommandPaletteInput"
+                           class="form-control cms-input-solid mb-3"
+                           placeholder="Jump to module (Auth, Admissions, Fees, Exams, Attendance...)"
+                           aria-label="Search modules" />
+                    <div id="cmsCommandPaletteList" class="list-group list-group-flush">
+                        <a href="@Url.Action("Index", "Home", new { area = "" })" data-command-item data-search-text="home overview dashboard" class="list-group-item list-group-item-action">ERP Overview Dashboard</a>
+                        <a href="@Url.Content("~/Auth")" data-command-item data-search-text="auth login rbac users security" class="list-group-item list-group-item-action">Auth, RBAC and Users</a>
+                        <a href="@Url.Content("~/MasterData")" data-command-item data-search-text="master data academic year departments subjects" class="list-group-item list-group-item-action">Master Data and Config</a>
+                        <a href="@Url.Content("~/Admissions")" data-command-item data-search-text="admissions merit application" class="list-group-item list-group-item-action">Admissions</a>
+                        <a href="@Url.Content("~/Students")" data-command-item data-search-text="students sis enrolment promotion" class="list-group-item list-group-item-action">Student Information System</a>
+                        <a href="@Url.Content("~/Faculty")" data-command-item data-search-text="faculty staff workload leave" class="list-group-item list-group-item-action">Faculty and Staff</a>
+                        <a href="@Url.Content("~/Timetable")" data-command-item data-search-text="timetable periods rooms schedule" class="list-group-item list-group-item-action">Timetable</a>
+                        <a href="@Url.Content("~/Attendance")" data-command-item data-search-text="attendance roll call threshold" class="list-group-item list-group-item-action">Attendance</a>
+                        <a href="@Url.Content("~/Exams")" data-command-item data-search-text="exams marks results hall ticket cgpa" class="list-group-item list-group-item-action">Examinations and Results</a>
+                        <a href="@Url.Content("~/Fees")" data-command-item data-search-text="fees finance receipts razorpay tally" class="list-group-item list-group-item-action">Fees and Finance</a>
+                        <a href="@Url.Content("~/Library")" data-command-item data-search-text="library books opac fines" class="list-group-item list-group-item-action">Library</a>
+                        <a href="@Url.Content("~/HostelTransport")" data-command-item data-search-text="hostel transport routes rooms" class="list-group-item list-group-item-action">Hostel and Transport</a>
+                        <a href="@Url.Content("~/Communication")" data-command-item data-search-text="communication notices outbox events" class="list-group-item list-group-item-action">Communication and Outbox</a>
+                        <a href="@Url.Content("~/Portal")" data-command-item data-search-text="portal student parent wards" class="list-group-item list-group-item-action">Student and Parent Portal</a>
+                        <a href="@Url.Content("~/Reports")" data-command-item data-search-text="reports audit dpdp naac" class="list-group-item list-group-item-action">Reports, Audit and DPDP</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @Html.Partial("_SessionExpiryModal")
+
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+    @Scripts.Render("~/bundles/cms-shell")
+    @RenderSection("scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,30 @@
+@{
+    ViewBag.Title = "Access Denied (403)";
+    ViewBag.Breadcrumb = "Error 403";
+    var correlationId = ViewBag.CorrelationId as string;
+}
+
+<section class="py-4">
+    <div class="cms-glass-surface p-4 p-md-5 mx-auto" style="max-width: 620px;">
+        <div class="d-flex align-items-center gap-3 mb-3">
+            <svg class="cms-icon-svg cms-ink-primary" style="width: 32px; height: 32px;" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <line x1="5.6" y1="5.6" x2="18.4" y2="18.4"></line>
+            </svg>
+            <div>
+                <p class="small text-uppercase fw-semibold cms-ink-muted mb-0">HTTP 403</p>
+                <h1 class="h4 fw-bold cms-ink-primary mb-0">Access Denied</h1>
+            </div>
+        </div>
+        <p class="cms-ink-secondary mb-3">
+            Your active role or department scope does not grant permission to view this resource.
+        </p>
+        @if (!string.IsNullOrWhiteSpace(correlationId))
+        {
+            <p class="small cms-ink-muted mb-3">Correlation ID: <code>@correlationId</code></p>
+        }
+        <a href="@Url.Action("Index", "Home", new { area = "" })" class="btn btn-primary btn-sm">
+            Return to Dashboard
+        </a>
+    </div>
+</section>
