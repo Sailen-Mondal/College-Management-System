@@ -6,7 +6,7 @@
     <Name>CMS.Database</Name>
     <SchemaVersion>2.0</SchemaVersion>
     <ProjectVersion>4.1</ProjectVersion>
-    <ProjectGuid>{B1000001-0007-0000-0000-000000000007}</ProjectGuid>
+    <ProjectGuid>{b1000001-0007-0000-0000-000000000007}</ProjectGuid>
     <DSP>Microsoft.Data.Tools.Schema.Sql.Sql150DatabaseSchemaProvider</DSP>
     <OutputType>Database</OutputType>
     <RootPath>
@@ -60,7 +60,6 @@
   </PropertyGroup>
   <Import Condition="'$(SQLDBExtensionsRefPath)' != ''" Project="$(SQLDBExtensionsRefPath)\Microsoft.Data.Tools.Schema.SqlTasks.targets" />
   <Import Condition="'$(SQLDBExtensionsRefPath)' == ''" Project="$(MSBuildExtensionsPath)\Microsoft\VisualStudio\v$(VisualStudioVersion)\SSDT\Microsoft.Data.Tools.Schema.SqlTasks.targets" />
-
   <!-- ======================================================================== -->
   <!-- 1. Security, Schemas, Database Roles & Partition Storage                 -->
   <!-- ======================================================================== -->
@@ -88,16 +87,46 @@
     <Build Include="Storage\PF_AuditLog_Yearly.sql" />
     <Build Include="Storage\PS_AuditLog_Yearly.sql" />
   </ItemGroup>
-
   <!-- ======================================================================== -->
   <!-- 2. Schema: auth (Owner: Sailen)                                          -->
   <!-- ======================================================================== -->
   <ItemGroup Label="Schema_auth">
     <Folder Include="auth\" />
+    <Folder Include="auth\Tables\" />
     <Folder Include="auth\StoredProcedures\" />
+    <Build Include="auth\Tables\Roles.sql" />
+    <Build Include="auth\Tables\Permissions.sql" />
+    <Build Include="auth\Tables\RolePermissions.sql" />
+    <Build Include="auth\Tables\Users.sql" />
+    <Build Include="auth\Tables\UserRoles.sql" />
+    <Build Include="auth\Tables\MenuItems.sql" />
+    <Build Include="auth\Tables\UserSessions.sql" />
+    <Build Include="auth\Tables\PasswordResetTokens.sql" />
+    <Build Include="auth\Tables\TwoFactorChallenges.sql" />
+    <Build Include="auth\Tables\LoginHistory.sql" />
     <Build Include="auth\StoredProcedures\usp_AUTH_HealthCheck.sql" />
+    <Build Include="auth\StoredProcedures\usp_AUTH_User_GetByLogin.sql" />
+    <Build Include="auth\StoredProcedures\usp_AUTH_User_RecordLoginOutcome.sql" />
+    <Build Include="auth\StoredProcedures\usp_AUTH_Session_Create.sql" />
+    <Build Include="auth\StoredProcedures\usp_AUTH_Session_GetById.sql" />
+    <Build Include="auth\StoredProcedures\usp_AUTH_Session_Rotate.sql" />
+    <Build Include="auth\StoredProcedures\usp_AUTH_Session_Revoke.sql" />
+    <Build Include="auth\StoredProcedures\usp_AUTH_Session_RevokeAllByUser.sql" />
+    <Build Include="auth\StoredProcedures\usp_AUTH_Session_ListByUser.sql" />
+    <Build Include="auth\StoredProcedures\usp_AUTH_Menu_GetByUser.sql" />
+    <Build Include="auth\StoredProcedures\usp_AUTH_User_List.sql" />
+    <Build Include="auth\StoredProcedures\usp_AUTH_User_GetById.sql" />
+    <Build Include="auth\StoredProcedures\usp_AUTH_User_Upsert.sql" />
+    <Build Include="auth\StoredProcedures\usp_AUTH_User_SetStatus.sql" />
+    <Build Include="auth\StoredProcedures\usp_AUTH_User_ChangePassword.sql" />
+    <Build Include="auth\StoredProcedures\usp_AUTH_Role_List.sql" />
+    <Build Include="auth\StoredProcedures\usp_AUTH_Permission_List.sql" />
+    <Build Include="auth\StoredProcedures\usp_AUTH_PasswordReset_Create.sql" />
+    <Build Include="auth\StoredProcedures\usp_AUTH_PasswordReset_Consume.sql" />
+    <Build Include="auth\StoredProcedures\usp_AUTH_TwoFactor_Create.sql" />
+    <Build Include="auth\StoredProcedures\usp_AUTH_TwoFactor_Verify.sql" />
+    <Build Include="auth\StoredProcedures\usp_AUTH_LoginHistory_List.sql" />
   </ItemGroup>
-
   <!-- ======================================================================== -->
   <!-- 3. Schema: mst (Owner: Anushka)                                          -->
   <!-- ======================================================================== -->
@@ -140,70 +169,60 @@
     <Build Include="mst\StoredProcedures\usp_MST_Holiday_List.sql" />
     <Build Include="mst\StoredProcedures\usp_MST_Holiday_Upsert.sql" />
   </ItemGroup>
-
   <!-- ======================================================================== -->
   <!-- 4. Schema: adm (Owner: Sailen)                                           -->
   <!-- ======================================================================== -->
   <ItemGroup Label="Schema_adm">
     <!-- Reserved for Sprint 2 Admissions tables and stored procedures -->
   </ItemGroup>
-
   <!-- ======================================================================== -->
   <!-- 5. Schema: sis (Owner: Sailen)                                           -->
   <!-- ======================================================================== -->
   <ItemGroup Label="Schema_sis">
     <!-- Reserved for Sprint 2 Student Information System & Portal tables/SPs -->
   </ItemGroup>
-
   <!-- ======================================================================== -->
   <!-- 6. Schema: fac (Owner: Anushka)                                          -->
   <!-- ======================================================================== -->
   <ItemGroup Label="Schema_fac">
     <!-- Reserved for Sprint 2 Faculty & Staff tables and stored procedures -->
   </ItemGroup>
-
   <!-- ======================================================================== -->
   <!-- 7. Schema: tt (Owner: Anushka)                                           -->
   <!-- ======================================================================== -->
   <ItemGroup Label="Schema_tt">
     <!-- Reserved for Sprint 2 Timetable tables and stored procedures -->
   </ItemGroup>
-
   <!-- ======================================================================== -->
   <!-- 8. Schema: att (Owner: Anushka)                                          -->
   <!-- ======================================================================== -->
   <ItemGroup Label="Schema_att">
     <!-- Reserved for Sprint 3 Attendance tables and stored procedures -->
   </ItemGroup>
-
   <!-- ======================================================================== -->
   <!-- 9. Schema: exam (Owner: Sailen)                                          -->
   <!-- ======================================================================== -->
   <ItemGroup Label="Schema_exam">
     <!-- Reserved for Sprint 4 Exams & Results tables and stored procedures -->
   </ItemGroup>
-
   <!-- ======================================================================== -->
   <!-- 10. Schema: fee (Owner: Sailen)                                          -->
   <!-- ======================================================================== -->
   <ItemGroup Label="Schema_fee">
     <!-- Reserved for Sprint 3 Fees & Finance tables and stored procedures -->
   </ItemGroup>
-
   <!-- ======================================================================== -->
   <!-- 11. Schema: lib (Owner: Anushka)                                         -->
   <!-- ======================================================================== -->
   <ItemGroup Label="Schema_lib">
     <!-- Reserved for Sprint 4 Library tables and stored procedures -->
   </ItemGroup>
-
   <!-- ======================================================================== -->
   <!-- 12. Schema: ht (Owner: Anushka)                                          -->
   <!-- ======================================================================== -->
   <ItemGroup Label="Schema_ht">
     <!-- Reserved for Sprint 4 Hostel & Transport tables and stored procedures -->
   </ItemGroup>
-
   <!-- ======================================================================== -->
   <!-- 13. Schema: comm (Owner: Anushka)                                        -->
   <!-- ======================================================================== -->
@@ -216,7 +235,6 @@
     <Build Include="comm\StoredProcedures\usp_COM_OutboxJob_MarkComplete.sql" />
     <Build Include="comm\StoredProcedures\usp_COM_OutboxJob_MarkFailed.sql" />
   </ItemGroup>
-
   <!-- ======================================================================== -->
   <!-- 14. Schema: audit (Owner: Sailen)                                        -->
   <!-- ======================================================================== -->
@@ -228,7 +246,6 @@
     <Build Include="audit\StoredProcedures\usp_AUD_AuditLog_Insert.sql" />
     <Build Include="audit\StoredProcedures\usp_AUD_AuditLog_Search.sql" />
   </ItemGroup>
-
   <!-- ======================================================================== -->
   <!-- 15. Schema: logging (Owner: Sailen)                                      -->
   <!-- ======================================================================== -->
@@ -241,7 +258,6 @@
     <Build Include="logging\Types\AppLogTableType.sql" />
     <Build Include="logging\StoredProcedures\usp_LOG_AppLogs_BulkInsert.sql" />
   </ItemGroup>
-
   <!-- ======================================================================== -->
   <!-- 16. Post-Deployment Manifest & Idempotent Module Seeds (None ONLY)       -->
   <!-- ======================================================================== -->
@@ -265,7 +281,6 @@
     <None Include="Scripts\PostDeployment\Seeds\13_Portal_Menu_Seed.sql" />
     <None Include="Scripts\PostDeployment\Seeds\14_ReportsAudit_Menu_Seed.sql" />
   </ItemGroup>
-
   <!-- ======================================================================== -->
   <!-- 17. Publish Profile Templates                                            -->
   <!-- ======================================================================== -->

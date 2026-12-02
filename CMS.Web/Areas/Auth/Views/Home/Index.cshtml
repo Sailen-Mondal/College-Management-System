@@ -1,0 +1,707 @@
+@using System.Globalization
+@using CMS.Models.Auth
+@using CMS.Models.Common
+@model CMS.Web.Areas.Auth.Models.AuthAdminHubViewModel
+@{
+    ViewBag.Title = "Auth, RBAC and Users";
+    ViewBag.Breadcrumb = "Auth and RBAC (auth)";
+    var tab = Model.ActiveTab ?? "users";
+    var usersList = Model.Users != null && Model.Users.Items != null ? Model.Users.Items : new List<UserSummaryDto>();
+    var rolesList = Model.Roles ?? new List<RoleSummaryDto>();
+    var sessionsList = Model.Sessions ?? new List<UserSessionDto>();
+    var historyList = Model.LoginHistory != null && Model.LoginHistory.Items != null ? Model.LoginHistory.Items : new List<LoginHistoryDto>();
+    var isEdit = Model.UserForm != null && Model.UserForm.UserId.HasValue && Model.UserForm.UserId.Value > 0;
+    var selectedRoles = Model.UserForm != null && Model.UserForm.RoleCodes != null ? Model.UserForm.RoleCodes : new List<string>();
+}
+
+<section class="cms-glass-surface p-4 mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+        <div>
+            <p class="text-uppercase fw-semibold cms-ink-muted mb-1" style="font-size: 0.75rem; letter-spacing: 0.06em;">
+                Module 01 - Authentication, RBAC and User Governance
+            </p>
+            <h1 class="h3 fw-bold cms-ink-primary mb-1">Identity and Access Control Hub</h1>
+            <p class="cms-ink-secondary mb-0">
+                Users: <strong>@(Model.Users != null ? Model.Users.TotalCount : 0)</strong>
+                | Roles: <strong>@rolesList.Count</strong>
+                | My Active Sessions: <strong>@sessionsList.Count</strong>
+            </p>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2 cms-no-print">
+            <span class="cms-glass-pill">
+                <svg class="cms-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                </svg>
+                <span>@(Model.ApiConnected ? "API Connected" : "API Offline / Auth Required")</span>
+            </span>
+            <a href="@Url.Action("ChangePassword", "Account", new { area = "Auth" })" class="btn btn-sm btn-light border cms-ink-secondary">
+                Change Password
+            </a>
+            <button type="button" onclick="window.print()" class="btn btn-sm btn-light border cms-ink-secondary">
+                Print A4
+            </button>
+            @using (Html.BeginForm("Logout", "Account", new { area = "Auth" }, FormMethod.Post, new { @class = "d-inline m-0" }))
+            {
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-sm btn-outline-secondary">Sign Out</button>
+            }
+        </div>
+    </div>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+{
+    <div class="alert alert-success border shadow-sm mb-3" role="status">@Model.StatusMessage</div>
+}
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="alert alert-warning border shadow-sm mb-3" role="alert">@Model.ErrorMessage</div>
+}
+
+<ul class="nav nav-tabs mb-3 cms-no-print" role="tablist">
+    <li class="nav-item">
+        <a class="nav-link @(tab == "users" ? "active fw-semibold" : "cms-ink-secondary")"
+           href="@Url.Action("Index", "Home", new { area = "Auth", tab = "users" })">
+            Users and Assignments
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(tab == "roles" ? "active fw-semibold" : "cms-ink-secondary")"
+           href="@Url.Action("Index", "Home", new { area = "Auth", tab = "roles" })">
+            Roles and Permissions (@rolesList.Count)
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(tab == "sessions" ? "active fw-semibold" : "cms-ink-secondary")"
+           href="@Url.Action("Index", "Home", new { area = "Auth", tab = "sessions" })">
+            My Active Sessions (@sessionsList.Count)
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(tab == "history" ? "active fw-semibold" : "cms-ink-secondary")"
+           href="@Url.Action("Index", "Home", new { area = "Auth", tab = "history" })">
+            Login History
+        </a>
+    </li>
+</ul>
+
+@if (tab == "users")
+{
+    <section class="cms-solid-panel p-3 mb-3 cms-no-print">
+        @using (Html.BeginForm("Index", "Home", new { area = "Auth" }, FormMethod.Get, new { @class = "row g-2 align-items-end" }))
+        {
+            <input type="hidden" name="tab" value="users" />
+            <div class="col-12 col-md-4">
+                <label class="form-label small fw-semibold cms-ink-secondary" for="searchTerm">Search User</label>
+                <input id="searchTerm" name="searchTerm" value="@Model.SearchTerm" class="form-control form-control-sm cms-input-solid" placeholder="Username, full name, or email" />
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label small fw-semibold cms-ink-secondary" for="roleCode">Filter Role</label>
+                <select id="roleCode" name="roleCode" class="form-select form-select-sm cms-input-solid">
+                    <option value="">All Roles</option>
+                    @foreach (var r in rolesList)
+                    {
+                        <option value="@r.RoleCode" @(string.Equals(Model.RoleCode, r.RoleCode, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>
+                            @r.RoleCode - @r.RoleName
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small fw-semibold cms-ink-secondary" for="isActive">Status</label>
+                <select id="isActive" name="isActive" class="form-select form-select-sm cms-input-solid">
+                    <option value="">All</option>
+                    <option value="true" @(Model.IsActiveFilter.HasValue && Model.IsActiveFilter.Value ? "selected" : "")>Active</option>
+                    <option value="false" @(Model.IsActiveFilter.HasValue && !Model.IsActiveFilter.Value ? "selected" : "")>Inactive</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary flex-fill">Apply Filters</button>
+                <a href="@Url.Action("Index", "Home", new { area = "Auth", tab = "users" })" class="btn btn-sm btn-outline-secondary">Reset</a>
+            </div>
+        }
+    </section>
+
+    <div class="row g-3">
+        <div class="col-12 col-xl-8">
+            <section class="cms-solid-panel p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 fw-bold cms-ink-primary mb-0">
+                        User Directory (@(Model.Users != null ? Model.Users.TotalCount : 0))
+                    </h2>
+                    <span class="small cms-ink-muted">Page @Model.PageNumber of @(Model.Users != null && Model.Users.TotalPages > 0 ? Model.Users.TotalPages : 1)</span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover cms-solid-table align-middle mb-0" aria-label="User Directory">
+                        <thead>
+                            <tr>
+                                <th scope="col">User</th>
+                                <th scope="col">Roles</th>
+                                <th scope="col">Security</th>
+                                <th scope="col">Last Login</th>
+                                <th scope="col">Status</th>
+                                <th scope="col" class="cms-no-print">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var u in usersList)
+                            {
+                                var isLocked = u.LockoutEndUtc.HasValue && u.LockoutEndUtc.Value > DateTimeOffset.UtcNow;
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold cms-ink-primary">@u.FullName</div>
+                                        <div class="small cms-ink-secondary"><code>@u.Username</code></div>
+                                        <div class="small cms-ink-muted">@u.Email</div>
+                                    </td>
+                                    <td>
+                                        @if (u.RoleCodes != null && u.RoleCodes.Count > 0)
+                                        {
+                                            foreach (var rc in u.RoleCodes)
+                                            {
+                                                <span class="cms-status-badge me-1 mb-1">@rc</span>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span class="small cms-ink-muted">None</span>
+                                        }
+                                    </td>
+                                    <td class="small cms-ink-secondary">
+                                        <div>2FA: <strong>@(u.IsTwoFactorEnabled ? "Enabled" : "Role/Off")</strong></div>
+                                        <div>Force Reset: <strong>@(u.MustChangePassword ? "Yes" : "No")</strong></div>
+                                        @if (u.FailedLoginCount > 0 || isLocked)
+                                        {
+                                            <div class="text-danger">Failed: @u.FailedLoginCount</div>
+                                        }
+                                    </td>
+                                    <td class="small cms-ink-secondary">
+                                        @(u.LastLoginAtUtc.HasValue ? u.LastLoginAtUtc.Value.ToString("dd-MMM-yyyy HH:mm", CultureInfo.InvariantCulture) : "Never")
+                                    </td>
+                                    <td>
+                                        @if (isLocked)
+                                        {
+                                            <span class="cms-status-badge text-danger border-danger-subtle">
+                                                <svg class="cms-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <rect x="5" y="11" width="14" height="10" rx="2"></rect>
+                                                    <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+                                                </svg>
+                                                <span>Locked</span>
+                                            </span>
+                                        }
+                                        else if (u.IsActive)
+                                        {
+                                            <span class="cms-status-badge cms-status-badge--ready">
+                                                <svg class="cms-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <polyline points="20 6 9 17 4 12"></polyline>
+                                                </svg>
+                                                <span>Active</span>
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="cms-status-badge cms-ink-muted">
+                                                <svg class="cms-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <circle cx="12" cy="12" r="9"></circle>
+                                                    <line x1="5.6" y1="5.6" x2="18.4" y2="18.4"></line>
+                                                </svg>
+                                                <span>Inactive</span>
+                                            </span>
+                                        }
+                                    </td>
+                                    <td class="cms-no-print">
+                                        <div class="d-flex flex-wrap gap-1">
+                                            <a href="@Url.Action("Index", "Home", new { area = "Auth", tab = "users", editUserId = u.UserId, searchTerm = Model.SearchTerm, roleCode = Model.RoleCode, pageNumber = Model.PageNumber })"
+                                               class="btn btn-xs btn-outline-secondary btn-sm py-0 px-2">
+                                                Edit
+                                            </a>
+
+                                            @using (Html.BeginForm("ToggleUserStatus", "Home", new { area = "Auth" }, FormMethod.Post, new { @class = "d-inline m-0" }))
+                                            {
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="userId" value="@u.UserId" />
+                                                <input type="hidden" name="isActive" value="@(u.IsActive ? "false" : "true")" />
+                                                <input type="hidden" name="unlockAccount" value="false" />
+                                                <button type="submit" class="btn btn-sm py-0 px-2 @(u.IsActive ? "btn-outline-secondary" : "btn-outline-primary")">
+                                                    @(u.IsActive ? "Deactivate" : "Activate")
+                                                </button>
+                                            }
+
+                                            @if (isLocked || u.FailedLoginCount > 0)
+                                            {
+                                                using (Html.BeginForm("ToggleUserStatus", "Home", new { area = "Auth" }, FormMethod.Post, new { @class = "d-inline m-0" }))
+                                                {
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="userId" value="@u.UserId" />
+                                                    <input type="hidden" name="isActive" value="@(u.IsActive ? "true" : "false")" />
+                                                    <input type="hidden" name="unlockAccount" value="true" />
+                                                    <input type="hidden" name="reason" value="Admin unlock from Auth Hub" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2">
+                                                        Unlock
+                                                    </button>
+                                                }
+                                            }
+
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-secondary py-0 px-2"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#adminResetPasswordModal"
+                                                    data-reset-user-id="@u.UserId"
+                                                    data-reset-username="@u.Username">
+                                                Reset Pwd
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                            @if (usersList.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="6" class="text-center cms-ink-muted py-4">No users matched the current filter criteria.</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                @if (Model.Users != null && Model.Users.TotalPages > 1)
+                {
+                    <div class="d-flex justify-content-between align-items-center pt-3 mt-3 border-top cms-no-print">
+                        <div>
+                            @if (Model.Users.HasPreviousPage)
+                            {
+                                <a href="@Url.Action("Index", "Home", new { area = "Auth", tab = "users", searchTerm = Model.SearchTerm, roleCode = Model.RoleCode, isActive = Model.IsActiveFilter, pageNumber = Model.Users.PageNumber - 1 })"
+                                   class="btn btn-sm btn-outline-secondary">Previous</a>
+                            }
+                        </div>
+                        <span class="small cms-ink-muted">Showing page @Model.Users.PageNumber of @Model.Users.TotalPages</span>
+                        <div>
+                            @if (Model.Users.HasNextPage)
+                            {
+                                <a href="@Url.Action("Index", "Home", new { area = "Auth", tab = "users", searchTerm = Model.SearchTerm, roleCode = Model.RoleCode, isActive = Model.IsActiveFilter, pageNumber = Model.Users.PageNumber + 1 })"
+                                   class="btn btn-sm btn-outline-secondary">Next</a>
+                            }
+                        </div>
+                    </div>
+                }
+            </section>
+        </div>
+
+        <div class="col-12 col-xl-4 cms-no-print">
+            <section class="cms-solid-panel p-3">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h6 fw-bold cms-ink-primary mb-0">
+                        @(isEdit ? "Edit User #" + Model.UserForm.UserId.Value : "Create New User")
+                    </h2>
+                    @if (isEdit)
+                    {
+                        <a href="@Url.Action("Index", "Home", new { area = "Auth", tab = "users" })" class="btn btn-sm btn-outline-secondary py-0 px-2">
+                            New User
+                        </a>
+                    }
+                </div>
+
+                @using (Html.BeginForm("SaveUser", "Home", new { area = "Auth" }, FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="UserId" value="@(isEdit ? Model.UserForm.UserId.Value.ToString(CultureInfo.InvariantCulture) : "")" />
+
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="FormUsername">Username</label>
+                        @if (isEdit)
+                        {
+                            <input id="FormUsername" name="Username" value="@Model.UserForm.Username" class="form-control form-control-sm cms-input-solid bg-light" readonly="readonly" required="required" />
+                        }
+                        else
+                        {
+                            <input id="FormUsername" name="Username" value="@(Model.UserForm != null ? Model.UserForm.Username : "")" class="form-control form-control-sm cms-input-solid" placeholder="e.g. faculty.neha" maxlength="100" required="required" />
+                        }
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="FormFullName">Full Name</label>
+                        <input id="FormFullName" name="FullName" value="@(Model.UserForm != null ? Model.UserForm.FullName : "")" class="form-control form-control-sm cms-input-solid" placeholder="e.g. Neha Chatterjee" maxlength="150" required="required" />
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="FormEmail">Email</label>
+                        <input id="FormEmail" name="Email" type="email" value="@(Model.UserForm != null ? Model.UserForm.Email : "")" class="form-control form-control-sm cms-input-solid" placeholder="neha@college.edu.in" maxlength="150" required="required" />
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="FormInitialPassword">
+                            @(isEdit ? "New Password (optional)" : "Initial Password")
+                        </label>
+                        <input id="FormInitialPassword" name="InitialPassword" type="password" class="form-control form-control-sm cms-input-solid" minlength="8" maxlength="256" @(isEdit ? "" : "required=\"required\"") placeholder="@(isEdit ? "Leave blank to keep existing" : "Min 8 chars, upper/lower/digit/symbol")" />
+                    </div>
+
+                    <div class="row g-2 mb-2">
+                        <div class="col-4">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="FormDepartmentId">Dept ID</label>
+                            <input id="FormDepartmentId" name="DepartmentId" type="number" min="1" value="@(Model.UserForm != null && Model.UserForm.DepartmentId.HasValue ? Model.UserForm.DepartmentId.Value.ToString(CultureInfo.InvariantCulture) : "")" class="form-control form-control-sm cms-input-solid" />
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="FormFacultyId">Faculty ID</label>
+                            <input id="FormFacultyId" name="FacultyId" type="number" min="1" value="@(Model.UserForm != null && Model.UserForm.FacultyId.HasValue ? Model.UserForm.FacultyId.Value.ToString(CultureInfo.InvariantCulture) : "")" class="form-control form-control-sm cms-input-solid" />
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="FormStudentId">Student ID</label>
+                            <input id="FormStudentId" name="StudentId" type="number" min="1" value="@(Model.UserForm != null && Model.UserForm.StudentId.HasValue ? Model.UserForm.StudentId.Value.ToString(CultureInfo.InvariantCulture) : "")" class="form-control form-control-sm cms-input-solid" />
+                        </div>
+                    </div>
+
+                    <div class="mb-2">
+                        <span class="form-label small fw-semibold cms-ink-secondary d-block mb-1">Assign RBAC Roles</span>
+                        <div class="border rounded p-2 bg-light-subtle" style="max-height: 170px; overflow-y: auto;">
+                            @foreach (var role in rolesList)
+                            {
+                                var isChecked = selectedRoles.Exists(rc => string.Equals(rc, role.RoleCode, StringComparison.OrdinalIgnoreCase));
+                                var isRestrictedSuperAdmin = string.Equals(role.RoleCode, SecurityConstants.SUPER_ADMIN, StringComparison.OrdinalIgnoreCase) && !Model.CurrentUserIsSuperAdmin;
+                                <div class="form-check">
+                                    <input class="form-check-input"
+                                           type="checkbox"
+                                           name="RoleCodes"
+                                           value="@role.RoleCode"
+                                           id="role_@role.RoleCode"
+                                           @(isChecked ? "checked=\"checked\"" : "")
+                                           @(isRestrictedSuperAdmin ? "disabled=\"disabled\"" : "") />
+                                    <label class="form-check-label small cms-ink-secondary" for="role_@role.RoleCode">
+                                        <strong>@role.RoleCode</strong> - @role.RoleName
+                                    </label>
+                                </div>
+                            }
+                            @if (rolesList.Count == 0)
+                            {
+                                foreach (var code in SecurityConstants.Roles.All)
+                                {
+                                    var isCheckedFallback = selectedRoles.Exists(rc => string.Equals(rc, code, StringComparison.OrdinalIgnoreCase));
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="RoleCodes" value="@code" id="role_@code" @(isCheckedFallback ? "checked=\"checked\"" : "") />
+                                        <label class="form-check-label small cms-ink-secondary" for="role_@code">@code</label>
+                                    </div>
+                                }
+                            }
+                        </div>
+                    </div>
+
+                    <div class="form-check mb-1">
+                        <input id="FormIsActive" name="IsActive" type="checkbox" value="true" class="form-check-input" @(Model.UserForm == null || Model.UserForm.IsActive ? "checked=\"checked\"" : "") />
+                        <input type="hidden" name="IsActive" value="false" />
+                        <label class="form-check-label small cms-ink-secondary" for="FormIsActive">Account Active</label>
+                    </div>
+
+                    <div class="form-check mb-1">
+                        <input id="FormMustChangePassword" name="MustChangePassword" type="checkbox" value="true" class="form-check-input" @(Model.UserForm == null || Model.UserForm.MustChangePassword ? "checked=\"checked\"" : "") />
+                        <input type="hidden" name="MustChangePassword" value="false" />
+                        <label class="form-check-label small cms-ink-secondary" for="FormMustChangePassword">Force Password Change on Next Login</label>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input id="FormIsTwoFactorEnabled" name="IsTwoFactorEnabled" type="checkbox" value="true" class="form-check-input" @(Model.UserForm != null && Model.UserForm.IsTwoFactorEnabled ? "checked=\"checked\"" : "") />
+                        <input type="hidden" name="IsTwoFactorEnabled" value="false" />
+                        <label class="form-check-label small cms-ink-secondary" for="FormIsTwoFactorEnabled">Require Two-Factor OTP</label>
+                    </div>
+
+                    <button type="submit" class="btn btn-sm btn-primary w-100 fw-semibold">
+                        @(isEdit ? "Update User Account" : "Create User Account")
+                    </button>
+                }
+            </section>
+        </div>
+    </div>
+
+    <div class="modal fade cms-glass-modal cms-no-print" id="adminResetPasswordModal" tabindex="-1" aria-labelledby="adminResetPasswordTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header border-bottom border-light-subtle">
+                    <h2 class="modal-title h6 fw-bold cms-ink-primary" id="adminResetPasswordTitle">Administrative Password Reset</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                @using (Html.BeginForm("ResetUserPassword", "Home", new { area = "Auth" }, FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    <div class="modal-body">
+                        <input type="hidden" id="resetModalUserId" name="userId" value="" />
+                        <p class="small cms-ink-secondary mb-3">
+                            Set a temporary password for <strong id="resetModalUsername" class="cms-ink-primary"></strong>.
+                        </p>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="resetModalNewPassword">Temporary Password</label>
+                            <input id="resetModalNewPassword" name="newPassword" type="password" minlength="8" maxlength="256" class="form-control cms-input-solid" placeholder="Minimum 8 characters (upper/lower/digit/symbol)" required="required" />
+                        </div>
+                        <div class="form-check mb-2">
+                            <input id="resetModalForceChange" name="mustChangePassword" type="checkbox" value="true" class="form-check-input" checked="checked" />
+                            <input type="hidden" name="mustChangePassword" value="false" />
+                            <label class="form-check-label small cms-ink-secondary" for="resetModalForceChange">Require change on next sign-in</label>
+                        </div>
+                        <div class="form-check">
+                            <input id="resetModalRevoke" name="revokeExistingSessions" type="checkbox" value="true" class="form-check-input" checked="checked" />
+                            <input type="hidden" name="revokeExistingSessions" value="false" />
+                            <label class="form-check-label small cms-ink-secondary" for="resetModalRevoke">Revoke all active user sessions</label>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top border-light-subtle">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-sm btn-primary">Reset Password</button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+else if (tab == "roles")
+{
+    <section class="cms-solid-panel p-3">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h5 fw-bold cms-ink-primary mb-0">RBAC Roles and Permission Matrix (@rolesList.Count)</h2>
+            <span class="small cms-ink-muted">11 seeded institutional roles</span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-sm table-hover cms-solid-table align-middle mb-0" aria-label="RBAC Roles">
+                <thead>
+                    <tr>
+                        <th scope="col">Role Code</th>
+                        <th scope="col">Role Name</th>
+                        <th scope="col">2FA Mandatory</th>
+                        <th scope="col">System</th>
+                        <th scope="col">Assigned Permissions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in rolesList)
+                    {
+                        var perms = r.Permissions ?? new List<PermissionSummaryDto>();
+                        <tr>
+                            <td class="fw-semibold cms-ink-primary"><code>@r.RoleCode</code></td>
+                            <td>
+                                <div class="fw-semibold cms-ink-primary">@r.RoleName</div>
+                                @if (!string.IsNullOrWhiteSpace(r.Description))
+                                {
+                                    <div class="small cms-ink-muted">@r.Description</div>
+                                }
+                            </td>
+                            <td>
+                                @if (r.RequiresTwoFactor)
+                                {
+                                    <span class="cms-status-badge cms-status-badge--ready">Required</span>
+                                }
+                                else
+                                {
+                                    <span class="cms-status-badge cms-ink-muted">Optional</span>
+                                }
+                            </td>
+                            <td class="small cms-ink-secondary">@(r.IsSystemRole ? "System" : "Custom")</td>
+                            <td>
+                                @if (perms.Count > 0)
+                                {
+                                    <div class="d-flex flex-wrap gap-1">
+                                        @foreach (var p in perms)
+                                        {
+                                            <span class="badge bg-light text-dark border fw-normal">@p.PermissionCode</span>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="small cms-ink-muted">No permissions mapped</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    @if (rolesList.Count == 0)
+                    {
+                        <tr><td colspan="5" class="text-center cms-ink-muted py-4">No roles returned by CMS.Api.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+else if (tab == "sessions")
+{
+    <section class="cms-solid-panel p-3">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
+            <div>
+                <h2 class="h5 fw-bold cms-ink-primary mb-0">My Active Sessions (@sessionsList.Count)</h2>
+                <p class="small cms-ink-muted mb-0">Opaque server-side refresh sessions bound to your account.</p>
+            </div>
+            <div class="d-flex flex-wrap gap-2 cms-no-print">
+                @using (Html.BeginForm("RevokeAllSessions", "Home", new { area = "Auth" }, FormMethod.Post, new { @class = "d-inline m-0" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="keepCurrent" value="true" />
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">Revoke Other Devices</button>
+                }
+                @using (Html.BeginForm("RevokeAllSessions", "Home", new { area = "Auth" }, FormMethod.Post, new { @class = "d-inline m-0" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="keepCurrent" value="false" />
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Logout All Devices</button>
+                }
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-sm table-hover cms-solid-table align-middle mb-0" aria-label="Active Sessions">
+                <thead>
+                    <tr>
+                        <th scope="col">Session</th>
+                        <th scope="col">Device / User Agent</th>
+                        <th scope="col">IP Address</th>
+                        <th scope="col">Created (UTC)</th>
+                        <th scope="col">Last Activity</th>
+                        <th scope="col">Refresh Expires</th>
+                        <th scope="col" class="cms-no-print">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in sessionsList)
+                    {
+                        var shortSid = !string.IsNullOrWhiteSpace(s.SessionId) && s.SessionId.Length > 10
+                            ? s.SessionId.Substring(0, 10) + "..."
+                            : s.SessionId;
+                        <tr>
+                            <td>
+                                <code>@shortSid</code>
+                                @if (s.IsCurrentSession)
+                                {
+                                    <span class="cms-status-badge cms-status-badge--ready ms-1">Current</span>
+                                }
+                            </td>
+                            <td class="small cms-ink-secondary">@(!string.IsNullOrWhiteSpace(s.DeviceInfo) ? s.DeviceInfo : "Browser Session")</td>
+                            <td class="small cms-ink-secondary">@(!string.IsNullOrWhiteSpace(s.IpAddress) ? s.IpAddress : "-")</td>
+                            <td class="small cms-ink-secondary">@s.CreatedAtUtc.ToString("dd-MMM-yyyy HH:mm", CultureInfo.InvariantCulture)</td>
+                            <td class="small cms-ink-secondary">@s.LastActivityAtUtc.ToString("dd-MMM-yyyy HH:mm", CultureInfo.InvariantCulture)</td>
+                            <td class="small cms-ink-secondary">@s.RefreshTokenExpiresAtUtc.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</td>
+                            <td class="cms-no-print">
+                                @if (!s.IsRevoked)
+                                {
+                                    using (Html.BeginForm("RevokeSession", "Home", new { area = "Auth" }, FormMethod.Post, new { @class = "d-inline m-0" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="sessionId" value="@s.SessionId" />
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2">Revoke</button>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="small cms-ink-muted">Revoked</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    @if (sessionsList.Count == 0)
+                    {
+                        <tr><td colspan="7" class="text-center cms-ink-muted py-4">No active sessions found.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+else
+{
+    <section class="cms-solid-panel p-3">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h2 class="h5 fw-bold cms-ink-primary mb-0">Authentication Login History (@(Model.LoginHistory != null ? Model.LoginHistory.TotalCount : 0))</h2>
+                <p class="small cms-ink-muted mb-0">Recent sign-in successes, failures, and lockout triggers.</p>
+            </div>
+            <span class="small cms-ink-muted">Page @Model.HistoryPageNumber of @(Model.LoginHistory != null && Model.LoginHistory.TotalPages > 0 ? Model.LoginHistory.TotalPages : 1)</span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-sm table-hover cms-solid-table align-middle mb-0" aria-label="Login History">
+                <thead>
+                    <tr>
+                        <th scope="col">Timestamp (UTC)</th>
+                        <th scope="col">Username Attempted</th>
+                        <th scope="col">Outcome</th>
+                        <th scope="col">Failure Reason</th>
+                        <th scope="col">IP Address</th>
+                        <th scope="col">Client Agent</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var h in historyList)
+                    {
+                        <tr>
+                            <td class="small cms-ink-secondary">@h.OccurredAtUtc.ToString("dd-MMM-yyyy HH:mm:ss", CultureInfo.InvariantCulture)</td>
+                            <td class="fw-semibold cms-ink-primary">@h.UsernameAttempted</td>
+                            <td>
+                                @if (h.IsSuccess)
+                                {
+                                    <span class="cms-status-badge cms-status-badge--ready">Success</span>
+                                }
+                                else
+                                {
+                                    <span class="cms-status-badge text-danger border-danger-subtle">Failed</span>
+                                }
+                            </td>
+                            <td class="small cms-ink-secondary">@(!string.IsNullOrWhiteSpace(h.FailureReason) ? h.FailureReason : "-")</td>
+                            <td class="small cms-ink-secondary">@(!string.IsNullOrWhiteSpace(h.IpAddress) ? h.IpAddress : "-")</td>
+                            <td class="small cms-ink-muted text-truncate" style="max-width: 240px;">@(!string.IsNullOrWhiteSpace(h.UserAgent) ? h.UserAgent : "-")</td>
+                        </tr>
+                    }
+                    @if (historyList.Count == 0)
+                    {
+                        <tr><td colspan="6" class="text-center cms-ink-muted py-4">No login history records available.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.LoginHistory != null && Model.LoginHistory.TotalPages > 1)
+        {
+            <div class="d-flex justify-content-between align-items-center pt-3 mt-3 border-top cms-no-print">
+                <div>
+                    @if (Model.LoginHistory.HasPreviousPage)
+                    {
+                        <a href="@Url.Action("Index", "Home", new { area = "Auth", tab = "history", historyPageNumber = Model.LoginHistory.PageNumber - 1 })"
+                           class="btn btn-sm btn-outline-secondary">Previous</a>
+                    }
+                </div>
+                <span class="small cms-ink-muted">Page @Model.LoginHistory.PageNumber of @Model.LoginHistory.TotalPages</span>
+                <div>
+                    @if (Model.LoginHistory.HasNextPage)
+                    {
+                        <a href="@Url.Action("Index", "Home", new { area = "Auth", tab = "history", historyPageNumber = Model.LoginHistory.PageNumber + 1 })"
+                           class="btn btn-sm btn-outline-secondary">Next</a>
+                    }
+                </div>
+            </div>
+        }
+    </section>
+}
+
+@section scripts {
+    <script>
+        (function () {
+            var resetModal = document.getElementById("adminResetPasswordModal");
+            if (!resetModal) {
+                return;
+            }
+            resetModal.addEventListener("show.bs.modal", function (event) {
+                var button = event.relatedTarget;
+                if (!button) {
+                    return;
+                }
+                var userId = button.getAttribute("data-reset-user-id") || "";
+                var username = button.getAttribute("data-reset-username") || "";
+                var idInput = document.getElementById("resetModalUserId");
+                var nameSpan = document.getElementById("resetModalUsername");
+                var pwdInput = document.getElementById("resetModalNewPassword");
+                if (idInput) {
+                    idInput.value = userId;
+                }
+                if (nameSpan) {
+                    nameSpan.textContent = username;
+                }
+                if (pwdInput) {
+                    pwdInput.value = "";
+                }
+            });
+        })();
+    </script>
+}

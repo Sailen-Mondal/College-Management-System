@@ -179,12 +179,23 @@
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_Auth_Compile">
     <Compile Include="Areas\Auth\AuthAreaRegistration.cs" />
+    <Compile Include="Areas\Auth\Controllers\AccountController.cs" />
+    <Compile Include="Areas\Auth\Controllers\HomeController.cs" />
+    <Compile Include="Areas\Auth\Models\AuthBffHelper.cs" />
+    <Compile Include="Areas\Auth\Models\AuthViewModels.cs" />
   </ItemGroup>
 
   <!-- ========================================================================= -->
   <!-- Module 01: Auth Content                                                   -->
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_Auth_Content">
+    <Content Include="Areas\Auth\Views\Account\ChangePassword.cshtml" />
+    <Content Include="Areas\Auth\Views\Account\ForgotPassword.cshtml" />
+    <Content Include="Areas\Auth\Views\Account\Login.cshtml" />
+    <Content Include="Areas\Auth\Views\Account\ResetPassword.cshtml" />
+    <Content Include="Areas\Auth\Views\Account\VerifyOtp.cshtml" />
+    <Content Include="Areas\Auth\Views\Home\Index.cshtml" />
+    <Content Include="Areas\Auth\Views\_ViewStart.cshtml" />
     <Content Include="Areas\Auth\Views\web.config" />
   </ItemGroup>
 
@@ -364,6 +375,8 @@
   <!-- Module 14: Reports (Owner: Sailen)                                        -->
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_Reports_Compile">
+    <Compile Include="Areas\Reports\Controllers\HomeController.cs" />
+    <Compile Include="Areas\Reports\Models\AuditLogViewerViewModel.cs" />
     <Compile Include="Areas\Reports\ReportsAreaRegistration.cs" />
   </ItemGroup>
 
@@ -371,6 +384,8 @@
   <!-- Module 14: Reports Content                                                -->
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_Reports_Content">
+    <Content Include="Areas\Reports\Views\Home\Index.cshtml" />
+    <Content Include="Areas\Reports\Views\_ViewStart.cshtml" />
     <Content Include="Areas\Reports\Views\web.config" />
   </ItemGroup>
 
