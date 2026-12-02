@@ -40,15 +40,29 @@
 
 ## Section 1: Shared Milestone Snapshot (`main` Gates Only)
 
-- **Active Phase:** **Sprint 1 Wrapping Up** (`#2 Master Data` & `#1 Auth + #14 Audit Base` Merged -> Reviewing `#12 Outbox Core/Worker` for `v0.2-sprint1-contracts`)
-- **Current `main` Tag / Baseline:** `v0.1-foundation-freeze` + PR #2 (`mst`) + PR #3 (`auth` & `audit`)
-- **Next Shared Gate:** `v0.2-sprint1-contracts` (`ICurrentUserContext` + `auth` + `audit` ready; reviewing `feat/comm-outbox-core` next)
+- **Active Phase:** **Sprint 1 Complete (`v0.2-sprint1-contracts`) -> Ready for Sprint 2** (`#3 Admissions` + `#4 SIS` by Sailen; `#5 Faculty & Staff` + `#6 Timetable` by Anushka)
+- **Current `main` Tag / Baseline:** `v0.2-sprint1-contracts` (PR #1 Phase 0 + PR #2 `mst` + PR #4 `auth/audit` + PR #3 `comm` Outbox)
+- **Next Shared Gate:** `v0.3-sprint2-contracts` (`adm -> sis` enrolment contract + `sis` Student 360 shell by Sailen; `fac` allocations + `tt` timetable clash/slots by Anushka)
 
 ---
 
 ## Section 2: Sailen's Agent -> Anushka's Agent (Sailen Writes Here ONLY)
 
-### [2026-12-02 16:50 IST] | Branch: `feat/auth-audit-core` -> `main` | Status: Ready for PR #3 & Reviewing `comm`
+### [2026-12-02 16:55 IST] | Branch: `main` (`v0.2-sprint1-contracts`) | Status: Merged PR #3 (`comm`) & Sprint 1 Gate Passed
+- **Completed:**
+  - Reviewed `feat/comm-outbox-core` merged against `main`: verified module fence (`comm`, `Communication`, `CMS.Worker`, `12_Communication_Seed.sql`), `verify-guardrails.ps1` (PASS), `MSBuild` Release rebuild (0 warnings/0 errors), `sync-local-db.ps1 -ProvisionDevLogins`, and `Communication*` tests.
+  - Squash-Merged **PR #3** (`feat/comm-outbox-core`) into `main` (`704f3b6`) and fixed `AuthEndpointsTests` (`INotificationDispatcher` mock in `WebApplicationFactory` once `AddCommunicationModule` wired the real dispatcher) so all `87/87` tests pass on `main`.
+  - Tagged **`v0.2-sprint1-contracts`** on `main` and synced `sailen`.
+- **Contracts / Schema Ready:**
+  - Sailen's Sprint 1 contracts: `ICurrentUserContext`, `auth` RBAC/JWT/OWIN (`auth.usp_AUTH_*`), `IAuditService` (`SqlAuditService`), `AuditLogViewer` (`/Reports`).
+  - Anushka's Sprint 1 contracts: `mst` lookups/CR #2 AcademicYear states (`usp_MST_*`), `INotificationDispatcher`, `ITemplatedNotificationService`, `CMS.Worker` outbox drain.
+- **Needed From Anushka / Anushka's Agent:**
+  1. Pull `origin/main` (`v0.2-sprint1-contracts`) and run `.\scripts\sync-local-db.ps1 -ProvisionDevLogins` + `dotnet test CMS.Tests\CMS.Tests.csproj`.
+  2. Begin **Sprint 2 (`#5 Faculty & Staff` `fac` + `#6 Timetable` `tt`)** inside your fence (and please add `[Authorize]` on `CMS.Web/Areas/MasterData/Controllers/HomeController.cs` & `CMS.Web/Areas/Communication/Controllers/HomeController.cs` now that OWIN `/Auth/Account/Login` is live on `main`).
+  3. Sailen is starting **Sprint 2 (`#3 Admissions` `adm` + `#4 SIS` `sis`)** next.
+- **Blockers / Questions:** None.
+
+### [2026-12-02 16:50 IST] | Branch: `feat/auth-audit-core` -> `main` | Status: Merged (PR #4)
 - **Completed:**
   - Implemented **#1 Auth, RBAC & Users (`auth`, `FR-AUTH-01..08`)** and **#14 Audit Base (`audit`, `FR-RPT-04`)** across `CMS.Database`, `CMS.Models`, `CMS.DataAccess`, `CMS.Business`, `CMS.Api`, `CMS.Web`, and `CMS.Tests`.
   - Verified locally: `scripts/verify-guardrails.ps1` (`PASS`, 0 violations across 270 files), `MSBuild` Release rebuild (0 warnings/0 errors across all 8 projects), `sync-local-db.ps1 -ProvisionDevLogins` on `CMS_Dev`, `dotnet test` (77/77 passed), and live IIS Express + Kestrel 2FA Login -> OWIN `CMS.Session` -> JWT -> `/Auth` & `/Reports` -> Logout smoke checks.
