@@ -249,13 +249,17 @@
   <!-- Module 05: Faculty (Owner: Anushka)                                       -->
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_Faculty_Compile">
+    <Compile Include="Areas\Faculty\Controllers\HomeController.cs" />
     <Compile Include="Areas\Faculty\FacultyAreaRegistration.cs" />
+    <Compile Include="Areas\Faculty\Models\FacultyWorkspaceViewModel.cs" />
   </ItemGroup>
 
   <!-- ========================================================================= -->
   <!-- Module 05: Faculty Content                                                -->
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_Faculty_Content">
+    <Content Include="Areas\Faculty\Views\Home\Index.cshtml" />
+    <Content Include="Areas\Faculty\Views\_ViewStart.cshtml" />
     <Content Include="Areas\Faculty\Views\web.config" />
   </ItemGroup>
 

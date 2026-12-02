@@ -185,7 +185,35 @@
   <!-- 6. Schema: fac (Owner: Anushka)                                          -->
   <!-- ======================================================================== -->
   <ItemGroup Label="Schema_fac">
-    <!-- Reserved for Sprint 2 Faculty & Staff tables and stored procedures -->
+    <Folder Include="fac\" />
+    <Folder Include="fac\Tables\" />
+    <Folder Include="fac\StoredProcedures\" />
+    <Build Include="fac\Tables\FacultyProfiles.sql" />
+    <Build Include="fac\Tables\SubjectAllocations.sql" />
+    <Build Include="fac\Tables\LeaveTypes.sql" />
+    <Build Include="fac\Tables\LeaveBalances.sql" />
+    <Build Include="fac\Tables\FacultyLeaveRequests.sql" />
+    <Build Include="fac\Tables\FacultyFeedback.sql" />
+    <Build Include="fac\StoredProcedures\usp_FAC_FacultyProfile_List.sql" />
+    <Build Include="fac\StoredProcedures\usp_FAC_FacultyProfile_GetById.sql" />
+    <Build Include="fac\StoredProcedures\usp_FAC_FacultyProfile_Upsert.sql" />
+    <Build Include="fac\StoredProcedures\usp_FAC_SubjectAllocation_List.sql" />
+    <Build Include="fac\StoredProcedures\usp_FAC_SubjectAllocation_Upsert.sql" />
+    <Build Include="fac\StoredProcedures\usp_FAC_SubjectAllocation_Deactivate.sql" />
+    <Build Include="fac\StoredProcedures\usp_FAC_LeaveType_List.sql" />
+    <Build Include="fac\StoredProcedures\usp_FAC_LeaveType_Upsert.sql" />
+    <Build Include="fac\StoredProcedures\usp_FAC_LeaveBalance_ListByFaculty.sql" />
+    <Build Include="fac\StoredProcedures\usp_FAC_LeaveBalance_Upsert.sql" />
+    <Build Include="fac\StoredProcedures\usp_FAC_LeaveBalance_InitializeForFaculty.sql" />
+    <Build Include="fac\StoredProcedures\usp_FAC_LeaveRequest_List.sql" />
+    <Build Include="fac\StoredProcedures\usp_FAC_LeaveRequest_GetById.sql" />
+    <Build Include="fac\StoredProcedures\usp_FAC_LeaveRequest_Apply.sql" />
+    <Build Include="fac\StoredProcedures\usp_FAC_LeaveRequest_Review.sql" />
+    <Build Include="fac\StoredProcedures\usp_FAC_Workload_Report.sql" />
+    <Build Include="fac\StoredProcedures\usp_FAC_PayrollSummary_Monthly.sql" />
+    <Build Include="fac\StoredProcedures\usp_FAC_Feedback_Submit.sql" />
+    <Build Include="fac\StoredProcedures\usp_FAC_Feedback_GetSummary.sql" />
+    <Build Include="fac\StoredProcedures\usp_FAC_Feedback_ListComments.sql" />
   </ItemGroup>
   <!-- ======================================================================== -->
   <!-- 7. Schema: tt (Owner: Anushka)                                           -->
