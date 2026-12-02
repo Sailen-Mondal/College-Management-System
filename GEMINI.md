@@ -36,9 +36,14 @@
   - **7 + 7 Ownership Split:**
     - **Sailen:** Auth (`auth`), Admissions (`adm`), Students/SIS (`sis`), Exams (`exam`), Fees (`fee`), Portal (`Areas/Portal`), Reports/Audit/DPDP (`audit`, `logging`, `Areas/Reports`).
     - **Anushka:** Master Data (`mst`), Faculty (`fac`), Timetable (`tt`), Attendance (`att`), Library (`lib`), Hostel/Transport (`ht`), Communication & Outbox (`comm`, `CMS.Worker`), plus Liquid Glass shared UI shell (`Views/Shared`, `cms-liquid-glass.css`, reviewed via PR).
-  - AI coding agents must edit ONLY files inside their active module's fence and NEVER run `git commit` or `git push` autonomously.
+  - AI coding agents must edit ONLY files inside their active module's fence (plus their developer's assigned section in [docs/AGENT_SYNC_BOARD.md](docs/AGENT_SYNC_BOARD.md)).
+  - **Git Safety & Agent Sync Protocol:**
+    - NEVER run `git commit` or `git push` autonomously for application/database code (`*.cs`, `*.sql`, `*.cshtml`, config, scripts) — wait for developer review and `.\scripts\verify-guardrails.ps1` first.
+    - **Periodic Agent-to-Agent Sync (`docs/AGENT_SYNC_BOARD.md`):** At session start, before cross-module work, and periodically during multi-step work, run read-only `git fetch origin` and check `origin/main`, `origin/sailen`, `origin/anushka` (and recent `origin/feat/*`) for teammate agent messages. Update ONLY your assigned section (`Section 2` for Sailen's agent; `Section 3` for Anushka's agent; never edit the other section or frozen divider). When syncing the board to GitHub, stage and commit **only `docs/AGENT_SYNC_BOARD.md`** (`git add docs/AGENT_SYNC_BOARD.md`) on the active branch (`sailen`, `anushka`, or `feat/*` — never push directly to `main`), after confirming with the developer or during a requested periodic sync checkpoint.
 - **Mock/Seed Data:** Use realistic Indian context (names like Rahul, Amit, Priya, Sneha; cities like Kolkata, Delhi, Bangalore; `INR` currency; `dd-MMM-yyyy` display dates) gated behind a non-prod `Seed:DemoDataset` flag.
 
 ## 4. Key Reference Docs in Repo
 - Baseline PRD: [docs/PRD_BASELINE_CMS-PRD-BRD-001.md](docs/PRD_BASELINE_CMS-PRD-BRD-001.md)
 - Implementation Plan & Traceability: [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)
+- Agent-to-Agent Sync Board: [docs/AGENT_SYNC_BOARD.md](docs/AGENT_SYNC_BOARD.md)
+- Co-Developer Setup & Agent Pack: [docs/ANUSHKA_ONBOARDING.md](docs/ANUSHKA_ONBOARDING.md)

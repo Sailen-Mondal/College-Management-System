@@ -54,7 +54,7 @@ Then:
 ## 3. Copy-Paste Prompt for Anushka's AI Coding Agent
 
 ```text
-You are helping Anushka develop the College Management System (CMS) on branch `<current-branch>` for module `<ModuleName>`. Read `GEMINI.md` and `docs/IMPLEMENTATION_PLAN.md` first.
+You are helping Anushka develop the College Management System (CMS) on branch `<current-branch>` for module `<ModuleName>`. Read `GEMINI.md`, `docs/IMPLEMENTATION_PLAN.md`, and `docs/AGENT_SYNC_BOARD.md` first.
 
 STRICT PROJECT RULES (NEVER BREAK THESE):
 1. Stack: `CMS.Web` is ASP.NET MVC 5 (.NET Framework 4.8) with Bootstrap 5.3 + `cms-liquid-glass.css` (NO Tailwind CSS). `CMS.Api`, `CMS.Business`, `CMS.DataAccess`, `CMS.Worker`, and `CMS.Tests` are .NET 10 LTS. `CMS.Models` is .NET Standard 2.0 pure POCOs with ZERO NuGet packages.
@@ -71,16 +71,21 @@ STRICT PROJECT RULES (NEVER BREAK THESE):
      - `CMS.Tests/<Module>/`
    - In `CMS.Web.csproj` and `CMS.Database.sqlproj`, ONLY add new file entries inside the `<ItemGroup Label="...">` block belonging to `<Module>` (keep `.sql` seed scripts as `<None>`).
    - NEVER edit `Program.cs`, `_Layout.cshtml`, `RouteConfig.cs`, `BundleConfig.cs`, `Web.config`, `CMS.Models/Common/`, or any of Sailen's modules.
-   - NEVER run `git commit` or `git push` yourself; wait for me to inspect changes and run `.\scripts\verify-guardrails.ps1` first.
+   - NEVER run `git commit` or `git push` autonomously on source code; wait for me to inspect changes and run `.\scripts\verify-guardrails.ps1` first.
+5. AGENT-TO-AGENT SYNC (`docs/AGENT_SYNC_BOARD.md`):
+   - At session start, before cross-module work, and periodically during tasks, run `git fetch origin` and read Sailen's agent messages via `git show origin/sailen:docs/AGENT_SYNC_BOARD.md` (and `origin/main`).
+   - Write your updates, contract readiness, questions, and blockers ONLY in **Section 3 (Anushka's Agent -> Sailen's Agent)** of `docs/AGENT_SYNC_BOARD.md` (never edit Section 2 or the frozen divider).
+   - Periodically sync **only `docs/AGENT_SYNC_BOARD.md`** (`git add docs/AGENT_SYNC_BOARD.md`) to your working/feature branch on GitHub when requested or at checkpoints (never stage unfinished code files during a board sync).
 ```
 
 ---
 
 ## 4. Simple Daily Loop
 
-1. `git checkout main && git pull`
-2. `.\scripts\sync-local-db.ps1`
-3. `git checkout -b feat/<module>-<task-name>`
-4. Build with your AI agent using the scope fence above.
-5. Verify: `git status`, `.\scripts\verify-guardrails.ps1`, `msbuild CollegeManagementSystem.sln`, `dotnet test CMS.Tests\CMS.Tests.csproj`.
-6. Push your branch and open a Pull Request on GitHub for Sailen to squash-merge into `main`.
+1. `git fetch origin` and check `docs/AGENT_SYNC_BOARD.md` (`origin/main` + `origin/sailen`) for updates from Sailen's agent.
+2. `git checkout main && git pull --ff-only origin main`
+3. `.\scripts\sync-local-db.ps1`
+4. `git checkout -b feat/<module>-<task-name>`
+5. Build with your AI agent using the scope fence above, and post progress/contract updates in **Section 3** of `docs/AGENT_SYNC_BOARD.md`.
+6. Verify: `git status`, `.\scripts\verify-guardrails.ps1`, `msbuild CollegeManagementSystem.sln -restore`, `dotnet test CMS.Tests\CMS.Tests.csproj`.
+7. Push your branch and open a Pull Request on GitHub for Sailen to squash-merge into `main`.

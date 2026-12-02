@@ -152,6 +152,7 @@ CMS.Worker (.NET 10.0 LTS Outbox Host)
 | `CMS.Models/Common/`, `CMS.DataAccess/Core/`, `CMS.Business/Common/`, `CMS.Api/Program.cs` | **Joint (Sailen leads setup)** | **Frozen.** New shared interfaces/DTOs land in a dedicated `contract/<topic>` PR before feature branches depend on them. |
 | `CMS.Web/Views/Shared/`, `cms-liquid-glass.css`, `RouteConfig.cs`, `BundleConfig.cs` | **Joint (Anushka leads UI shell)** | **Anushka** maintains shared Liquid Glass shell via PR reviewed by Sailen. `_SidebarMenu.cshtml` is 100% DB-driven (`auth.MenuItems`) so feature PRs never touch `_Layout.cshtml`. |
 | `CMS.Database/Scripts/PostDeployment/Script.PostDeployment.sql` | **Joint** | **Frozen manifest** (`:r .\Seeds\NN_<Module>.sql`). Each developer edits only their own numbered seed file using idempotent `MERGE` statements. |
+| `docs/AGENT_SYNC_BOARD.md` | **Joint** | **Conflict-free partitioned board.** Sailen's agent edits strictly `Section 2`; Anushka's agent edits strictly `Section 3`; frozen buffer divider never edited. |
 
 ---
 
@@ -238,15 +239,16 @@ CMS.Worker (.NET 10.0 LTS Outbox Host)
 
 ### 6.1 Daily Team & AI Coding Agent Loop
 
-1. `git checkout main && git pull --ff-only origin main` (or sync your `sailen` / `anushka` branch from `main`).
-2. `.\scripts\sync-local-db.ps1` (rebuilds `CMS.Database.sqlproj` and publishes `.dacpac` + idempotent `MERGE` seeds to `(localdb)\MSSQLLocalDB` `CMS_Dev`).
-3. Create a short-lived scoped branch: `feat/<module>-<slice>`, `fix/<module>-<bug>`, or `contract/<topic>`. Use **`git worktree`** (`git worktree add ../cms-review <branch>`) to review teammate PRs without disturbing active work.
-4. Prompt AI agents strictly within your module's folder and `<ItemGroup Label="...">` XML fence; never allow autonomous `git commit` or `git push`.
-5. Before committing, inspect `git status` and `git diff --name-only`, then run:
+1. Check teammate updates via `git fetch origin` and read `docs/AGENT_SYNC_BOARD.md` across `origin/main` and teammate branches (`origin/sailen` / `origin/anushka` / active `origin/feat/*`).
+2. `git checkout main && git pull --ff-only origin main` (or sync your `sailen` / `anushka` branch from `main`).
+3. `.\scripts\sync-local-db.ps1` (rebuilds `CMS.Database.sqlproj` and publishes `.dacpac` + idempotent `MERGE` seeds to `(localdb)\MSSQLLocalDB` `CMS_Dev`).
+4. Create a short-lived scoped branch: `feat/<module>-<slice>`, `fix/<module>-<bug>`, or `contract/<topic>`. Use **`git worktree`** (`git worktree add ../cms-review <branch>`) to review teammate PRs without disturbing active work.
+5. Prompt AI agents strictly within your module's folder and `<ItemGroup Label="...">` XML fence; never allow autonomous `git commit` or `git push` on code files. Periodically update your own section in `docs/AGENT_SYNC_BOARD.md` and push **only `docs/AGENT_SYNC_BOARD.md`** to your working/feature branch so the other agent stays in sync.
+6. Before committing feature code, inspect `git status` and `git diff --name-only`, then run:
    - `.\scripts\verify-guardrails.ps1`
    - `msbuild CollegeManagementSystem.sln -restore /p:Configuration=Release`
    - `dotnet test CMS.Tests\CMS.Tests.csproj`
-6. Rebase onto `origin/main`, push your branch, and open a PR using `.github/PULL_REQUEST_TEMPLATE.md` for peer review and **Squash & Merge**.
+7. Rebase onto `origin/main`, push your branch, and open a PR using `.github/PULL_REQUEST_TEMPLATE.md` for peer review and **Squash & Merge**.
 
 ### 6.2 Automated Gate (`scripts/verify-guardrails.ps1` + `.github/workflows/ci.yml`)
 

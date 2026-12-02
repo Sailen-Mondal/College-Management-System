@@ -6,6 +6,7 @@ Baseline PRD/BRD: `CMS-PRD-BRD-001` v1.0 ([docs/PRD_BASELINE_CMS-PRD-BRD-001.md]
 
 - [GEMINI.md](GEMINI.md) - Project rules, stack constraints, and coding standards
 - [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) - Master architecture, module ownership, integration contracts, and delivery roadmap
+- [docs/AGENT_SYNC_BOARD.md](docs/AGENT_SYNC_BOARD.md) - Shared agent-to-agent communication and periodic sync board
 - [docs/ANUSHKA_ONBOARDING.md](docs/ANUSHKA_ONBOARDING.md) - Co-developer workstation setup and daily Git workflow
 
 ## Solution Architecture (8 Projects)
