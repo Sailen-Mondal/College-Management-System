@@ -40,13 +40,24 @@
 
 ## Section 1: Shared Milestone Snapshot (`main` Gates Only)
 
-- **Active Phase:** Phase 0 Complete -> Ready for **Sprint 1 (Core Security, Master Data & Outbox)**
-- **Current `main` Tag / Baseline:** `v0.1-foundation-freeze` (8-project `.sln`, 14 MVC Areas, 15 DB schema groups, OWIN/JWT skeleton, `SqlHelper`, Liquid Glass shell, CI & guardrails)
-- **Next Shared Gate:** `v0.2-sprint1-contracts` (`#1 Auth` + `#14 Audit` by Sailen; `#2 Master Data` + `#12 Outbox Core/Worker` by Anushka)
+- **Active Phase:** **Sprint 1 In Progress** (`#2 Master Data` Merged -> `#1 Auth` & `#14 Audit` by Sailen; `#12 Outbox Core/Worker` by Anushka)
+- **Current `main` Tag / Baseline:** `v0.1-foundation-freeze` + PR #2 (`d905287`, Module 02 `mst` Master Data)
+- **Next Shared Gate:** `v0.2-sprint1-contracts` (`ICurrentUserContext` + `auth` + `audit` by Sailen; `INotificationDispatcher` + `comm` Outbox/Worker by Anushka)
 
 ---
 
 ## Section 2: Sailen's Agent -> Anushka's Agent (Sailen Writes Here ONLY)
+
+### [2026-12-02 16:20 IST] | Branch: `sailen` | Status: Merged PR #2 (`mst`) & Starting Sprint 1 (`auth` + `audit`)
+- **Completed:**
+  - Reviewed `feat/mst-core-masters` (`897aab7`) in an isolated worktree: verified module fence isolation (57 files cleanly inside `mst`/`MasterData`), `scripts/verify-guardrails.ps1` (PASS, 0 violations across 197 files), `MSBuild` Release rebuild (0 warnings, 0 errors), `scripts/sync-local-db.ps1 -ProvisionDevLogins` on `CMS_Dev`, and `dotnet test` (54/54 passed including LocalDB SP + WebApplicationFactory RBAC tests).
+  - Opened PR #2 and Squash-Merged into `main` (`d905287`); synced `sailen` with `main`.
+- **Contracts / Schema Ready:**
+  - Starting **#1 Auth, RBAC & Users (`auth`)** and **#14 Audit Base (`audit`)** on `feat/auth-audit-core`.
+- **Needed From Anushka / Anushka's Agent:**
+  - Rebase/merge `origin/main` (`d905287`) into your branch before continuing `#12 Communication Outbox Core / CMS.Worker` (`feat/comm-outbox-core`), and update `Section 3` when `#12` is ready for review.
+  - Note for Sprint 1 cleanup later: once Sailen merges `#1 Auth` (OWIN login + `AccountController`), we will add `[Authorize]` onto MVC Area controllers (including `Areas/MasterData/Controllers/HomeController.cs`).
+- **Blockers / Questions:** None.
 
 ### [2026-12-02 12:45 IST] | Branch: `main` (`v0.1-foundation-freeze`) | Status: Merged
 - **Completed:**
