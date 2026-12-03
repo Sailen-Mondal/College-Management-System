@@ -1,0 +1,114 @@
+@using System
+@using System.Globalization
+@using System.Linq
+@using CMS.Models.Timetable
+@model CMS.Web.Areas.Timetable.Models.TimetableWorkspaceViewModel
+@{
+    ViewBag.Title = "Printable Timetable Matrix";
+    ViewBag.Breadcrumb = "Timetable Print (A4)";
+    var days = new int[] { 1, 2, 3, 4, 5, 6 };
+}
+
+@section styles {
+    <style>
+        @@media print {
+            @@page {
+                size: A4 landscape;
+                margin: 10mm;
+            }
+        }
+    </style>
+}
+
+<section class="cms-solid-panel p-4 mb-3">
+    <div class="d-flex justify-content-between align-items-start gap-3 border-bottom pb-3 mb-3">
+        <div>
+            <p class="text-uppercase fw-semibold cms-ink-muted mb-1" style="font-size: 0.75rem; letter-spacing: 0.05em;">
+                Vidyasagar Institute of Technology and Management (VITM Kolkata)
+            </p>
+            <h1 class="h4 fw-bold cms-ink-primary mb-1">@Model.ViewScopeLabel</h1>
+            <p class="small cms-ink-secondary mb-0">
+                Generated UTC: @DateTime.UtcNow.ToString("dd-MMM-yyyy HH:mm", CultureInfo.InvariantCulture) |
+                Scheduled Sessions: @Model.Entries.Count
+            </p>
+        </div>
+        <div class="d-flex gap-2 cms-no-print">
+            <button type="button" onclick="window.print()" class="btn btn-sm btn-primary">Print A4 Timetable</button>
+            <a href="@Url.Action("Index", "Home", new { area = "Timetable", tab = "grid", viewType = Model.ViewType })"
+               class="btn btn-sm btn-outline-secondary">Back to Workspace</a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="alert alert-warning border mb-3" role="alert">@Model.ErrorMessage</div>
+    }
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-sm align-middle cms-solid-table mb-0">
+            <thead>
+                <tr>
+                    <th style="width: 14%;">Period / Time</th>
+                    @foreach (var d in days)
+                    {
+                        <th style="width: 14.3%;">@TimetableEntityConstants.GetDayName(d)</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var slot in Model.PeriodSlots)
+                {
+                    <tr>
+                        <td class="fw-semibold cms-ink-primary">
+                            <div>@slot.SlotCode</div>
+                            <div class="small cms-ink-muted">
+                                @slot.StartTime.ToString("hh\\:mm", CultureInfo.InvariantCulture)-@slot.EndTime.ToString("hh\\:mm", CultureInfo.InvariantCulture)
+                            </div>
+                        </td>
+                        @foreach (var d in days)
+                        {
+                            if (slot.IsBreak)
+                            {
+                                <td class="text-center small cms-ink-muted">@slot.SlotName</td>
+                            }
+                            else
+                            {
+                                var cellEntries = Model.Entries
+                                    .Where(e => e.DayOfWeek == d && e.PeriodSlotId == slot.PeriodSlotId)
+                                    .OrderBy(e => e.LabBatchCode)
+                                    .ToList();
+                                <td>
+                                    @if (cellEntries.Count == 0)
+                                    {
+                                        <span class="small cms-ink-muted">-</span>
+                                    }
+                                    else
+                                    {
+                                        foreach (var ce in cellEntries)
+                                        {
+                                            <div class="mb-1">
+                                                <div class="fw-semibold small cms-ink-primary">
+                                                    @ce.CourseCode
+                                                    @if (!string.Equals(ce.LabBatchCode, "ALL", StringComparison.OrdinalIgnoreCase))
+                                                    {
+                                                        <span>[Batch @ce.LabBatchCode]</span>
+                                                    }
+                                                    @if (!string.IsNullOrWhiteSpace(ce.ElectiveGroupCode))
+                                                    {
+                                                        <span>[@ce.ElectiveGroupCode]</span>
+                                                    }
+                                                </div>
+                                                <div class="small cms-ink-secondary">@ce.ProgramCode-@ce.SectionCode | @ce.RoomCode</div>
+                                                <div class="small cms-ink-muted">@ce.FacultyName</div>
+                                            </div>
+                                        }
+                                    }
+                                </td>
+                            }
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

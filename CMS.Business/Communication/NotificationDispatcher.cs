@@ -230,5 +230,7 @@ namespace CMS.Business.Communication
         public string Body { get; set; } = string.Empty;
         public string? TemplateCode { get; set; }
         public string? DltTemplateId { get; set; }
+        public string? Category { get; set; }
+        public string? LinkUrl { get; set; }
     }
 }

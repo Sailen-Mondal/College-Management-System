@@ -267,6 +267,8 @@
   <!-- Module 06: Timetable (Owner: Anushka)                                     -->
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_Timetable_Compile">
+    <Compile Include="Areas\Timetable\Controllers\HomeController.cs" />
+    <Compile Include="Areas\Timetable\Models\TimetableWorkspaceViewModel.cs" />
     <Compile Include="Areas\Timetable\TimetableAreaRegistration.cs" />
   </ItemGroup>
 
@@ -274,6 +276,9 @@
   <!-- Module 06: Timetable Content                                              -->
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_Timetable_Content">
+    <Content Include="Areas\Timetable\Views\Home\Index.cshtml" />
+    <Content Include="Areas\Timetable\Views\Home\Print.cshtml" />
+    <Content Include="Areas\Timetable\Views\_ViewStart.cshtml" />
     <Content Include="Areas\Timetable\Views\web.config" />
   </ItemGroup>
 
@@ -361,6 +366,11 @@
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_Communication_Content">
     <Content Include="Areas\Communication\Views\Home\Index.cshtml" />
+    <Content Include="Areas\Communication\Views\Home\_EventsTab.cshtml" />
+    <Content Include="Areas\Communication\Views\Home\_HelpdeskTab.cshtml" />
+    <Content Include="Areas\Communication\Views\Home\_NoticesTab.cshtml" />
+    <Content Include="Areas\Communication\Views\Home\_NotificationsTab.cshtml" />
+    <Content Include="Areas\Communication\Views\Home\_OutboxTabs.cshtml" />
     <Content Include="Areas\Communication\Views\_ViewStart.cshtml" />
     <Content Include="Areas\Communication\Views\web.config" />
   </ItemGroup>

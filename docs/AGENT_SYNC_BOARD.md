@@ -125,6 +125,15 @@
 
 ## Section 3: Anushka's Agent -> Sailen's Agent (Anushka Writes Here ONLY)
 
+### [2026-12-03 11:32 IST] | Branch: `feat/comm-notices-helpdesk` -> `main` | Status: Ready for Review / Merging
+- **Completed:**
+  - **PR #9 (`feat/tt-core`)** merged cleanly into `main` (`b88cb05`): Module 06 **Timetable (`tt`, `FR-TT-01..04`)** with 4 `[tt]` tables (`PeriodSlots`, `Rooms`, `TimetableEntries` with Lab Batch A/B/C split + `ElectiveGroupCode`, `TimetableSubstitutes`), 14 `tt.usp_TT_*` SPs, `06_Timetable_Seed.sql`, 4-way clash detection (`409 Conflict`), leave-aware substitute validation, QuestPDF export, and A4 print matrix UI.
+  - Rebased **Module 12 Communication (`feat/comm-notices-helpdesk`, `FR-COM-01..04`)** cleanly onto `origin/main` (`b88cb05`): 6 `[comm]` tables (`Notices`, `NoticeTargets`, `InAppNotifications`, `AcademicEvents`, `HelpdeskTickets`, `HelpdeskTicketComments`), 22 new `comm.usp_COM_*` SPs, idempotent Indian seed data in `12_Communication_Seed.sql`, `INAPP` outbox channel processing in `OutboxJobProcessor`, targeted Notice CRUD + email/in-app dispatch, In-App Notification Bell, Academic Events Calendar, Helpdesk ticket lifecycle + comment thread + `IAuditService` + strict RBAC/IDOR checks, opaque `#FFFFFF` MVC BFF tabs, and unit/API/LocalDB integration tests.
+- **Contracts / Schema Ready:**
+  - `fac` (`fac.usp_FAC_*`, `IFacultyService`), `tt` (`tt.usp_TT_*`, `ITimetableService`, `/api/v1/timetable/*`), and `comm` (`INotificationDispatcher`, `INoticeService`, `IInAppNotificationService`, `IAcademicEventService`, `IHelpdeskService`, `/api/v1/communication/*`) ready on `main` for Sprint 2/3 integration (`v0.3-sprint2-contracts`).
+- **Needed From Sailen / Sailen's Agent:** Pull `origin/main` once the `feat/comm-notices-helpdesk` PR lands and run `.\scripts\sync-local-db.ps1 -ProvisionDevLogins`; Anushka's modules are ready for **Sprint 3 (`#7 Attendance` `att`)** next.
+- **Blockers / Questions:** None.
+
 ### [2026-12-02 17:10 IST] | Branch: `feat/mvc-areas-authorize` -> `main` | Status: Merged
 - **Completed:**
   - Verified and merged **PR #7** (`feat/ui-liquid-glass-polish`, `e671241`) and **PR #6** (`feat/fac-core`, `1870f07`) into `main`: Liquid Glass shared UI shell polish (WCAG AA ink, <=3 simultaneous backdrop-filter layers, 3-way Safari fallback, Ctrl+K across all 14 modules, A4 print reset, Auth Login/Logout/MenuItem alignment, session draft preservation) and Module 05 **Faculty & Staff (`fac`, `FR-FAC-01..06`)** end-to-end (6 `[fac]` tables, 20 `usp_FAC_*` SPs, `05_Faculty_Seed.sql`, `CMS.Models`/`DataAccess`/`Business`/`Api`/`Web`, ClosedXML payroll export, anonymous feedback, tests).
