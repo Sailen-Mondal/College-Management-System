@@ -1,0 +1,773 @@
+@using System
+@using System.Collections.Generic
+@using System.Globalization
+@using System.Linq
+@using CMS.Models.Timetable
+@model CMS.Web.Areas.Timetable.Models.TimetableWorkspaceViewModel
+@{
+    ViewBag.Title = "Timetable Management";
+    ViewBag.Breadcrumb = "Timetable (tt)";
+    var tab = string.IsNullOrWhiteSpace(Model.ActiveTab) ? "grid" : Model.ActiveTab;
+    var viewType = string.IsNullOrWhiteSpace(Model.ViewType) ? "section" : Model.ViewType;
+    long? exportTargetId = viewType == "faculty"
+        ? Model.SelectedFacultyId
+        : (viewType == "room" ? Model.SelectedRoomId : Model.SelectedSectionId);
+    var days = new int[] { 1, 2, 3, 4, 5, 6 };
+}
+
+<section class="cms-glass-surface p-4 mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+        <div>
+            <p class="text-uppercase fw-semibold cms-ink-muted mb-1" style="font-size: 0.75rem; letter-spacing: 0.06em;">
+                Module 06 - Timetable and Arrangements
+            </p>
+            <h1 class="h3 fw-bold cms-ink-primary mb-1">Academic Timetable, 4-Way Clash Guard and Substitutes</h1>
+            <p class="cms-ink-secondary mb-0">
+                Period Slots: <strong>@Model.PeriodSlots.Count</strong> |
+                Rooms and Labs: <strong>@Model.Rooms.Count</strong> |
+                Scheduled Entries: <strong>@Model.Entries.Count</strong> |
+                Substitutes: <strong>@Model.Substitutes.Count</strong>
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 cms-no-print">
+            <span class="cms-glass-pill">
+                @(Model.ApiConnected ? "API Connected" : "API Offline / Auth Required")
+            </span>
+            @if (exportTargetId.HasValue && exportTargetId.Value > 0)
+            {
+                <a href="@Url.Action("Print", "Home", new { area = "Timetable", viewType = viewType, targetId = exportTargetId.Value, academicYearId = Model.SelectedAcademicYearId, semesterNumber = Model.SelectedSemesterNumber })"
+                   class="btn btn-sm btn-light border cms-ink-secondary">
+                    A4 Print View
+                </a>
+                <a href="@Url.Action("ExportPdf", "Home", new { area = "Timetable", viewType = viewType, targetId = exportTargetId.Value, academicYearId = Model.SelectedAcademicYearId, semesterNumber = Model.SelectedSemesterNumber })"
+                   class="btn btn-sm btn-primary">
+                    Export PDF
+                </a>
+            }
+        </div>
+    </div>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+{
+    <div class="alert alert-success border shadow-sm mb-3" role="status">@Model.StatusMessage</div>
+}
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="alert alert-warning border shadow-sm mb-3" role="alert">@Model.ErrorMessage</div>
+}
+
+<ul class="nav nav-tabs mb-3 cms-no-print" role="tablist">
+    <li class="nav-item">
+        <a class="nav-link @(tab == "grid" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "grid" })">Timetable Matrix</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(tab == "schedule" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "schedule" })">Schedule Class</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(tab == "periods" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "periods" })">Periods and Working Days</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(tab == "rooms" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "rooms" })">Rooms and Labs</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(tab == "substitutes" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "substitutes" })">Substitute Arrangements</a>
+    </li>
+</ul>
+
+@if (tab == "grid")
+{
+    <section class="cms-solid-panel p-3 mb-3 cms-no-print">
+        @using (Html.BeginForm("Index", "Home", new { area = "Timetable" }, FormMethod.Get, new { @class = "row g-2 align-items-end" }))
+        {
+            <input type="hidden" name="tab" value="grid" />
+            <div class="col-12 col-md-2">
+                <label class="form-label small fw-semibold cms-ink-secondary" for="viewType">View Mode</label>
+                <select id="viewType" name="viewType" class="form-select form-select-sm">
+                    <option value="section" @(viewType == "section" ? "selected" : "")>By Section</option>
+                    <option value="faculty" @(viewType == "faculty" ? "selected" : "")>By Faculty</option>
+                    <option value="room" @(viewType == "room" ? "selected" : "")>By Room</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-2">
+                <label class="form-label small fw-semibold cms-ink-secondary" for="academicYearId">Academic Year</label>
+                <select id="academicYearId" name="academicYearId" class="form-select form-select-sm">
+                    @foreach (var y in Model.AcademicYears)
+                    {
+                        <option value="@y.AcademicYearId" @(Model.SelectedAcademicYearId == y.AcademicYearId ? "selected" : "")>@y.YearCode</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-md-3">
+                <label class="form-label small fw-semibold cms-ink-secondary" for="sectionId">Section</label>
+                <select id="sectionId" name="sectionId" class="form-select form-select-sm">
+                    @foreach (var s in Model.Sections)
+                    {
+                        <option value="@s.SectionId" @(Model.SelectedSectionId == s.SectionId ? "selected" : "")>
+                            @s.ProgramCode - Sem @s.SemesterNumber Sec @s.SectionCode
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-md-2">
+                <label class="form-label small fw-semibold cms-ink-secondary" for="facultyId">Faculty</label>
+                <select id="facultyId" name="facultyId" class="form-select form-select-sm">
+                    @foreach (var f in Model.FacultyDirectory)
+                    {
+                        <option value="@f.FacultyId" @(Model.SelectedFacultyId == f.FacultyId ? "selected" : "")>
+                            @f.FullName (@f.DepartmentCode)
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-md-2">
+                <label class="form-label small fw-semibold cms-ink-secondary" for="roomId">Room / Lab</label>
+                <select id="roomId" name="roomId" class="form-select form-select-sm">
+                    @foreach (var r in Model.Rooms)
+                    {
+                        <option value="@r.RoomId" @(Model.SelectedRoomId == r.RoomId ? "selected" : "")>
+                            @r.RoomCode (@r.RoomType)
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-md-1">
+                <button type="submit" class="btn btn-sm btn-primary w-100">Load</button>
+            </div>
+        }
+    </section>
+
+    <section class="cms-solid-panel p-3 mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="h5 fw-bold cms-ink-primary mb-0">@Model.ViewScopeLabel</h2>
+            <span class="small cms-ink-muted">Opaque A4 Grid (Mon-Sat)</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-sm align-middle cms-solid-table mb-0">
+                <thead>
+                    <tr>
+                        <th style="min-width: 125px;">Period / Time</th>
+                        @foreach (var d in days)
+                        {
+                            <th style="min-width: 150px;">@TimetableEntityConstants.GetDayName(d)</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var slot in Model.PeriodSlots)
+                    {
+                        <tr>
+                            <td class="fw-semibold cms-ink-primary">
+                                <div>@slot.SlotCode - @slot.SlotName</div>
+                                <div class="small cms-ink-muted">
+                                    @slot.StartTime.ToString("hh\\:mm", CultureInfo.InvariantCulture) - @slot.EndTime.ToString("hh\\:mm", CultureInfo.InvariantCulture)
+                                </div>
+                            </td>
+                            @foreach (var d in days)
+                            {
+                                if (slot.IsBreak)
+                                {
+                                    <td class="text-center small cms-ink-muted bg-light">Break (@slot.SlotName)</td>
+                                }
+                                else
+                                {
+                                    var cellEntries = Model.Entries
+                                        .Where(e => e.DayOfWeek == d && e.PeriodSlotId == slot.PeriodSlotId)
+                                        .OrderBy(e => e.LabBatchCode)
+                                        .ToList();
+                                    <td>
+                                        @if (cellEntries.Count == 0)
+                                        {
+                                            <span class="small cms-ink-muted">-</span>
+                                        }
+                                        else
+                                        {
+                                            foreach (var ce in cellEntries)
+                                            {
+                                                <div class="border rounded p-1 mb-1 bg-white">
+                                                    <div class="fw-semibold small cms-ink-primary">
+                                                        @ce.CourseCode
+                                                        @if (!string.Equals(ce.LabBatchCode, "ALL", StringComparison.OrdinalIgnoreCase))
+                                                        {
+                                                            <span class="badge bg-light text-dark border">Batch @ce.LabBatchCode</span>
+                                                        }
+                                                        @if (!string.IsNullOrWhiteSpace(ce.ElectiveGroupCode))
+                                                        {
+                                                            <span class="badge bg-light text-dark border">@ce.ElectiveGroupCode</span>
+                                                        }
+                                                    </div>
+                                                    <div class="small cms-ink-secondary">@ce.ProgramCode-@ce.SectionCode | @ce.RoomCode</div>
+                                                    <div class="small cms-ink-muted">@ce.FacultyName</div>
+                                                </div>
+                                            }
+                                        }
+                                    </td>
+                                }
+                            }
+                        </tr>
+                    }
+                    @if (Model.PeriodSlots.Count == 0)
+                    {
+                        <tr><td colspan="7" class="text-center cms-ink-muted py-3">No active period slots configured.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="cms-solid-panel p-3 cms-no-print">
+        <h2 class="h6 fw-bold cms-ink-primary mb-2">Active Scheduled Entries (@Model.Entries.Count)</h2>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle cms-solid-table mb-0">
+                <thead>
+                    <tr>
+                        <th>Day</th>
+                        <th>Slot</th>
+                        <th>Section</th>
+                        <th>Course</th>
+                        <th>Type / Batch</th>
+                        <th>Faculty</th>
+                        <th>Room</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in Model.Entries)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@TimetableEntityConstants.GetDayName(e.DayOfWeek)</td>
+                            <td>@e.SlotCode (@e.StartTime.ToString("hh\\:mm", CultureInfo.InvariantCulture))</td>
+                            <td>@e.ProgramCode-@e.SectionCode (S@e.SemesterNumber)</td>
+                            <td>@e.CourseCode - @e.CourseTitle</td>
+                            <td>
+                                @e.SessionType
+                                @if (!string.Equals(e.LabBatchCode, "ALL", StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <span>(Batch @e.LabBatchCode)</span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(e.ElectiveGroupCode))
+                                {
+                                    <span>[@e.ElectiveGroupCode]</span>
+                                }
+                            </td>
+                            <td>@e.FacultyName</td>
+                            <td>@e.RoomCode</td>
+                            <td>
+                                @using (Html.BeginForm("ToggleEntryStatus", "Home", new { area = "Timetable" }, FormMethod.Post, new { @class = "d-inline" }))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="timetableEntryId" value="@e.TimetableEntryId" />
+                                    <input type="hidden" name="isActive" value="false" />
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2">Deactivate</button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    @if (Model.Entries.Count == 0)
+                    {
+                        <tr><td colspan="8" class="text-center cms-ink-muted py-3">No scheduled classes match the active filter.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+else if (tab == "schedule")
+{
+    <div class="row g-3">
+        <div class="col-12 col-lg-7">
+            <section class="cms-solid-panel p-3">
+                <h2 class="h5 fw-bold cms-ink-primary mb-3">All Scheduled Timetable Entries (@Model.AllEntries.Count)</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle cms-solid-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Day / Slot</th>
+                                <th>Section</th>
+                                <th>Course</th>
+                                <th>Batch / Elective</th>
+                                <th>Faculty</th>
+                                <th>Room</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var e in Model.AllEntries)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@TimetableEntityConstants.GetShortDayName(e.DayOfWeek) @e.SlotCode</td>
+                                    <td>@e.ProgramCode-@e.SectionCode</td>
+                                    <td>@e.CourseCode</td>
+                                    <td>Batch @e.LabBatchCode @(!string.IsNullOrWhiteSpace(e.ElectiveGroupCode) ? " / " + e.ElectiveGroupCode : "")</td>
+                                    <td>@e.FacultyName</td>
+                                    <td>@e.RoomCode</td>
+                                </tr>
+                            }
+                            @if (Model.AllEntries.Count == 0)
+                            {
+                                <tr><td colspan="6" class="text-center cms-ink-muted py-3">No timetable entries scheduled yet.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+        <div class="col-12 col-lg-5 cms-no-print">
+            <section class="cms-solid-panel p-3">
+                <h2 class="h6 fw-bold cms-ink-primary mb-3">Schedule Class Slot (4-Way Clash Protected)</h2>
+                @using (Html.BeginForm("SaveEntry", "Home", new { area = "Timetable" }, FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="SchedYearId">Academic Year</label>
+                            <select id="SchedYearId" name="AcademicYearId" class="form-select form-select-sm" required>
+                                @foreach (var y in Model.AcademicYears)
+                                {
+                                    <option value="@y.AcademicYearId" @(y.IsCurrentDefault ? "selected" : "")>@y.YearCode</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="SchedSem">Semester</label>
+                            <input id="SchedSem" name="SemesterNumber" type="number" min="1" max="12" value="1" class="form-control form-control-sm" required />
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="SchedSectionId">Section</label>
+                        <select id="SchedSectionId" name="SectionId" class="form-select form-select-sm" required>
+                            @foreach (var s in Model.Sections)
+                            {
+                                <option value="@s.SectionId">@s.ProgramCode - Sem @s.SemesterNumber Sec @s.SectionCode</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="SchedCourseId">Course</label>
+                        <select id="SchedCourseId" name="CourseId" class="form-select form-select-sm" required>
+                            @foreach (var c in Model.Courses)
+                            {
+                                <option value="@c.CourseId">@c.CourseCode - @c.CourseTitle (@c.CourseType)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="SchedFacultyId">Faculty</label>
+                        <select id="SchedFacultyId" name="FacultyId" class="form-select form-select-sm" required>
+                            @foreach (var f in Model.FacultyDirectory)
+                            {
+                                <option value="@f.FacultyId">@f.FullName (@f.DepartmentCode)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="SchedRoomId">Room / Lab</label>
+                            <select id="SchedRoomId" name="RoomId" class="form-select form-select-sm" required>
+                                @foreach (var r in Model.Rooms)
+                                {
+                                    <option value="@r.RoomId">@r.RoomCode (@r.RoomType, Cap @r.Capacity)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="SchedSlotId">Period Slot</label>
+                            <select id="SchedSlotId" name="PeriodSlotId" class="form-select form-select-sm" required>
+                                @foreach (var ps in Model.PeriodSlots.Where(p => !p.IsBreak))
+                                {
+                                    <option value="@ps.PeriodSlotId">@ps.SlotCode (@ps.StartTime.ToString("hh\\:mm", CultureInfo.InvariantCulture)-@ps.EndTime.ToString("hh\\:mm", CultureInfo.InvariantCulture))</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-4">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="SchedDay">Day</label>
+                            <select id="SchedDay" name="DayOfWeek" class="form-select form-select-sm" required>
+                                @foreach (var d in days)
+                                {
+                                    <option value="@d">@TimetableEntityConstants.GetDayName(d)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="SchedSessionType">Session Type</label>
+                            <select id="SchedSessionType" name="SessionType" class="form-select form-select-sm">
+                                @foreach (var st in TimetableEntityConstants.SessionTypes)
+                                {
+                                    <option value="@st">@st</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="SchedLabBatch">Lab Batch</label>
+                            <select id="SchedLabBatch" name="LabBatchCode" class="form-select form-select-sm">
+                                @foreach (var lb in TimetableEntityConstants.LabBatchCodes)
+                                {
+                                    <option value="@lb">@lb</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="ElectiveGroupCode">Open-Elective Cohort Code (Optional)</label>
+                        <input id="ElectiveGroupCode" name="ElectiveGroupCode" class="form-control form-control-sm" placeholder="OE-SEM1-COMP" maxlength="32" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="SchedRemarks">Remarks</label>
+                        <input id="SchedRemarks" name="Remarks" class="form-control form-control-sm" maxlength="300" />
+                    </div>
+                    <input type="hidden" name="IsActive" value="true" />
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Schedule Timetable Entry</button>
+                }
+            </section>
+        </div>
+    </div>
+}
+else if (tab == "periods")
+{
+    <div class="row g-3">
+        <div class="col-12 col-lg-8">
+            <section class="cms-solid-panel p-3">
+                <h2 class="h5 fw-bold cms-ink-primary mb-3">Period Slots and Working Days (@Model.PeriodSlots.Count)</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle cms-solid-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Order</th>
+                                <th>Code</th>
+                                <th>Name</th>
+                                <th>Shift</th>
+                                <th>Start - End</th>
+                                <th>Kind</th>
+                                <th>Working Days</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var ps in Model.PeriodSlots)
+                            {
+                                <tr>
+                                    <td>@ps.PeriodNumber</td>
+                                    <td class="fw-semibold">@ps.SlotCode</td>
+                                    <td>@ps.SlotName</td>
+                                    <td>@ps.ShiftName</td>
+                                    <td>@ps.StartTime.ToString("hh\\:mm", CultureInfo.InvariantCulture) - @ps.EndTime.ToString("hh\\:mm", CultureInfo.InvariantCulture)</td>
+                                    <td>@(ps.IsBreak ? "Break" : "Teaching")</td>
+                                    <td>@ps.WorkingDaysCsv</td>
+                                </tr>
+                            }
+                            @if (Model.PeriodSlots.Count == 0)
+                            {
+                                <tr><td colspan="7" class="text-center cms-ink-muted py-3">No period slots configured.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+        <div class="col-12 col-lg-4 cms-no-print">
+            <section class="cms-solid-panel p-3">
+                <h2 class="h6 fw-bold cms-ink-primary mb-3">Add or Update Period Slot</h2>
+                @using (Html.BeginForm("SavePeriodSlot", "Home", new { area = "Timetable" }, FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    <div class="row g-2 mb-2">
+                        <div class="col-5">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="SlotCode">Slot Code</label>
+                            <input id="SlotCode" name="SlotCode" class="form-control form-control-sm" placeholder="P7" required />
+                        </div>
+                        <div class="col-7">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="SlotName">Slot Name</label>
+                            <input id="SlotName" name="SlotName" class="form-control form-control-sm" placeholder="Period 7" required />
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="ShiftName">Shift</label>
+                            <input id="ShiftName" name="ShiftName" class="form-control form-control-sm" value="Day" required />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="PeriodNumber">Order (1-20)</label>
+                            <input id="PeriodNumber" name="PeriodNumber" type="number" min="1" max="20" value="9" class="form-control form-control-sm" required />
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="StartTime">Start Time</label>
+                            <input id="StartTime" name="StartTime" type="time" value="16:05" class="form-control form-control-sm" required />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="EndTime">End Time</label>
+                            <input id="EndTime" name="EndTime" type="time" value="17:00" class="form-control form-control-sm" required />
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="WorkingDaysCsv">Working Days (1=Mon..7=Sun)</label>
+                        <input id="WorkingDaysCsv" name="WorkingDaysCsv" class="form-control form-control-sm" value="1,2,3,4,5,6" required />
+                    </div>
+                    <div class="form-check mb-3">
+                        <input id="IsBreak" name="IsBreak" type="checkbox" value="true" class="form-check-input" />
+                        <label class="form-check-label small cms-ink-secondary" for="IsBreak">Mark as Break Slot</label>
+                    </div>
+                    <input type="hidden" name="IsActive" value="true" />
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Save Period Slot</button>
+                }
+            </section>
+        </div>
+    </div>
+}
+else if (tab == "rooms")
+{
+    <div class="row g-3">
+        <div class="col-12 col-lg-8">
+            <section class="cms-solid-panel p-3">
+                <h2 class="h5 fw-bold cms-ink-primary mb-3">Classrooms, Labs and Seminar Halls (@Model.Rooms.Count)</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle cms-solid-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Room Name</th>
+                                <th>Type</th>
+                                <th>Building / Floor</th>
+                                <th>Dept</th>
+                                <th>Capacity</th>
+                                <th>Facilities</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var r in Model.Rooms)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@r.RoomCode</td>
+                                    <td>@r.RoomName</td>
+                                    <td>@r.RoomType</td>
+                                    <td>@r.BuildingName @(!string.IsNullOrWhiteSpace(r.FloorLabel) ? "(" + r.FloorLabel + ")" : "")</td>
+                                    <td>@(string.IsNullOrWhiteSpace(r.DepartmentCode) ? "Central" : r.DepartmentCode)</td>
+                                    <td>@r.Capacity</td>
+                                    <td>
+                                        @(r.HasProjector ? "Projector" : "")
+                                        @(r.HasProjector && r.HasComputers ? " / " : "")
+                                        @(r.HasComputers ? "PCs" : "")
+                                    </td>
+                                </tr>
+                            }
+                            @if (Model.Rooms.Count == 0)
+                            {
+                                <tr><td colspan="7" class="text-center cms-ink-muted py-3">No rooms or labs configured.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+        <div class="col-12 col-lg-4 cms-no-print">
+            <section class="cms-solid-panel p-3">
+                <h2 class="h6 fw-bold cms-ink-primary mb-3">Add or Update Room / Lab</h2>
+                @using (Html.BeginForm("SaveRoom", "Home", new { area = "Timetable" }, FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    <div class="row g-2 mb-2">
+                        <div class="col-5">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="RoomCode">Room Code</label>
+                            <input id="RoomCode" name="RoomCode" class="form-control form-control-sm" placeholder="AB1-305" required />
+                        </div>
+                        <div class="col-7">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="RoomName">Room Name</label>
+                            <input id="RoomName" name="RoomName" class="form-control form-control-sm" placeholder="Room 305" required />
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="RoomType">Room Type</label>
+                            <select id="RoomType" name="RoomType" class="form-select form-select-sm">
+                                @foreach (var rt in TimetableEntityConstants.RoomTypes)
+                                {
+                                    <option value="@rt">@rt</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="Capacity">Capacity</label>
+                            <input id="Capacity" name="Capacity" type="number" min="1" max="1000" value="60" class="form-control form-control-sm" required />
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="RoomDeptId">Owning Department (Optional)</label>
+                        <select id="RoomDeptId" name="DepartmentId" class="form-select form-select-sm">
+                            <option value="">Central Shared</option>
+                            @foreach (var d in Model.Departments)
+                            {
+                                <option value="@d.DepartmentId">@d.DepartmentCode - @d.DepartmentName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-7">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="BuildingName">Building</label>
+                            <input id="BuildingName" name="BuildingName" class="form-control form-control-sm" value="Academic Block 1" required />
+                        </div>
+                        <div class="col-5">
+                            <label class="form-label small fw-semibold cms-ink-secondary" for="FloorLabel">Floor</label>
+                            <input id="FloorLabel" name="FloorLabel" class="form-control form-control-sm" placeholder="3rd Floor" />
+                        </div>
+                    </div>
+                    <div class="d-flex gap-3 mb-3">
+                        <div class="form-check">
+                            <input id="HasProjector" name="HasProjector" type="checkbox" value="true" checked class="form-check-input" />
+                            <input type="hidden" name="HasProjector" value="false" />
+                            <label class="form-check-label small cms-ink-secondary" for="HasProjector">Projector</label>
+                        </div>
+                        <div class="form-check">
+                            <input id="HasComputers" name="HasComputers" type="checkbox" value="true" class="form-check-input" />
+                            <input type="hidden" name="HasComputers" value="false" />
+                            <label class="form-check-label small cms-ink-secondary" for="HasComputers">Computers</label>
+                        </div>
+                    </div>
+                    <input type="hidden" name="IsActive" value="true" />
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Save Room</button>
+                }
+            </section>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        <div class="col-12 col-lg-8">
+            <section class="cms-solid-panel p-3 mb-3">
+                <h2 class="h5 fw-bold cms-ink-primary mb-3">Substitute Arrangements (@Model.Substitutes.Count)</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle cms-solid-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Slot</th>
+                                <th>Section / Course</th>
+                                <th>Original Faculty</th>
+                                <th>Substitute Faculty</th>
+                                <th>Status</th>
+                                <th class="cms-no-print">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var sub in Model.Substitutes)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@sub.SubstitutionDate.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</td>
+                                    <td>@sub.SlotCode (@sub.StartTime.ToString("hh\\:mm", CultureInfo.InvariantCulture))</td>
+                                    <td>@sub.ProgramCode-@sub.SectionCode | @sub.CourseCode</td>
+                                    <td>@sub.OriginalFacultyName</td>
+                                    <td class="fw-semibold">@sub.SubstituteFacultyName</td>
+                                    <td><span class="cms-status-badge">@sub.Status</span></td>
+                                    <td class="cms-no-print">
+                                        @if (sub.Status == "Assigned")
+                                        {
+                                            using (Html.BeginForm("UpdateSubstituteStatus", "Home", new { area = "Timetable" }, FormMethod.Post, new { @class = "d-inline" }))
+                                            {
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="substituteAssignmentId" value="@sub.SubstituteAssignmentId" />
+                                                <input type="hidden" name="Status" value="Confirmed" />
+                                                <button type="submit" class="btn btn-sm btn-outline-primary py-0 px-2">Confirm</button>
+                                            }
+                                            using (Html.BeginForm("UpdateSubstituteStatus", "Home", new { area = "Timetable" }, FormMethod.Post, new { @class = "d-inline" }))
+                                            {
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="substituteAssignmentId" value="@sub.SubstituteAssignmentId" />
+                                                <input type="hidden" name="Status" value="Cancelled" />
+                                                <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2">Cancel</button>
+                                            }
+                                        }
+                                        else if (sub.Status == "Confirmed")
+                                        {
+                                            using (Html.BeginForm("UpdateSubstituteStatus", "Home", new { area = "Timetable" }, FormMethod.Post, new { @class = "d-inline" }))
+                                            {
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="substituteAssignmentId" value="@sub.SubstituteAssignmentId" />
+                                                <input type="hidden" name="Status" value="Completed" />
+                                                <button type="submit" class="btn btn-sm btn-outline-success py-0 px-2">Complete</button>
+                                            }
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                            @if (Model.Substitutes.Count == 0)
+                            {
+                                <tr><td colspan="7" class="text-center cms-ink-muted py-3">No substitute arrangements recorded yet.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            <section class="cms-solid-panel p-3">
+                <h2 class="h6 fw-bold cms-ink-primary mb-2">Approved Faculty Leaves Requiring Coverage (@Model.ApprovedLeaves.Count)</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle cms-solid-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Faculty</th>
+                                <th>Leave Type</th>
+                                <th>From</th>
+                                <th>To</th>
+                                <th>Remarks</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var lv in Model.ApprovedLeaves)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@lv.FacultyName</td>
+                                    <td>@lv.LeaveCode</td>
+                                    <td>@lv.FromDate.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</td>
+                                    <td>@lv.ToDate.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</td>
+                                    <td>@(lv.ReviewerRemarks ?? lv.Reason)</td>
+                                </tr>
+                            }
+                            @if (Model.ApprovedLeaves.Count == 0)
+                            {
+                                <tr><td colspan="5" class="text-center cms-ink-muted py-3">No approved faculty leaves in the current window.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+        <div class="col-12 col-lg-4 cms-no-print">
+            <section class="cms-solid-panel p-3">
+                <h2 class="h6 fw-bold cms-ink-primary mb-3">Assign Substitute (Approved Leave Required)</h2>
+                @using (Html.BeginForm("AssignSubstitute", "Home", new { area = "Timetable" }, FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="SubEntryId">Scheduled Class Entry</label>
+                        <select id="SubEntryId" name="TimetableEntryId" class="form-select form-select-sm" required>
+                            @foreach (var e in Model.AllEntries)
+                            {
+                                <option value="@e.TimetableEntryId">
+                                    @TimetableEntityConstants.GetShortDayName(e.DayOfWeek) @e.SlotCode | @e.ProgramCode-@e.SectionCode @e.CourseCode (@e.FacultyName)
+                                </option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="SubstitutionDate">Substitution Date</label>
+                        <input id="SubstitutionDate" name="SubstitutionDate" type="date" class="form-control form-control-sm" required />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="SubstituteFacultyId">Substitute Faculty</label>
+                        <select id="SubstituteFacultyId" name="SubstituteFacultyId" class="form-select form-select-sm" required>
+                            @foreach (var f in Model.FacultyDirectory)
+                            {
+                                <option value="@f.FacultyId">@f.FullName (@f.DepartmentCode)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="SubRemarks">Arrangement Remarks</label>
+                        <textarea id="SubRemarks" name="Remarks" rows="2" class="form-control form-control-sm" maxlength="300"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Assign Substitute</button>
+                }
+            </section>
+        </div>
+    </div>
+}

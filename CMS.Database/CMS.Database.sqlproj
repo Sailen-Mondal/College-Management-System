@@ -219,7 +219,27 @@
   <!-- 7. Schema: tt (Owner: Anushka)                                           -->
   <!-- ======================================================================== -->
   <ItemGroup Label="Schema_tt">
-    <!-- Reserved for Sprint 2 Timetable tables and stored procedures -->
+    <Folder Include="tt\" />
+    <Folder Include="tt\Tables\" />
+    <Folder Include="tt\StoredProcedures\" />
+    <Build Include="tt\Tables\PeriodSlots.sql" />
+    <Build Include="tt\Tables\Rooms.sql" />
+    <Build Include="tt\Tables\TimetableEntries.sql" />
+    <Build Include="tt\Tables\TimetableSubstitutes.sql" />
+    <Build Include="tt\StoredProcedures\usp_TT_PeriodSlot_List.sql" />
+    <Build Include="tt\StoredProcedures\usp_TT_PeriodSlot_Upsert.sql" />
+    <Build Include="tt\StoredProcedures\usp_TT_Room_List.sql" />
+    <Build Include="tt\StoredProcedures\usp_TT_Room_Upsert.sql" />
+    <Build Include="tt\StoredProcedures\usp_TT_SectionLookup_GetById.sql" />
+    <Build Include="tt\StoredProcedures\usp_TT_TimetableEntry_List.sql" />
+    <Build Include="tt\StoredProcedures\usp_TT_TimetableEntry_GetById.sql" />
+    <Build Include="tt\StoredProcedures\usp_TT_TimetableEntry_Upsert.sql" />
+    <Build Include="tt\StoredProcedures\usp_TT_TimetableEntry_SetStatus.sql" />
+    <Build Include="tt\StoredProcedures\usp_TT_Substitute_List.sql" />
+    <Build Include="tt\StoredProcedures\usp_TT_Substitute_GetById.sql" />
+    <Build Include="tt\StoredProcedures\usp_TT_Substitute_Assign.sql" />
+    <Build Include="tt\StoredProcedures\usp_TT_Substitute_UpdateStatus.sql" />
+    <Build Include="tt\StoredProcedures\usp_TT_AvailableSubstitutes_List.sql" />
   </ItemGroup>
   <!-- ======================================================================== -->
   <!-- 8. Schema: att (Owner: Anushka)                                          -->
