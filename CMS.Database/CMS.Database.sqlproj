@@ -173,13 +173,43 @@
   <!-- 4. Schema: adm (Owner: Sailen)                                           -->
   <!-- ======================================================================== -->
   <ItemGroup Label="Schema_adm">
-    <!-- Reserved for Sprint 2 Admissions tables and stored procedures -->
+    <Build Include="adm\Tables\AdmissionCycles.sql" />
+    <Build Include="adm\Tables\Applications.sql" />
+    <Build Include="adm\Tables\ApplicationDocuments.sql" />
+    <Build Include="adm\Tables\ApplicationStageLogs.sql" />
+    <Build Include="adm\StoredProcedures\usp_ADM_Cycle_List.sql" />
+    <Build Include="adm\StoredProcedures\usp_ADM_Cycle_Upsert.sql" />
+    <Build Include="adm\StoredProcedures\usp_ADM_Application_List.sql" />
+    <Build Include="adm\StoredProcedures\usp_ADM_Application_GetByNoOrId.sql" />
+    <Build Include="adm\StoredProcedures\usp_ADM_Application_Submit.sql" />
+    <Build Include="adm\StoredProcedures\usp_ADM_Application_RecordPayment.sql" />
+    <Build Include="adm\StoredProcedures\usp_ADM_Application_AttachDocument.sql" />
+    <Build Include="adm\StoredProcedures\usp_ADM_Application_UpdateStage.sql" />
+    <Build Include="adm\StoredProcedures\usp_ADM_MeritList_SaveSlot.sql" />
+    <Build Include="adm\StoredProcedures\usp_ADM_Analytics_GetSummary.sql" />
   </ItemGroup>
   <!-- ======================================================================== -->
   <!-- 5. Schema: sis (Owner: Sailen)                                           -->
   <!-- ======================================================================== -->
   <ItemGroup Label="Schema_sis">
-    <!-- Reserved for Sprint 2 Student Information System & Portal tables/SPs -->
+    <Build Include="sis\Tables\Students.sql" />
+    <Build Include="sis\Tables\ParentStudentMap.sql" />
+    <Build Include="sis\Tables\StudentPromotions.sql" />
+    <Build Include="sis\Tables\CertificateRequests.sql" />
+    <Build Include="sis\Tables\ProfileUpdateRequests.sql" />
+    <Build Include="sis\StoredProcedures\usp_SIS_Student_List.sql" />
+    <Build Include="sis\StoredProcedures\usp_SIS_Student_GetById.sql" />
+    <Build Include="sis\StoredProcedures\usp_SIS_Student_Upsert.sql" />
+    <Build Include="sis\StoredProcedures\usp_SIS_Student_CreateFromAdmission.sql" />
+    <Build Include="sis\StoredProcedures\usp_SIS_Student_UpdateStatus.sql" />
+    <Build Include="sis\StoredProcedures\usp_SIS_Student_BulkPromote.sql" />
+    <Build Include="sis\StoredProcedures\usp_SIS_ParentWard_List.sql" />
+    <Build Include="sis\StoredProcedures\usp_SIS_ParentWard_Link.sql" />
+    <Build Include="sis\StoredProcedures\usp_SIS_Certificate_List.sql" />
+    <Build Include="sis\StoredProcedures\usp_SIS_Certificate_Issue.sql" />
+    <Build Include="sis\StoredProcedures\usp_POR_ProfileRequest_List.sql" />
+    <Build Include="sis\StoredProcedures\usp_POR_ProfileRequest_Create.sql" />
+    <Build Include="sis\StoredProcedures\usp_POR_ProfileRequest_Review.sql" />
   </ItemGroup>
   <!-- ======================================================================== -->
   <!-- 6. Schema: fac (Owner: Anushka)                                          -->
@@ -245,31 +275,147 @@
   <!-- 8. Schema: att (Owner: Anushka)                                          -->
   <!-- ======================================================================== -->
   <ItemGroup Label="Schema_att">
-    <!-- Reserved for Sprint 3 Attendance tables and stored procedures -->
+    <Folder Include="att\" />
+    <Folder Include="att\Tables\" />
+    <Folder Include="att\Types\" />
+    <Folder Include="att\StoredProcedures\" />
+    <Build Include="att\Tables\AttendanceRecords.sql" />
+    <Build Include="att\Tables\AttendanceSessions.sql" />
+    <Build Include="att\Tables\AttendanceThresholdAlerts.sql" />
+    <Build Include="att\Tables\BiometricPunchLogs.sql" />
+    <Build Include="att\Tables\CondonationRequests.sql" />
+    <Build Include="att\Tables\StudentRosters.sql" />
+    <Build Include="att\Types\AttendanceRecordTableType.sql" />
+    <Build Include="att\StoredProcedures\usp_ATT_Alert_TryRecordCooldown.sql" />
+    <Build Include="att\StoredProcedures\usp_ATT_Biometric_InsertWithDebounce.sql" />
+    <Build Include="att\StoredProcedures\usp_ATT_Biometric_List.sql" />
+    <Build Include="att\StoredProcedures\usp_ATT_Condonation_Create.sql" />
+    <Build Include="att\StoredProcedures\usp_ATT_Condonation_List.sql" />
+    <Build Include="att\StoredProcedures\usp_ATT_Condonation_Review.sql" />
+    <Build Include="att\StoredProcedures\usp_ATT_DailyAbsentees_List.sql" />
+    <Build Include="att\StoredProcedures\usp_ATT_ExamEligibility_GetSummary.sql" />
+    <Build Include="att\StoredProcedures\usp_ATT_MonthlyRegister_List.sql" />
+    <Build Include="att\StoredProcedures\usp_ATT_Roster_ListBySection.sql" />
+    <Build Include="att\StoredProcedures\usp_ATT_Session_GetById.sql" />
+    <Build Include="att\StoredProcedures\usp_ATT_Session_List.sql" />
+    <Build Include="att\StoredProcedures\usp_ATT_Session_ListRecords.sql" />
+    <Build Include="att\StoredProcedures\usp_ATT_Session_SaveMarkings.sql" />
+    <Build Include="att\StoredProcedures\usp_ATT_StudentPercentage_List.sql" />
   </ItemGroup>
   <!-- ======================================================================== -->
   <!-- 9. Schema: exam (Owner: Sailen)                                          -->
   <!-- ======================================================================== -->
   <ItemGroup Label="Schema_exam">
-    <!-- Reserved for Sprint 4 Exams & Results tables and stored procedures -->
+    <Build Include="exam\Tables\ExamTypes.sql" />
+    <Build Include="exam\Tables\ExamCycles.sql" />
+    <Build Include="exam\Tables\ExamDateSheets.sql" />
+    <Build Include="exam\Tables\HallTickets.sql" />
+    <Build Include="exam\Tables\ExamMarks.sql" />
+    <Build Include="exam\Tables\MarkModerations.sql" />
+    <Build Include="exam\Tables\StudentResults.sql" />
+    <Build Include="exam\StoredProcedures\usp_EXM_Cycle_List.sql" />
+    <Build Include="exam\StoredProcedures\usp_EXM_Type_List.sql" />
+    <Build Include="exam\StoredProcedures\usp_EXM_Type_Upsert.sql" />
+    <Build Include="exam\StoredProcedures\usp_EXM_Cycle_Upsert.sql" />
+    <Build Include="exam\StoredProcedures\usp_EXM_DateSheet_Upsert.sql" />
+    <Build Include="exam\StoredProcedures\usp_EXM_DateSheet_List.sql" />
+    <Build Include="exam\StoredProcedures\usp_EXM_HallTicket_List.sql" />
+    <Build Include="exam\StoredProcedures\usp_EXM_HallTicket_Upsert.sql" />
+    <Build Include="exam\StoredProcedures\usp_EXM_Marks_List.sql" />
+    <Build Include="exam\StoredProcedures\usp_EXM_Marks_Upsert.sql" />
+    <Build Include="exam\StoredProcedures\usp_EXM_Marks_Lock.sql" />
+    <Build Include="exam\StoredProcedures\usp_EXM_Marks_Moderate.sql" />
+    <Build Include="exam\StoredProcedures\usp_EXM_Result_Save.sql" />
+    <Build Include="exam\StoredProcedures\usp_EXM_Result_List.sql" />
+    <Build Include="exam\StoredProcedures\usp_EXM_CourseResult_List.sql" />
+    <Build Include="exam\StoredProcedures\usp_EXM_Cycle_Publish.sql" />
   </ItemGroup>
   <!-- ======================================================================== -->
   <!-- 10. Schema: fee (Owner: Sailen)                                          -->
   <!-- ======================================================================== -->
   <ItemGroup Label="Schema_fee">
-    <!-- Reserved for Sprint 3 Fees & Finance tables and stored procedures -->
+    <Build Include="fee\Sequences\SeqReceiptNumber.sql" />
+    <Build Include="fee\Tables\FeeStructures.sql" />
+    <Build Include="fee\Tables\StudentFeeDemands.sql" />
+    <Build Include="fee\Tables\FeeConcessions.sql" />
+    <Build Include="fee\Tables\FeePayments.sql" />
+    <Build Include="fee\Tables\ProcessedWebhooks.sql" />
+    <Build Include="fee\Tables\FeeRefunds.sql" />
+    <Build Include="fee\StoredProcedures\usp_FEE_Structure_List.sql" />
+    <Build Include="fee\StoredProcedures\usp_FEE_Structure_Upsert.sql" />
+    <Build Include="fee\StoredProcedures\usp_FEE_Demand_List.sql" />
+    <Build Include="fee\StoredProcedures\usp_FEE_Demand_GenerateForTerm.sql" />
+    <Build Include="fee\StoredProcedures\usp_FEE_StudentDemand_CreateFromService.sql" />
+    <Build Include="fee\StoredProcedures\usp_FEE_StudentEligibility_GetStatus.sql" />
+    <Build Include="fee\StoredProcedures\usp_FEE_Concession_List.sql" />
+    <Build Include="fee\StoredProcedures\usp_FEE_Concession_Create.sql" />
+    <Build Include="fee\StoredProcedures\usp_FEE_Concession_Review.sql" />
+    <Build Include="fee\StoredProcedures\usp_FEE_Payment_Record.sql" />
+    <Build Include="fee\StoredProcedures\usp_FEE_Payment_UpdateChequeStatus.sql" />
+    <Build Include="fee\StoredProcedures\usp_FEE_Payment_List.sql" />
+    <Build Include="fee\StoredProcedures\usp_FEE_Webhook_ProcessPayment.sql" />
+    <Build Include="fee\StoredProcedures\usp_FEE_Refund_List.sql" />
+    <Build Include="fee\StoredProcedures\usp_FEE_Refund_SaveOrReview.sql" />
   </ItemGroup>
   <!-- ======================================================================== -->
   <!-- 11. Schema: lib (Owner: Anushka)                                         -->
   <!-- ======================================================================== -->
   <ItemGroup Label="Schema_lib">
-    <!-- Reserved for Sprint 4 Library tables and stored procedures -->
+    <Build Include="lib\Tables\Books.sql" />
+    <Build Include="lib\Tables\BookCopies.sql" />
+    <Build Include="lib\Tables\BorrowingPolicies.sql" />
+    <Build Include="lib\Tables\LibraryMembers.sql" />
+    <Build Include="lib\Tables\BookLoans.sql" />
+    <Build Include="lib\Tables\BookReservations.sql" />
+    <Build Include="lib\Tables\LibraryFines.sql" />
+    <Build Include="lib\StoredProcedures\usp_LIB_Book_Upsert.sql" />
+    <Build Include="lib\StoredProcedures\usp_LIB_Book_List.sql" />
+    <Build Include="lib\StoredProcedures\usp_LIB_Copy_Upsert.sql" />
+    <Build Include="lib\StoredProcedures\usp_LIB_Copy_List.sql" />
+    <Build Include="lib\StoredProcedures\usp_LIB_Policy_List.sql" />
+    <Build Include="lib\StoredProcedures\usp_LIB_Policy_Upsert.sql" />
+    <Build Include="lib\StoredProcedures\usp_LIB_Member_Upsert.sql" />
+    <Build Include="lib\StoredProcedures\usp_LIB_Member_List.sql" />
+    <Build Include="lib\StoredProcedures\usp_LIB_Loan_List.sql" />
+    <Build Include="lib\StoredProcedures\usp_LIB_Loan_Issue.sql" />
+    <Build Include="lib\StoredProcedures\usp_LIB_Loan_Return.sql" />
+    <Build Include="lib\StoredProcedures\usp_LIB_Loan_Renew.sql" />
+    <Build Include="lib\StoredProcedures\usp_LIB_Reservation_List.sql" />
+    <Build Include="lib\StoredProcedures\usp_LIB_Reservation_Create.sql" />
+    <Build Include="lib\StoredProcedures\usp_LIB_Reservation_Cancel.sql" />
+    <Build Include="lib\StoredProcedures\usp_LIB_Fine_List.sql" />
+    <Build Include="lib\StoredProcedures\usp_LIB_Fine_UpdateStatus.sql" />
   </ItemGroup>
   <!-- ======================================================================== -->
   <!-- 12. Schema: ht (Owner: Anushka)                                          -->
   <!-- ======================================================================== -->
   <ItemGroup Label="Schema_ht">
-    <!-- Reserved for Sprint 4 Hostel & Transport tables and stored procedures -->
+    <Build Include="ht\Tables\Hostels.sql" />
+    <Build Include="ht\Tables\HostelRooms.sql" />
+    <Build Include="ht\Tables\HostelAllocations.sql" />
+    <Build Include="ht\Tables\HostelFeeCharges.sql" />
+    <Build Include="ht\Tables\TransportRoutes.sql" />
+    <Build Include="ht\Tables\TransportStops.sql" />
+    <Build Include="ht\Tables\TransportVehicles.sql" />
+    <Build Include="ht\Tables\TransportAllocations.sql" />
+    <Build Include="ht\StoredProcedures\usp_HT_Hostel_List.sql" />
+    <Build Include="ht\StoredProcedures\usp_HT_Hostel_Upsert.sql" />
+    <Build Include="ht\StoredProcedures\usp_HT_HostelRoom_List.sql" />
+    <Build Include="ht\StoredProcedures\usp_HT_HostelRoom_Upsert.sql" />
+    <Build Include="ht\StoredProcedures\usp_HT_HostelAllocation_List.sql" />
+    <Build Include="ht\StoredProcedures\usp_HT_HostelAllocation_Allocate.sql" />
+    <Build Include="ht\StoredProcedures\usp_HT_HostelAllocation_Vacate.sql" />
+    <Build Include="ht\StoredProcedures\usp_HT_HostelCharge_List.sql" />
+    <Build Include="ht\StoredProcedures\usp_HT_HostelCharge_Generate.sql" />
+    <Build Include="ht\StoredProcedures\usp_HT_TransportRoute_List.sql" />
+    <Build Include="ht\StoredProcedures\usp_HT_TransportRoute_Upsert.sql" />
+    <Build Include="ht\StoredProcedures\usp_HT_TransportStop_List.sql" />
+    <Build Include="ht\StoredProcedures\usp_HT_TransportStop_Upsert.sql" />
+    <Build Include="ht\StoredProcedures\usp_HT_TransportVehicle_List.sql" />
+    <Build Include="ht\StoredProcedures\usp_HT_TransportVehicle_Upsert.sql" />
+    <Build Include="ht\StoredProcedures\usp_HT_TransportAllocation_List.sql" />
+    <Build Include="ht\StoredProcedures\usp_HT_TransportAllocation_Assign.sql" />
+    <Build Include="ht\StoredProcedures\usp_HT_TransportAllocation_Vacate.sql" />
   </ItemGroup>
   <!-- ======================================================================== -->
   <!-- 13. Schema: comm (Owner: Anushka)                                        -->
@@ -329,8 +475,15 @@
     <Folder Include="audit\Tables\" />
     <Folder Include="audit\StoredProcedures\" />
     <Build Include="audit\Tables\AuditLog.sql" />
+    <Build Include="audit\Tables\DpdpTables.sql" />
     <Build Include="audit\StoredProcedures\usp_AUD_AuditLog_Insert.sql" />
     <Build Include="audit\StoredProcedures\usp_AUD_AuditLog_Search.sql" />
+    <Build Include="audit\StoredProcedures\usp_RPT_KpiSummary_Get.sql" />
+    <Build Include="audit\StoredProcedures\usp_RPT_NaacProfile_Get.sql" />
+    <Build Include="audit\StoredProcedures\usp_DPDP_Consent_List.sql" />
+    <Build Include="audit\StoredProcedures\usp_DPDP_Consent_Record.sql" />
+    <Build Include="audit\StoredProcedures\usp_DPDP_Erasure_List.sql" />
+    <Build Include="audit\StoredProcedures\usp_DPDP_Erasure_Process.sql" />
   </ItemGroup>
   <!-- ======================================================================== -->
   <!-- 15. Schema: logging (Owner: Sailen)                                      -->

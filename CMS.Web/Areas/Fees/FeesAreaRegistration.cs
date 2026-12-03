@@ -1,6 +1,6 @@
-// Author: Sailen Mondal
-// Date: 2026-12-02
-// Purpose: MVC 5 Area registration stub for Module 09 (Fees and Finance).
+// Author: Anushka
+// Date: 2026-12-03
+// Purpose: MVC 5 Area registration for Module 09 Fees and Finance.
 
 using System.Web.Mvc;
 
@@ -15,7 +15,7 @@ namespace CMS.Web.Areas.Fees
             context.MapRoute(
                 "Fees_default",
                 "Fees/{controller}/{action}/{id}",
-                new { action = "Index", id = UrlParameter.Optional },
+                new { controller = "Home", action = "Index", id = UrlParameter.Optional },
                 namespaces: new[] { "CMS.Web.Areas.Fees.Controllers" }
             );
         }

@@ -1,0 +1,317 @@
+@using System.Globalization
+@model CMS.Web.Areas.Attendance.Models.AttendanceWorkspaceViewModel
+@{
+    ViewBag.Title = "Attendance Operations";
+    ViewBag.Breadcrumb = "Attendance (att)";
+    var tab = Model.ActiveTab ?? "rollcall";
+    var yearIdVal = Model.SelectedAcademicYearId ?? 0;
+}
+
+<section class="cms-glass-surface p-4 mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+        <div>
+            <p class="text-uppercase fw-semibold cms-ink-muted mb-1" style="font-size: 0.75rem; letter-spacing: 0.06em;">
+                Module 07 - Timetable-Linked Attendance, Shortage Alerts and Biometric Sync
+            </p>
+            <h1 class="h3 fw-bold cms-ink-primary mb-1">Attendance Register</h1>
+            <p class="cms-ink-secondary mb-0">
+                Sessions: <strong>@Model.Sessions.Count</strong> | Shortage (&lt;75%): <strong>@Model.ShortageList.Count</strong> | Daily Absentees: <strong>@Model.DailyAbsentees.Count</strong>
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 cms-no-print">
+            <span class="cms-glass-pill">@(Model.ApiConnected ? "API Connected" : "API Offline / Auth Required")</span>
+            <button type="button" onclick="window.print()" class="btn btn-sm btn-light border cms-ink-secondary">Print A4 Register</button>
+        </div>
+    </div>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+{
+    <div class="alert alert-success border shadow-sm mb-3" role="status">@Model.StatusMessage</div>
+}
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="alert alert-warning border shadow-sm mb-3" role="alert">@Model.ErrorMessage</div>
+}
+
+<ul class="nav nav-tabs mb-3 cms-no-print" role="tablist">
+    <li class="nav-item">
+        <a class="nav-link @(tab == "rollcall" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "rollcall", academicYearId = Model.SelectedAcademicYearId })">Period Roll-Call (P/A/L/O)</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(tab == "shortage" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "shortage", academicYearId = Model.SelectedAcademicYearId })">Sessions and Shortage</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(tab == "eligibility" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "eligibility", academicYearId = Model.SelectedAcademicYearId })">Eligibility and Condonation</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(tab == "biometric" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "biometric", academicYearId = Model.SelectedAcademicYearId })">Monthly Export and Biometric</a>
+    </li>
+</ul>
+
+@if (tab == "rollcall")
+{
+    <section class="cms-solid-panel p-3 mb-3 cms-no-print">
+        <form method="get" action="@Url.Action("Index")" class="row g-2 align-items-end">
+            <input type="hidden" name="tab" value="rollcall" />
+            <div class="col-12 col-md-3">
+                <label class="form-label small fw-semibold cms-ink-secondary" for="academicYearId">Academic Year</label>
+                <select id="academicYearId" name="academicYearId" class="form-select form-select-sm border-secondary">
+                    @foreach (var ay in Model.AcademicYears)
+                    {
+                        <option value="@ay.AcademicYearId" @(Model.SelectedAcademicYearId == ay.AcademicYearId ? "selected" : "")>@ay.YearCode (@ay.LifecycleState)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-md-5">
+                <label class="form-label small fw-semibold cms-ink-secondary" for="timetableEntryId">Scheduled Class Period</label>
+                <select id="timetableEntryId" name="timetableEntryId" class="form-select form-select-sm border-secondary">
+                    @foreach (var tt in Model.TimetableEntries)
+                    {
+                        <option value="@tt.TimetableEntryId" @(Model.SelectedTimetableEntryId == tt.TimetableEntryId ? "selected" : "")>@tt.CourseCode - Sec @tt.SectionCode (@tt.SlotCode, @tt.LabBatchCode)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small fw-semibold cms-ink-secondary" for="attendanceDate">Date</label>
+                <input id="attendanceDate" name="attendanceDate" type="date" value="@Model.SelectedDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" class="form-control form-control-sm border-secondary" />
+            </div>
+            <div class="col-6 col-md-2">
+                <button type="submit" class="btn btn-sm btn-outline-primary w-100">Load Roster</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="cms-solid-panel p-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="h5 fw-bold cms-ink-primary mb-0">Roll-Call Sheet (@Model.Roster.Count Students)</h2>
+            <span class="small cms-ink-muted">Keyboard: press P, A, L, or O on any status selector</span>
+        </div>
+        @using (Html.BeginForm("CaptureAttendance", "Home", new { area = "Attendance" }, FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="academicYearId" value="@yearIdVal" />
+            <input type="hidden" name="timetableEntryId" value="@(Model.SelectedTimetableEntryId ?? 0)" />
+            <input type="hidden" name="attendanceDate" value="@Model.SelectedDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
+            <div class="table-responsive mb-3">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Enrolment</th><th>Student Name</th><th>Batch</th><th>Status (P/A/L/O)</th><th>Remarks</th></tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < Model.Roster.Count; i++)
+                        {
+                            var st = Model.Roster[i];
+                            <tr>
+                                <td class="fw-semibold">
+                                    @st.EnrolmentNo
+                                    <input type="hidden" name="markings[@i].StudentId" value="@st.StudentId" />
+                                    <input type="hidden" name="markings[@i].EnrolmentNo" value="@st.EnrolmentNo" />
+                                    <input type="hidden" name="markings[@i].StudentName" value="@st.StudentName" />
+                                </td>
+                                <td>@st.StudentName</td>
+                                <td>@st.LabBatchCode</td>
+                                <td>
+                                    <select name="markings[@i].Status" class="form-select form-select-sm border-secondary cms-att-key-select">
+                                        <option value="P" selected>Present (P)</option>
+                                        <option value="A">Absent (A)</option>
+                                        <option value="L">Leave (L)</option>
+                                        <option value="O">On Duty (O)</option>
+                                    </select>
+                                </td>
+                                <td><input name="markings[@i].Remarks" class="form-control form-control-sm border-secondary" placeholder="Optional" /></td>
+                            </tr>
+                        }
+                        @if (Model.Roster.Count == 0)
+                        {
+                            <tr><td colspan="5" class="text-center cms-ink-muted py-3">Select a timetable entry to load students.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="row g-2 align-items-center cms-no-print">
+                <div class="col-12 col-md-3">
+                    <div class="form-check">
+                        <input id="isHodOverride" name="isHodOverride" type="checkbox" value="true" class="form-check-input" />
+                        <input name="isHodOverride" type="hidden" value="false" />
+                        <label class="form-check-label small cms-ink-secondary" for="isHodOverride">HOD Late Edit Override</label>
+                    </div>
+                </div>
+                <div class="col-12 col-md-6">
+                    <input name="overrideReason" class="form-control form-control-sm border-secondary" placeholder="Override reason (required after edit window expires)" />
+                </div>
+                <div class="col-12 col-md-3">
+                    <button type="submit" class="btn btn-sm btn-primary w-100" @(Model.Roster.Count == 0 ? "disabled" : "")>Save Period Attendance</button>
+                </div>
+            </div>
+        }
+    </section>
+}
+else if (tab == "shortage")
+{
+    <div class="row g-3">
+        <div class="col-12 col-lg-7">
+            <section class="cms-solid-panel p-3 h-100">
+                <h2 class="h5 fw-bold cms-ink-primary mb-2">Below 75% Shortage List (@Model.ShortageList.Count)</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr><th>Enrolment</th><th>Student</th><th>Course</th><th>Attended / Total</th><th>%</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.ShortageList)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@item.EnrolmentNo</td>
+                                    <td>@item.StudentName</td>
+                                    <td>@item.CourseCode</td>
+                                    <td>@(item.PresentCount + item.OdCount) / @item.TotalClasses</td>
+                                    <td class="fw-semibold">@item.AttendancePercent.ToString("0.##", CultureInfo.InvariantCulture)%</td>
+                                </tr>
+                            }
+                            @if (Model.ShortageList.Count == 0)
+                            {
+                                <tr><td colspan="5" class="text-center cms-ink-muted py-3">No students below 75%.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+        <div class="col-12 col-lg-5">
+            <section class="cms-solid-panel p-3 h-100">
+                <h2 class="h5 fw-bold cms-ink-primary mb-2">Recent Sessions (@Model.Sessions.Count)</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr><th>Date</th><th>Course</th><th>Sec</th><th>P / A / O</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var s in Model.Sessions)
+                            {
+                                <tr>
+                                    <td>@s.AttendanceDate.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</td>
+                                    <td>@s.CourseCode (@s.SlotCode)</td>
+                                    <td>@s.SectionCode</td>
+                                    <td>@s.PresentCount / @s.AbsentCount / @s.OdCount</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </div>
+}
+else if (tab == "eligibility")
+{
+    <div class="row g-3">
+        <div class="col-12 col-lg-7">
+            <section class="cms-solid-panel p-3 h-100">
+                <h2 class="h5 fw-bold cms-ink-primary mb-2">Exam Eligibility Summary</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr><th>Enrolment</th><th>Student</th><th>Attended / Total</th><th>Overall %</th><th>Status</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var e in Model.EligibilitySummary)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@e.EnrolmentNo</td>
+                                    <td>@e.StudentName</td>
+                                    <td>@e.AttendedClasses / @e.TotalClasses</td>
+                                    <td>@e.OverallPercent.ToString("0.##", CultureInfo.InvariantCulture)%</td>
+                                    <td><span class="badge bg-light text-dark border">@e.EligibilityStatus</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+        <div class="col-12 col-lg-5">
+            <section class="cms-solid-panel p-3 h-100">
+                <h2 class="h5 fw-bold cms-ink-primary mb-2">Condonation Requests (@Model.Condonations.Count)</h2>
+                @foreach (var c in Model.Condonations)
+                {
+                    <div class="border rounded p-2 mb-2">
+                        <div class="fw-semibold small">@c.EnrolmentNo - @c.StudentName (@c.CurrentPercent.ToString("0.##", CultureInfo.InvariantCulture)%)</div>
+                        <div class="small cms-ink-secondary mb-2">@c.Reason | Status: <strong>@c.Status</strong></div>
+                        @if (c.Status == "Pending")
+                        {
+                            using (Html.BeginForm("ReviewCondonation", "Home", new { area = "Attendance" }, FormMethod.Post))
+                            {
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="condonationRequestId" value="@c.CondonationRequestId" />
+                                <input type="hidden" name="academicYearId" value="@yearIdVal" />
+                                <div class="d-flex gap-1">
+                                    <input name="reviewerRemarks" class="form-control form-control-sm border-secondary" placeholder="Remarks" />
+                                    <button type="submit" name="status" value="Approved" class="btn btn-sm btn-outline-success">Approve</button>
+                                    <button type="submit" name="status" value="Rejected" class="btn btn-sm btn-outline-danger">Reject</button>
+                                </div>
+                            }
+                        }
+                    </div>
+                }
+            </section>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        <div class="col-12 col-lg-5 cms-no-print">
+            <section class="cms-solid-panel p-3 h-100">
+                <h2 class="h5 fw-bold cms-ink-primary mb-2">Monthly Register Export</h2>
+                <a class="btn btn-sm btn-outline-primary mb-4" href="@Url.Action("ExportMonthlyExcel", new { academicYearId = yearIdVal, yearNumber = DateTime.UtcNow.Year, monthNumber = DateTime.UtcNow.Month })">Export Current Month XLSX</a>
+                <h2 class="h5 fw-bold cms-ink-primary mb-2">Staff Biometric CSV Import (60s Debounce)</h2>
+                @using (Html.BeginForm("ImportBiometricCsv", "Home", new { area = "Attendance" }, FormMethod.Post, new { enctype = "multipart/form-data" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="academicYearId" value="@yearIdVal" />
+                    <input name="file" type="file" accept=".csv" class="form-control form-control-sm border-secondary mb-2" required />
+                    <button type="submit" class="btn btn-sm btn-primary">Import Biometric CSV</button>
+                }
+            </section>
+        </div>
+        <div class="col-12 col-lg-7">
+            <section class="cms-solid-panel p-3 h-100">
+                <h2 class="h5 fw-bold cms-ink-primary mb-2">Recent Biometric Punches (@Model.BiometricLogs.Count)</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr><th>Emp Code</th><th>Faculty</th><th>Device</th><th>Direction</th><th>Punch (UTC)</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var b in Model.BiometricLogs)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@b.EmployeeCode</td>
+                                    <td>@(b.FacultyName ?? "-")</td>
+                                    <td>@b.DeviceId</td>
+                                    <td>@b.Direction</td>
+                                    <td>@b.PunchTimeUtc.ToString("dd-MMM-yyyy HH:mm:ss", CultureInfo.InvariantCulture)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </div>
+}
+
+<script>
+(function () {
+    document.querySelectorAll('.cms-att-key-select').forEach(function (sel) {
+        sel.addEventListener('keydown', function (e) {
+            var k = (e.key || '').toUpperCase();
+            if (k === 'P' || k === 'A' || k === 'L' || k === 'O') {
+                e.preventDefault();
+                sel.value = k;
+            }
+        });
+    });
+})();
+</script>

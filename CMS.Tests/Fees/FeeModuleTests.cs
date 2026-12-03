@@ -1,0 +1,161 @@
+// Author: Anushka
+// Date: 2026-12-03
+// Purpose: Unit, API, and LocalDB tests for Module 09 Fees & Finance (HMAC webhook replay, cheque bounce contra, SEQUENCE receipts, IFeeDuesGateway).
+
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using CMS.Business.Common;
+using CMS.Business.Fees;
+using CMS.Business.Reporting;
+using CMS.DataAccess.Core;
+using CMS.DataAccess.Fees;
+using CMS.Models.Common;
+using CMS.Models.Fees;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
+using Moq;
+using Xunit;
+
+namespace CMS.Tests.Fees
+{
+    public sealed class FeeServiceTests
+    {
+        [Fact]
+        public async Task ProcessVerifiedWebhook_RejectsBadSignatureAndHandlesValidSignature()
+        {
+            var repo = new Mock<IFeeRepository>();
+            repo.Setup(r => r.ProcessWebhookPaymentAsync("evt_1", "Razorpay", It.IsAny<string>(), 10, 45000m, "ord_1", "pay_1", It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new WebhookProcessResultDto { IsDuplicate = 0, PaymentId = 55, ReceiptNo = "REC-FY26-010001" });
+
+            var opts = Options.Create(new FeeOptions { WebhookSecret = "Test_Webhook_Secret_123" });
+            var service = new FeeService(repo.Object, new QuestPdfDocumentRenderer(), new ClosedXmlExcelExporter(), null, null, opts);
+
+            var payload = new PaymentWebhookPayload { EventId = "evt_1", GatewayName = "Razorpay", DemandId = 10, AmountInr = 45000m, OrderId = "ord_1", PaymentId = "pay_1" };
+            var rawJson = JsonSerializer.Serialize(payload);
+            using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes("Test_Webhook_Secret_123"));
+            var goodSig = Convert.ToHexString(hmac.ComputeHash(Encoding.UTF8.GetBytes(rawJson))).ToLowerInvariant();
+
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+                service.ProcessVerifiedWebhookAsync(rawJson, "bad_sig", payload));
+
+            var ok = await service.ProcessVerifiedWebhookAsync(rawJson, goodSig, payload);
+            Assert.Equal(0, ok.IsDuplicate);
+            Assert.Equal("REC-FY26-010001", ok.ReceiptNo);
+        }
+
+        [Fact]
+        public async Task ExportTallyXml_ContainsRemoteIdAndVoucherAmount()
+        {
+            var repo = new Mock<IFeeRepository>();
+            repo.Setup(r => r.ListPaymentsAsync(null, "Cleared", null, null, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[]
+                {
+                    new FeePaymentDto { PaymentId = 1, ReceiptNo = "REC-FY26-010001", EnrolmentNo = "VITM26CSE001", StudentName = "Rahul Sharma", FeeCategory = "Tuition", FeeHeadCode = "TUIT-SEM1", PaymentMode = "Online", AmountInr = 45000.00m, ClearanceStatus = "Cleared", PaidAtUtc = new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc) }
+                });
+
+            var service = new FeeService(repo.Object, new QuestPdfDocumentRenderer(), new ClosedXmlExcelExporter());
+            var xml = await service.ExportTallyXmlAsync();
+            Assert.Contains("REMOTEID=\"REC-FY26-010001\"", xml);
+            Assert.Contains("45000.00", xml);
+        }
+    }
+
+    public sealed class FeeApiAndIntegrationTests : IClassFixture<WebApplicationFactory<Program>>
+    {
+        private const string LocalDbConnectionString = "Server=(localdb)\\MSSQLLocalDB;Database=CMS_Dev;Trusted_Connection=True;TrustServerCertificate=True;Encrypt=True;";
+        private readonly WebApplicationFactory<Program> _baseFactory;
+
+        public FeeApiAndIntegrationTests(WebApplicationFactory<Program> baseFactory) => _baseFactory = baseFactory;
+
+        [Fact]
+        public async Task RazorpayWebhook_InvalidSignature_Returns401Unauthorized()
+        {
+            var repo = new Mock<IFeeRepository>(MockBehavior.Strict);
+            using var factory = _baseFactory.WithWebHostBuilder(b =>
+            {
+                b.UseEnvironment("Testing");
+                b.ConfigureServices(s =>
+                {
+                    s.RemoveAll<IFeeRepository>();
+                    s.AddScoped(_ => repo.Object);
+                });
+            });
+
+            using var client = factory.CreateClient();
+            using var req = new HttpRequestMessage(HttpMethod.Post, "/api/v1/fees/webhook/razorpay")
+            {
+                Content = new StringContent("{\"eventId\":\"evt_x\",\"demandId\":1,\"amountInr\":100}", Encoding.UTF8, "application/json")
+            };
+            req.Headers.Add("X-Razorpay-Signature", "invalidhex");
+
+            var resp = await client.SendAsync(req);
+            Assert.Equal(HttpStatusCode.Unauthorized, resp.StatusCode);
+        }
+
+        [Fact]
+        public async Task SeededFeesAndEligibility_AndChequeBounceLifecycle_WorkInLocalDb()
+        {
+            var helper = new SqlHelper(Options.Create(new DatabaseOptions { DefaultConnection = LocalDbConnectionString }));
+            var repo = new SqlFeeRepository(helper);
+
+            var rahulClear = await repo.CheckStudentEligibilityAsync(1001);
+            var amitavaBlocked = await repo.CheckStudentEligibilityAsync(1003);
+            Assert.True(rahulClear.IsCleared);
+            Assert.False(amitavaBlocked.IsCleared);
+            Assert.True(amitavaBlocked.OutstandingAmountInr > 0);
+
+            var serviceDemand = await repo.CreateDemandFromServiceAsync(new ServiceFeeDemandRequest
+            {
+                StudentId = 1005,
+                AcademicYearId = 1,
+                SemesterNumber = 1,
+                SourceModule = "Library",
+                SourceRecordId = 998877,
+                FeeHeadCode = "LIB-FINE",
+                Description = "Integration test fine",
+                AmountInr = 200.00m,
+                DueDate = DateTime.UtcNow.Date.AddDays(5)
+            });
+            Assert.True(serviceDemand.DemandId > 0);
+
+            long? payId = null;
+            try
+            {
+                var payRes = await repo.RecordPaymentAsync(new RecordFeePaymentRequest
+                {
+                    DemandId = serviceDemand.DemandId,
+                    AmountInr = 200.00m,
+                    PaymentMode = "Cheque",
+                    InstrumentNo = "CHQ-IT-991",
+                    BankName = "SBI Kolkata"
+                }, 1);
+                Assert.Equal(0, payRes.ResultCode);
+                payId = payRes.PaymentId;
+
+                var pendingCheck = await repo.CheckStudentEligibilityAsync(1005);
+                Assert.True(pendingCheck.HasUnclearedCheque);
+
+                var bounceRows = await repo.UpdateChequeStatusAsync(payId!.Value, "Bounced", 500.00m);
+                Assert.Equal(1, bounceRows);
+            }
+            finally
+            {
+                await using var conn = new SqlConnection(LocalDbConnectionString);
+                await conn.OpenAsync();
+                await using var cmd = new SqlCommand(
+                    @"DELETE FROM [fee].[FeePayments] WHERE [PaymentId] = @PayId;
+                      DELETE FROM [fee].[StudentFeeDemands] WHERE [SourceRecordId] = @PayId AND [SourceModule] = N'LateFine';
+                      DELETE FROM [fee].[StudentFeeDemands] WHERE [DemandId] = @DemId;", conn);
+                cmd.Parameters.AddWithValue("@PayId", (object?)payId ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@DemId", serviceDemand.DemandId);
+                await cmd.ExecuteNonQueryAsync();
+            }
+        }
+    }
+}

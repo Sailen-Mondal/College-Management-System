@@ -1,0 +1,315 @@
+@using System.Globalization
+@model CMS.Web.Areas.Library.Models.LibraryWorkspaceViewModel
+@{
+    ViewBag.Title = "Library Operations and OPAC";
+    ViewBag.Breadcrumb = "Library (lib)";
+    string tab = Model.ActiveTab ?? "opac";
+}
+
+<section class="cms-glass-surface p-4 mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+        <div>
+            <p class="text-uppercase fw-semibold cms-ink-muted mb-1" style="font-size: 0.75rem; letter-spacing: 0.06em;">
+                Module 10 - Catalogue, Circulation, Reservations and Overdue Fines
+            </p>
+            <h1 class="h3 fw-bold cms-ink-primary mb-1">Central Library Workspace</h1>
+            <p class="cms-ink-secondary mb-0">
+                Titles: <strong>@Model.Books.Count</strong> | Physical Copies: <strong>@Model.Copies.Count</strong> | Loans Listed: <strong>@Model.Loans.Count</strong> | Pending Fines: <strong>@Model.Fines.FindAll(f => f.FineStatus == "Pending").Count</strong>
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 cms-no-print">
+            <span class="cms-glass-pill">@(Model.ApiConnected ? "API Connected" : "API Offline / Auth Required")</span>
+            <a class="btn btn-sm btn-light border cms-ink-secondary" href="@Url.Action("ExportCatalogueExcel", new { searchTerm = Model.SearchTerm })">Export Excel</a>
+        </div>
+    </div>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+{
+    <div class="alert alert-success border shadow-sm mb-3" role="status">@Model.StatusMessage</div>
+}
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="alert alert-warning border shadow-sm mb-3" role="alert">@Model.ErrorMessage</div>
+}
+
+<ul class="nav nav-tabs mb-3 cms-no-print" role="tablist">
+    <li class="nav-item">
+        <a class="nav-link @(tab == "opac" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "opac" })">OPAC &amp; Catalogue</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(tab == "circulation" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "circulation" })">Issue / Return / Renew</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(tab == "reservations" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "reservations" })">Reservations Queue</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(tab == "fines" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "fines" })">Overdue &amp; Lost Fines</a>
+    </li>
+</ul>
+
+@if (tab == "opac")
+{
+    <section class="cms-solid-panel p-3 mb-3 cms-no-print">
+        <form method="get" action="@Url.Action("Index")" class="row g-2 align-items-end">
+            <input type="hidden" name="tab" value="opac" />
+            <div class="col-12 col-md-8">
+                <label class="form-label small fw-semibold cms-ink-secondary" for="searchTerm">Search OPAC (Title, Author, ISBN13, Category)</label>
+                <input id="searchTerm" name="searchTerm" value="@Model.SearchTerm" class="form-control form-control-sm border-secondary" placeholder="e.g. Algorithms, Reema Thareja, 9780..." />
+            </div>
+            <div class="col-12 col-md-4">
+                <button type="submit" class="btn btn-sm btn-primary me-2">Search Catalogue</button>
+                <a class="btn btn-sm btn-outline-secondary" href="@Url.Action("Index", new { tab = "opac" })">Reset</a>
+            </div>
+        </form>
+    </section>
+
+    <section class="cms-solid-panel p-3 mb-3">
+        <h2 class="h6 fw-bold cms-ink-primary mb-2">Book Catalogue Stock</h2>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>ISBN13</th>
+                        <th>Title</th>
+                        <th>Authors</th>
+                        <th>Category</th>
+                        <th>Rack</th>
+                        <th class="text-end">Available / Total</th>
+                        <th class="text-end">Holds</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var book in Model.Books)
+                    {
+                        <tr>
+                            <td class="font-monospace small">@book.ISBN13</td>
+                            <td class="fw-semibold cms-ink-primary">@book.Title</td>
+                            <td class="cms-ink-secondary">@book.Authors</td>
+                            <td>@book.Category</td>
+                            <td>@book.ShelfLocation</td>
+                            <td class="text-end">@book.AvailableCopies / @book.TotalCopies</td>
+                            <td class="text-end">@book.ActiveReservations</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="cms-solid-panel p-3 mb-3 cms-no-print">
+        <h2 class="h6 fw-bold cms-ink-primary mb-2">Add / Update Catalogue Title</h2>
+        @using (Html.BeginForm("SaveBook", "Home", new { area = "Library" }, FormMethod.Post, new { @class = "row g-2" }))
+        {
+            @Html.AntiForgeryToken()
+            <div class="col-12 col-md-2">
+                <input name="ISBN13" class="form-control form-control-sm border-secondary" placeholder="ISBN13" required />
+            </div>
+            <div class="col-12 col-md-3">
+                <input name="Title" class="form-control form-control-sm border-secondary" placeholder="Book Title" required />
+            </div>
+            <div class="col-12 col-md-3">
+                <input name="Authors" class="form-control form-control-sm border-secondary" placeholder="Authors" required />
+            </div>
+            <div class="col-12 col-md-2">
+                <input name="Category" class="form-control form-control-sm border-secondary" value="Computer Science" required />
+            </div>
+            <div class="col-12 col-md-2">
+                <button type="submit" class="btn btn-sm btn-primary w-100">Save Book</button>
+            </div>
+        }
+    </section>
+}
+else if (tab == "circulation")
+{
+    <section class="cms-solid-panel p-3 mb-3 cms-no-print">
+        <h2 class="h6 fw-bold cms-ink-primary mb-2">Issue Copy by Member and Barcode</h2>
+        @using (Html.BeginForm("IssueLoan", "Home", new { area = "Library" }, FormMethod.Post, new { @class = "row g-2 align-items-end" }))
+        {
+            @Html.AntiForgeryToken()
+            <div class="col-12 col-md-4">
+                <label class="form-label small fw-semibold cms-ink-secondary">Member</label>
+                <select name="MemberId" class="form-select form-select-sm border-secondary" required>
+                    @foreach (var m in Model.Members)
+                    {
+                        <option value="@m.MemberId">@m.MemberCode - @m.FullName (@m.MemberType)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-md-4">
+                <label class="form-label small fw-semibold cms-ink-secondary">Copy Barcode</label>
+                <select name="Barcode" class="form-select form-select-sm border-secondary" required>
+                    @foreach (var c in Model.Copies)
+                    {
+                        <option value="@c.Barcode">@c.Barcode - @c.BookTitle (@c.CopyStatus)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-md-2">
+                <input name="Remarks" class="form-control form-control-sm border-secondary" placeholder="Remarks" />
+            </div>
+            <div class="col-12 col-md-2">
+                <button type="submit" class="btn btn-sm btn-primary w-100">Issue Book</button>
+            </div>
+        }
+    </section>
+
+    <section class="cms-solid-panel p-3">
+        <h2 class="h6 fw-bold cms-ink-primary mb-2">Circulation Ledger</h2>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Barcode</th>
+                        <th>Title</th>
+                        <th>Borrower</th>
+                        <th>Issued</th>
+                        <th>Due Date</th>
+                        <th>Status</th>
+                        <th class="text-end cms-no-print">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var loan in Model.Loans)
+                    {
+                        <tr>
+                            <td class="font-monospace small">@loan.Barcode</td>
+                            <td>@loan.BookTitle</td>
+                            <td>@loan.MemberCode - @loan.MemberName</td>
+                            <td>@loan.IssuedAtUtc.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</td>
+                            <td>@loan.DueDateUtc.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</td>
+                            <td>@(loan.IsOverdue ? "Overdue" : loan.LoanStatus)</td>
+                            <td class="text-end cms-no-print">
+                                @if (loan.LoanStatus == "Active")
+                                {
+                                    using (Html.BeginForm("RenewLoan", "Home", new { area = "Library", loanId = loan.LoanId }, FormMethod.Post, new { @class = "d-inline" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-xs btn-outline-primary btn-sm">Renew</button>
+                                    }
+                                    using (Html.BeginForm("ReturnLoan", "Home", new { area = "Library", loanId = loan.LoanId }, FormMethod.Post, new { @class = "d-inline ms-1" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-xs btn-outline-success btn-sm">Return</button>
+                                    }
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+else if (tab == "reservations")
+{
+    <section class="cms-solid-panel p-3 mb-3 cms-no-print">
+        <h2 class="h6 fw-bold cms-ink-primary mb-2">Place OPAC Reservation Hold</h2>
+        @using (Html.BeginForm("ReserveBook", "Home", new { area = "Library" }, FormMethod.Post, new { @class = "row g-2 align-items-end" }))
+        {
+            @Html.AntiForgeryToken()
+            <div class="col-12 col-md-5">
+                <select name="BookId" class="form-select form-select-sm border-secondary" required>
+                    @foreach (var b in Model.Books)
+                    {
+                        <option value="@b.BookId">@b.Title (@b.ISBN13)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-md-5">
+                <select name="MemberId" class="form-select form-select-sm border-secondary">
+                    <option value="0">(Self / Selected Member)</option>
+                    @foreach (var m in Model.Members)
+                    {
+                        <option value="@m.MemberId">@m.MemberCode - @m.FullName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-md-2">
+                <button type="submit" class="btn btn-sm btn-primary w-100">Place Hold</button>
+            </div>
+        }
+    </section>
+
+    <section class="cms-solid-panel p-3">
+        <h2 class="h6 fw-bold cms-ink-primary mb-2">Reservation Queue</h2>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Book</th>
+                        <th>Member</th>
+                        <th>Reserved</th>
+                        <th>Status</th>
+                        <th class="text-end cms-no-print">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Reservations)
+                    {
+                        <tr>
+                            <td>@r.BookTitle</td>
+                            <td>@r.MemberCode - @r.MemberName</td>
+                            <td>@r.ReservedAtUtc.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</td>
+                            <td>@r.Status</td>
+                            <td class="text-end cms-no-print">
+                                @if (r.Status == "Pending" || r.Status == "ReadyForPickup")
+                                {
+                                    using (Html.BeginForm("CancelReservation", "Home", new { area = "Library", reservationId = r.ReservationId }, FormMethod.Post, new { @class = "d-inline" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                                    }
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+else
+{
+    <section class="cms-solid-panel p-3">
+        <h2 class="h6 fw-bold cms-ink-primary mb-2">Library Fines Ledger (INR)</h2>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Member</th>
+                        <th>Book / Barcode</th>
+                        <th>Type</th>
+                        <th class="text-end">Amount (INR)</th>
+                        <th>Status</th>
+                        <th>Fee Sync</th>
+                        <th class="text-end cms-no-print">Settle</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var fine in Model.Fines)
+                    {
+                        <tr>
+                            <td>@fine.MemberCode - @fine.MemberName</td>
+                            <td>@fine.BookTitle (@fine.Barcode)</td>
+                            <td>@fine.FineType</td>
+                            <td class="text-end">@fine.FineAmountInr.ToString("N2", CultureInfo.InvariantCulture)</td>
+                            <td>@fine.FineStatus</td>
+                            <td>@fine.FeeSyncStatus</td>
+                            <td class="text-end cms-no-print">
+                                @if (fine.FineStatus == "Pending")
+                                {
+                                    using (Html.BeginForm("UpdateFineStatus", "Home", new { area = "Library", fineId = fine.FineId, fineStatus = "Paid" }, FormMethod.Post, new { @class = "d-inline" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-success">Mark Paid</button>
+                                    }
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}

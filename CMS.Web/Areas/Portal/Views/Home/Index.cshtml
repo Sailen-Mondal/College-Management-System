@@ -1,0 +1,115 @@
+@using System.Globalization
+@model CMS.Web.Areas.Portal.Models.PortalWorkspaceViewModel
+@{
+    ViewBag.Title = "Student and Parent Portal";
+    ViewBag.Breadcrumb = "Portal";
+    var d = Model.Dashboard;
+    var s = d.Student;
+}
+
+<section class="cms-glass-surface p-4 mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+        <div>
+            <p class="text-uppercase fw-semibold cms-ink-muted mb-1" style="font-size: 0.75rem; letter-spacing: 0.06em;">
+                Module 13 - Unified Student and Parent Self-Service Portal
+            </p>
+            <h1 class="h3 fw-bold cms-ink-primary mb-1">@(s != null && !string.IsNullOrEmpty(s.FullName) ? s.FullName : "Student Portal")</h1>
+            <p class="cms-ink-secondary mb-0">
+                Enrolment: <strong>@(s != null ? s.EnrolmentNo : "-")</strong> | Program: <strong>@(s != null ? s.ProgramCode : "-")</strong> (Sem @(s != null ? s.CurrentSemester : 1))
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 cms-no-print">
+            @if (d.LinkedWards.Count > 1)
+            {
+                <form method="get" action="@Url.Action("Index")" class="d-inline-flex gap-2">
+                    <select name="studentId" class="form-select form-select-sm border-secondary" onchange="this.form.submit()">
+                        @foreach (var w in d.LinkedWards)
+                        {
+                            <option value="@w.StudentId" @(w.StudentId == Model.SelectedStudentId ? "selected=\"selected\"" : string.Empty)>@w.EnrolmentNo - @w.StudentName</option>
+                        }
+                    </select>
+                </form>
+            }
+            @if (Model.SelectedStudentId.HasValue)
+            {
+                using (Html.BeginForm("DownloadBonafide", "Home", new { area = "Portal", studentId = Model.SelectedStudentId.Value }, FormMethod.Post, new { @class = "d-inline" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-sm btn-light border cms-ink-secondary">Bonafide PDF</button>
+                }
+            }
+            <span class="cms-glass-pill">@(Model.ApiConnected ? "API Connected" : "API Offline")</span>
+        </div>
+    </div>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+{
+    <div class="alert alert-success border shadow-sm mb-3" role="status">@Model.StatusMessage</div>
+}
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="alert alert-warning border shadow-sm mb-3" role="alert">@Model.ErrorMessage</div>
+}
+
+<div class="row g-3 mb-3">
+    <div class="col-md-3">
+        <div class="cms-solid-panel p-3">
+            <div class="small fw-semibold cms-ink-secondary">Attendance Eligibility</div>
+            <div class="h5 fw-bold cms-ink-primary mb-0">@(d.AttendanceSummary.Count > 0 ? string.Format(CultureInfo.InvariantCulture, "{0:N2}% ({1})", d.AttendanceSummary[0].OverallPercent, d.AttendanceSummary[0].EligibilityStatus) : "No sessions")</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="cms-solid-panel p-3">
+            <div class="small fw-semibold cms-ink-secondary">Pending Fee Dues (INR)</div>
+            <div class="h5 fw-bold cms-ink-primary mb-0">@d.FeeDemands.FindAll(f => f.BalanceInr > 0).Count demand(s)</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="cms-solid-panel p-3">
+            <div class="small fw-semibold cms-ink-secondary">Published Results</div>
+            <div class="h5 fw-bold cms-ink-primary mb-0">@(d.PublishedResults.Count > 0 ? string.Format(CultureInfo.InvariantCulture, "SGPA {0:N2} ({1})", d.PublishedResults[0].Sgpa, d.PublishedResults[0].ResultStatus) : "Awaiting")</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="cms-solid-panel p-3">
+            <div class="small fw-semibold cms-ink-secondary">Active Library Loans</div>
+            <div class="h5 fw-bold cms-ink-primary mb-0">@d.ActiveLibraryLoans.Count book(s)</div>
+        </div>
+    </div>
+</div>
+
+<section class="cms-solid-panel p-3 mb-3">
+    <h2 class="h6 fw-bold cms-ink-primary mb-2">Today's Timetable &amp; Recent Notices</h2>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <ul class="list-group list-group-flush small">
+                @foreach (var tt in d.TodayTimetable)
+                {
+                    <li class="list-group-item px-0">@tt.SlotCode - @tt.CourseCode (@tt.CourseTitle) | @tt.RoomCode</li>
+                }
+            </ul>
+        </div>
+        <div class="col-md-6">
+            <ul class="list-group list-group-flush small">
+                @foreach (var n in d.RecentNotices)
+                {
+                    <li class="list-group-item px-0"><strong>@n.Title</strong> (@n.Category)</li>
+                }
+            </ul>
+        </div>
+    </div>
+</section>
+
+<section class="cms-solid-panel p-3 cms-no-print">
+    <h2 class="h6 fw-bold cms-ink-primary mb-2">Request Contact / Profile Correction</h2>
+    @using (Html.BeginForm("SubmitProfileUpdate", "Home", new { area = "Portal" }, FormMethod.Post, new { @class = "row g-2" }))
+    {
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="StudentId" value="@(Model.SelectedStudentId ?? 1001)" />
+        <div class="col-md-3"><input name="RequestedMobile" class="form-control form-control-sm border-secondary" placeholder="New Mobile" /></div>
+        <div class="col-md-3"><input type="email" name="RequestedEmail" class="form-control form-control-sm border-secondary" placeholder="New Email" /></div>
+        <div class="col-md-4"><input name="Reason" class="form-control form-control-sm border-secondary" placeholder="Reason for change" required /></div>
+        <div class="col-md-2"><button type="submit" class="btn btn-sm btn-primary w-100">Submit Request</button></div>
+    }
+</section>

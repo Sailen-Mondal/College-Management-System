@@ -1,6 +1,6 @@
--- Author: Sailen Mondal
--- Date: 2026-12-02
--- Purpose: Idempotent MERGE seed data for Reports and Audit Log Viewer sub-menu items (FR-RPT-04).
+-- Author: Sailen Mondal & Anushka
+-- Date: 2026-12-03
+-- Purpose: Idempotent MERGE seed data for Reports, Audit Log Viewer, MIS/NAAC, and DPDP consent baseline (FR-RPT-01..04, NFR-05).
 
 DECLARE @ReportsParentId INT = (
     SELECT TOP (1) [MenuItemId]
@@ -13,7 +13,8 @@ IF @ReportsParentId IS NOT NULL
 BEGIN
     MERGE INTO [auth].[MenuItems] AS target
     USING (VALUES
-        (@ReportsParentId, N'RPT', N'Audit Log Viewer', N'shield-check', N'Reports', N'Home', N'Index', N'/Reports', N'RPT.AUDIT.VIEW', 141)
+        (@ReportsParentId, N'RPT', N'Audit Log Viewer',    N'shield-check', N'Reports', N'Home', N'Index', N'/Reports',     N'RPT.AUDIT.VIEW', 141),
+        (@ReportsParentId, N'RPT', N'MIS, NAAC and DPDP',  N'bar-chart-2',  N'Reports', N'Mis',  N'Index', N'/Reports/Mis', N'RPT.AUDIT.VIEW', 142)
     ) AS src ([ParentMenuItemId], [ModuleCode], [Title], [IconSvgKey], [AreaName], [ControllerName], [ActionName], [RouteUrl], [RequiredPermissionCode], [DisplayOrder])
     ON target.[ParentMenuItemId] = src.[ParentMenuItemId]
        AND target.[ModuleCode] = src.[ModuleCode]
@@ -33,5 +34,11 @@ BEGIN
         VALUES (src.[ParentMenuItemId], src.[ModuleCode], src.[Title], src.[IconSvgKey], src.[AreaName], src.[ControllerName], src.[ActionName], src.[RouteUrl], src.[RequiredPermissionCode], src.[DisplayOrder], 1);
 END;
 
-PRINT N'[14_ReportsAudit_Menu_Seed] Idempotent Reports and Audit sub-menu applied.';
+IF NOT EXISTS (SELECT 1 FROM [audit].[DpdpConsentRecords] WHERE [StudentId] = 1001 AND [ConsentScope] = N'AcademicAndExamProcessing')
+BEGIN
+    INSERT INTO [audit].[DpdpConsentRecords] ([StudentId], [SubjectName], [ConsentScope], [IsGranted], [IsAdultSelfConsent], [GuardianName])
+    VALUES (1001, N'Rahul Sharma', N'AcademicAndExamProcessing', 1, 1, NULL);
+END
+
+PRINT N'[14_ReportsAudit_Menu_Seed] Idempotent Reports, MIS/NAAC, and DPDP baseline applied.';
 GO
