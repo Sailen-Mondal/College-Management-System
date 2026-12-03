@@ -366,6 +366,11 @@
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_Communication_Content">
     <Content Include="Areas\Communication\Views\Home\Index.cshtml" />
+    <Content Include="Areas\Communication\Views\Home\_EventsTab.cshtml" />
+    <Content Include="Areas\Communication\Views\Home\_HelpdeskTab.cshtml" />
+    <Content Include="Areas\Communication\Views\Home\_NoticesTab.cshtml" />
+    <Content Include="Areas\Communication\Views\Home\_NotificationsTab.cshtml" />
+    <Content Include="Areas\Communication\Views\Home\_OutboxTabs.cshtml" />
     <Content Include="Areas\Communication\Views\_ViewStart.cshtml" />
     <Content Include="Areas\Communication\Views\web.config" />
   </ItemGroup>
