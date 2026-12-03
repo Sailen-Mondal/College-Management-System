@@ -434,7 +434,7 @@ namespace CMS.Business.Communication
                 return;
             }
 
-            if (_currentUser!.IsInRole(SecurityConstants.HOD) && IsNoticeInHodScope(notice))
+            if (_currentUser!.IsInRole(SecurityConstants.HOD) && CanHodViewNotice(notice))
             {
                 return;
             }
@@ -469,6 +469,32 @@ namespace CMS.Business.Communication
             }
         }
 
+        private bool CanHodViewNotice(NoticeDto notice)
+        {
+            if (_currentUser!.UserId.HasValue && notice.CreatedByUserId == _currentUser.UserId.Value)
+            {
+                return true;
+            }
+
+            var isPublished = string.Equals(notice.Status, NoticeStatuses.Published, StringComparison.OrdinalIgnoreCase)
+                && (!notice.ExpiresAtUtc.HasValue || notice.ExpiresAtUtc.Value >= DateTime.UtcNow);
+
+            if (!isPublished)
+            {
+                return _currentUser.DepartmentId.HasValue
+                    && notice.Targets.Count > 0
+                    && notice.Targets.All(t => t.DepartmentId == _currentUser.DepartmentId.Value);
+            }
+
+            if (!_currentUser.DepartmentId.HasValue || notice.Targets.Count == 0)
+            {
+                return true;
+            }
+
+            var deptId = _currentUser.DepartmentId.Value;
+            return notice.Targets.Any(t => !t.DepartmentId.HasValue || t.DepartmentId.Value == deptId);
+        }
+
         private void EnsureHodCanManageNotice(NoticeDto notice)
         {
             if (CommunicationServiceHelpers.IsAdminStaff(_currentUser) || !_currentUser!.IsInRole(SecurityConstants.HOD))
@@ -476,44 +502,44 @@ namespace CMS.Business.Communication
                 return;
             }
 
-            if (!IsNoticeInHodScope(notice))
-            {
-                throw new UnauthorizedAccessException("HOD can manage only notices created by them or targeting their department.");
-            }
-        }
-
-        private bool IsNoticeInHodScope(NoticeDto notice)
-        {
-            if (_currentUser!.UserId.HasValue && notice.CreatedByUserId == _currentUser.UserId.Value)
-            {
-                return true;
-            }
-
-            if (!_currentUser.DepartmentId.HasValue)
-            {
-                return true;
-            }
-
-            var deptId = _currentUser.DepartmentId.Value;
-            return notice.Targets.Count == 0 || notice.Targets.Any(t => !t.DepartmentId.HasValue || t.DepartmentId.Value == deptId);
-        }
-
-        private void EnsureHodTargetScope(IReadOnlyList<NoticeTargetInput> targets)
-        {
-            if (CommunicationServiceHelpers.IsAdminStaff(_currentUser)
-                || !_currentUser!.IsInRole(SecurityConstants.HOD)
-                || !_currentUser.DepartmentId.HasValue)
+            if (_currentUser.UserId.HasValue && notice.CreatedByUserId == _currentUser.UserId.Value)
             {
                 return;
             }
 
-            var deptId = _currentUser.DepartmentId.Value;
-            foreach (var target in targets)
+            if (_currentUser.DepartmentId.HasValue
+                && notice.Targets.Count > 0
+                && notice.Targets.All(t => t.DepartmentId == _currentUser.DepartmentId.Value))
             {
-                if (target.DepartmentId.HasValue && target.DepartmentId.Value != deptId)
+                return;
+            }
+
+            throw new UnauthorizedAccessException("HOD can manage only notices created by them or scoped exclusively to their department.");
+        }
+
+        private void EnsureHodTargetScope(IReadOnlyList<NoticeTargetInput> targets)
+        {
+            if (CommunicationServiceHelpers.IsAdminStaff(_currentUser) || !_currentUser!.IsInRole(SecurityConstants.HOD))
+            {
+                return;
+            }
+
+            if (targets.Count == 0)
+            {
+                throw new UnauthorizedAccessException("HOD notices must specify at least one department-scoped target.");
+            }
+
+            if (_currentUser.DepartmentId.HasValue)
+            {
+                var deptId = _currentUser.DepartmentId.Value;
+                if (targets.Any(t => !t.DepartmentId.HasValue || t.DepartmentId.Value != deptId))
                 {
-                    throw new UnauthorizedAccessException("HOD cannot target notices to a different department.");
+                    throw new UnauthorizedAccessException("HOD cannot publish campus-wide or cross-department notices.");
                 }
+            }
+            else if (targets.Any(t => !t.DepartmentId.HasValue))
+            {
+                throw new UnauthorizedAccessException("HOD cannot publish campus-wide notices without a target department.");
             }
         }
 

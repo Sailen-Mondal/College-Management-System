@@ -102,8 +102,8 @@ namespace CMS.Business.Communication
                 normalizedStatus,
                 fromUtc,
                 toUtc,
-                rolesCsv,
-                matchAudience: !canManage,
+                canManage ? "*" : rolesCsv,
+                matchAudience: !CommunicationServiceHelpers.IsAdminStaff(_currentUser),
                 includeCancelled: canManage && includeCancelled,
                 maxRows: maxRows,
                 cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -278,13 +278,19 @@ namespace CMS.Business.Communication
 
         private void EnsureHodEventAccess(long? eventDepartmentId)
         {
-            if (!CommunicationServiceHelpers.IsAdminStaff(_currentUser)
-                && _currentUser!.IsInRole(SecurityConstants.HOD)
-                && _currentUser.DepartmentId.HasValue
-                && eventDepartmentId.HasValue
-                && eventDepartmentId.Value != _currentUser.DepartmentId.Value)
+            if (CommunicationServiceHelpers.IsAdminStaff(_currentUser) || !_currentUser!.IsInRole(SecurityConstants.HOD))
             {
-                throw new UnauthorizedAccessException("HOD can manage academic events only for their own department.");
+                return;
+            }
+
+            if (!_currentUser.DepartmentId.HasValue)
+            {
+                throw new UnauthorizedAccessException("HOD department assignment is required to manage academic events.");
+            }
+
+            if (!eventDepartmentId.HasValue || eventDepartmentId.Value != _currentUser.DepartmentId.Value)
+            {
+                throw new UnauthorizedAccessException("HOD can create or modify academic events only for their assigned department.");
             }
         }
     }

@@ -57,6 +57,7 @@ BEGIN
       )
       AND (
           @MatchAudience = 0
+          OR @TrimmedRoles = N'*'
           OR e.[AudienceRoleCode] IS NULL
           OR UPPER(e.[AudienceRoleCode]) = N'ALL'
           OR (

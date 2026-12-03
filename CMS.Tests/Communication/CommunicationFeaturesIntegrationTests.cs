@@ -37,6 +37,11 @@ namespace CMS.Tests.Communication
             Assert.Contains(events, e => e.Title.Contains("Prayukti 2026", StringComparison.Ordinal));
             Assert.Contains(events, e => e.Title.Contains("Srijan 2027", StringComparison.Ordinal));
 
+            var cseDept = (await new SqlMasterDataRepository(sqlHelper).ListDepartmentsAsync(activeOnly: true)).First(d => d.DepartmentCode == "CSE");
+            var hodEvents = await eventRepo.ListEventsAsync(departmentId: cseDept.DepartmentId, roleCodesCsv: "*", matchAudience: true, maxRows: 50);
+            Assert.Contains(hodEvents, e => e.DepartmentId == null && e.Title.Contains("Srijan 2027", StringComparison.Ordinal));
+            Assert.Contains(hodEvents, e => e.DepartmentId == cseDept.DepartmentId && e.Title.Contains("Prayukti 2026", StringComparison.Ordinal));
+
             var tickets = await helpdeskRepo.ListTicketsAsync(maxRows: 50);
             var seededTicket = tickets.FirstOrDefault(t => t.TicketNumber == "HDK-2026-000001");
             Assert.NotNull(seededTicket);

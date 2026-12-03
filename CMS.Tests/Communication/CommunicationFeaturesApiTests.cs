@@ -205,6 +205,61 @@ namespace CMS.Tests.Communication
             Assert.Equal(HttpStatusCode.Conflict, closedCommentResp.StatusCode);
         }
 
+        [Fact]
+        public async Task Hod_CannotArchiveCampusWideNoticeOrCancelCampusWideEvent_Returns403Forbidden()
+        {
+            var noticeRepo = new Mock<INoticeRepository>();
+            noticeRepo.Setup(r => r.GetNoticeByIdAsync(1, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new NoticeDto
+                {
+                    NoticeId = 1,
+                    Title = "Campus Circular",
+                    Status = NoticeStatuses.Published,
+                    CreatedByUserId = 3,
+                    Targets = new List<NoticeTargetDto>
+                    {
+                        new NoticeTargetDto { TargetRoleCode = "ALL", DepartmentId = null }
+                    }
+                });
+
+            var eventRepo = new Mock<IAcademicEventRepository>();
+            eventRepo.Setup(r => r.GetEventByIdAsync(4, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new AcademicEventDto
+                {
+                    AcademicEventId = 4,
+                    DepartmentId = null,
+                    Title = "Mid-Term Examination Window",
+                    Status = AcademicEventStatuses.Scheduled
+                });
+
+            using var factory = CreateFactory(noticeRepo: noticeRepo.Object, eventRepo: eventRepo.Object);
+            using var hodClient = factory.CreateClient();
+            hodClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", CreateJwt(10, SecurityConstants.HOD, departmentId: 1));
+
+            var archiveResp = await hodClient.PatchAsJsonAsync("/api/v1/communication/notices/1/status", new UpdateNoticeStatusRequest
+            {
+                NewStatus = NoticeStatuses.Archived
+            });
+            Assert.Equal(HttpStatusCode.Forbidden, archiveResp.StatusCode);
+
+            var createEventResp = await hodClient.PostAsJsonAsync("/api/v1/communication/events", new UpsertAcademicEventRequest
+            {
+                DepartmentId = null,
+                Title = "Campus Wide Attempt",
+                EventType = AcademicEventTypes.Academic,
+                StartDateTimeUtc = DateTime.UtcNow.AddDays(5),
+                EndDateTimeUtc = DateTime.UtcNow.AddDays(5).AddHours(2),
+                Status = AcademicEventStatuses.Scheduled
+            });
+            Assert.Equal(HttpStatusCode.Forbidden, createEventResp.StatusCode);
+
+            var cancelEventResp = await hodClient.PatchAsJsonAsync("/api/v1/communication/events/4/status", new UpdateAcademicEventStatusRequest
+            {
+                NewStatus = AcademicEventStatuses.Cancelled
+            });
+            Assert.Equal(HttpStatusCode.Forbidden, cancelEventResp.StatusCode);
+        }
+
         private WebApplicationFactory<Program> CreateFactory(
             INoticeRepository? noticeRepo = null,
             IInAppNotificationRepository? inAppRepo = null,

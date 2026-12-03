@@ -236,6 +236,91 @@ namespace CMS.Tests.Communication
             auditMock.Verify(a => a.WriteAsync(It.Is<AuditLogWriteRequest>(w => w.Action == "UPDATE_HELPDESK_STATUS"), It.IsAny<CancellationToken>()), Times.Once);
         }
 
+        [Fact]
+        public async Task NoticeService_HodCannotPublishOrArchiveCampusWideNotice_ButCanReadIt()
+        {
+            var noticeRepo = new Mock<INoticeRepository>();
+            noticeRepo.Setup(r => r.GetNoticeByIdAsync(1, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new NoticeDto
+                {
+                    NoticeId = 1,
+                    NoticeNumber = "VITM-CIR-2026-001",
+                    Title = "Campus Commencement",
+                    Status = NoticeStatuses.Published,
+                    CreatedByUserId = 3,
+                    Targets = new List<NoticeTargetDto>
+                    {
+                        new NoticeTargetDto { TargetRoleCode = "ALL", DepartmentId = null }
+                    }
+                });
+
+            var hodCtx = CreateUserContext(10, "hod.cse", new[] { SecurityConstants.HOD }, departmentId: 1);
+            var service = new NoticeService(noticeRepo.Object, currentUser: hodCtx.Object);
+
+            // HOD can read published campus-wide notice.
+            var readNotice = await service.GetNoticeByIdAsync(1);
+            Assert.Equal("VITM-CIR-2026-001", readNotice.NoticeNumber);
+
+            // HOD cannot archive or modify a campus-wide notice created by Registrar/Principal.
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.UpdateNoticeStatusAsync(1, new UpdateNoticeStatusRequest
+            {
+                NewStatus = NoticeStatuses.Archived
+            }));
+
+            // HOD cannot create a campus-wide notice (empty targets or null DepartmentId).
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.UpsertNoticeAsync(new UpsertNoticeRequest
+            {
+                Title = "Global Circular Attempt",
+                Category = NoticeCategories.General,
+                Priority = NoticePriorities.Normal,
+                Body = "Campus wide body",
+                Status = NoticeStatuses.Published,
+                Targets = new List<NoticeTargetInput>
+                {
+                    new NoticeTargetInput { TargetRoleCode = "ALL", DepartmentId = null }
+                }
+            }));
+        }
+
+        [Fact]
+        public async Task AcademicEventService_HodCannotCreateOrCancelCampusWideEvent_AndListsCampusPlusOwnDept()
+        {
+            var eventRepo = new Mock<IAcademicEventRepository>();
+            eventRepo.Setup(r => r.GetEventByIdAsync(4, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new AcademicEventDto
+                {
+                    AcademicEventId = 4,
+                    DepartmentId = null,
+                    Title = "Srijan 2027",
+                    EventType = AcademicEventTypes.Cultural,
+                    Status = AcademicEventStatuses.Scheduled
+                });
+            eventRepo.Setup(r => r.ListEventsAsync(null, 1, null, null, null, null, "*", true, false, 150, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[]
+                {
+                    new AcademicEventDto { AcademicEventId = 4, DepartmentId = null, Title = "Srijan 2027", Status = AcademicEventStatuses.Scheduled },
+                    new AcademicEventDto { AcademicEventId = 2, DepartmentId = 1, Title = "Prayukti 2026", AudienceRoleCode = SecurityConstants.STUDENT, Status = AcademicEventStatuses.Scheduled }
+                });
+
+            var hodCtx = CreateUserContext(10, "hod.cse", new[] { SecurityConstants.HOD }, departmentId: 1);
+            var service = new AcademicEventService(eventRepo.Object, hodCtx.Object);
+
+            var visibleEvents = await service.ListEventsAsync();
+            Assert.Equal(2, visibleEvents.Count);
+
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.UpsertEventAsync(new UpsertAcademicEventRequest
+            {
+                DepartmentId = null,
+                Title = "Campus Wide Attempt",
+                EventType = AcademicEventTypes.Academic,
+                StartDateTimeUtc = new DateTime(2026, 12, 10, 9, 0, 0, DateTimeKind.Utc),
+                EndDateTimeUtc = new DateTime(2026, 12, 10, 12, 0, 0, DateTimeKind.Utc),
+                Status = AcademicEventStatuses.Scheduled
+            }));
+
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.UpdateEventStatusAsync(4, AcademicEventStatuses.Cancelled));
+        }
+
         private static Mock<ICurrentUserContext> CreateUserContext(long userId, string username, string[] roles, long? departmentId = null)
         {
             var mock = new Mock<ICurrentUserContext>();
