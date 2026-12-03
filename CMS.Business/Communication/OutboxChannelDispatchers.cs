@@ -30,6 +30,19 @@ namespace CMS.Business.Communication
             CancellationToken cancellationToken = default);
     }
 
+    public interface IInAppChannelSender
+    {
+        Task<int> SendAsync(
+            long? outboxJobId,
+            string recipient,
+            string title,
+            string message,
+            string category,
+            string? linkUrl,
+            string? correlationId,
+            CancellationToken cancellationToken = default);
+    }
+
     public sealed class SmtpEmailChannelSender : IEmailChannelSender
     {
         private readonly IOptionsMonitor<NotificationOptions> _options;
@@ -118,6 +131,61 @@ namespace CMS.Business.Communication
                 safeText,
                 jobType,
                 dltTemplateId,
+                correlationId,
+                cancellationToken);
+        }
+    }
+
+    public sealed class InAppChannelSender : IInAppChannelSender
+    {
+        private readonly IInAppNotificationRepository _repository;
+
+        public InAppChannelSender(IInAppNotificationRepository repository)
+        {
+            ArgumentNullException.ThrowIfNull(repository);
+            _repository = repository;
+        }
+
+        public Task<int> SendAsync(
+            long? outboxJobId,
+            string recipient,
+            string title,
+            string message,
+            string category,
+            string? linkUrl,
+            string? correlationId,
+            CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(recipient))
+            {
+                throw new ArgumentException("In-app recipient is required.", nameof(recipient));
+            }
+
+            var safeTitle = string.IsNullOrWhiteSpace(title) ? "CMS Notification" : title.Trim();
+            if (safeTitle.Length > 200)
+            {
+                safeTitle = safeTitle[..200];
+            }
+
+            var safeMessage = string.IsNullOrWhiteSpace(message) ? safeTitle : message.Trim();
+            if (safeMessage.Length > 1000)
+            {
+                safeMessage = safeMessage[..1000];
+            }
+
+            var safeCategory = string.IsNullOrWhiteSpace(category) ? "System" : category.Trim();
+            if (safeCategory.Length > 40)
+            {
+                safeCategory = safeCategory[..40];
+            }
+
+            return _repository.MaterializeFromOutboxAsync(
+                outboxJobId,
+                recipient.Trim(),
+                safeTitle,
+                safeMessage,
+                safeCategory,
+                linkUrl,
                 correlationId,
                 cancellationToken);
         }

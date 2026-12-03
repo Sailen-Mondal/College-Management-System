@@ -5,6 +5,7 @@
 using System.Text.Json;
 using CMS.DataAccess.Communication;
 using CMS.Models.Communication;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CMS.Business.Communication
 {
@@ -28,13 +29,24 @@ namespace CMS.Business.Communication
 
         private readonly IEmailChannelSender _emailSender;
         private readonly ISmsChannelSender _smsSender;
+        private readonly IInAppChannelSender? _inAppSender;
 
         public OutboxJobProcessor(IEmailChannelSender emailSender, ISmsChannelSender smsSender)
+            : this(emailSender, smsSender, null)
+        {
+        }
+
+        [ActivatorUtilitiesConstructor]
+        public OutboxJobProcessor(
+            IEmailChannelSender emailSender,
+            ISmsChannelSender smsSender,
+            IInAppChannelSender? inAppSender)
         {
             ArgumentNullException.ThrowIfNull(emailSender);
             ArgumentNullException.ThrowIfNull(smsSender);
             _emailSender = emailSender;
             _smsSender = smsSender;
+            _inAppSender = inAppSender;
         }
 
         public async Task ProcessJobAsync(OutboxJobDto job, CancellationToken cancellationToken = default)
@@ -67,12 +79,62 @@ namespace CMS.Business.Communication
                     break;
 
                 case NotificationChannels.InApp:
-                    // In-app notifications are materialized on query or future SignalR push without external delivery.
+                    if (_inAppSender != null)
+                    {
+                        var category = !string.IsNullOrWhiteSpace(payload.Category)
+                            ? payload.Category
+                            : InferInAppCategory(job.JobType);
+                        await _inAppSender.SendAsync(
+                            job.OutboxJobId,
+                            job.Recipient,
+                            job.Subject ?? $"Notification: {job.JobType}",
+                            body,
+                            category,
+                            payload.LinkUrl,
+                            job.CorrelationId,
+                            cancellationToken).ConfigureAwait(false);
+                    }
                     break;
 
                 default:
                     throw new InvalidOperationException($"Unsupported outbox channel '{job.Channel}'.");
             }
+        }
+
+        private static string InferInAppCategory(string? jobType)
+        {
+            if (string.IsNullOrWhiteSpace(jobType))
+            {
+                return InAppNotificationCategories.System;
+            }
+
+            var upper = jobType.Trim().ToUpperInvariant();
+            if (upper.Contains("NOTICE", StringComparison.Ordinal))
+            {
+                return InAppNotificationCategories.Notice;
+            }
+            if (upper.Contains("HELPDESK", StringComparison.Ordinal) || upper.Contains("TICKET", StringComparison.Ordinal))
+            {
+                return InAppNotificationCategories.Helpdesk;
+            }
+            if (upper.Contains("EVENT", StringComparison.Ordinal))
+            {
+                return InAppNotificationCategories.Event;
+            }
+            if (upper.Contains("ATT_", StringComparison.Ordinal))
+            {
+                return InAppNotificationCategories.Attendance;
+            }
+            if (upper.Contains("FEE_", StringComparison.Ordinal))
+            {
+                return InAppNotificationCategories.Fee;
+            }
+            if (upper.Contains("EXAM_", StringComparison.Ordinal))
+            {
+                return InAppNotificationCategories.Exam;
+            }
+
+            return InAppNotificationCategories.System;
         }
 
         private static OutboxMessagePayload ParsePayload(string payloadJson)

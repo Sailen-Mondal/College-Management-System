@@ -27,13 +27,31 @@ namespace CMS.Business.Communication
             }
 
             services.AddSingleton<ICommunicationRepository, SqlCommunicationRepository>();
+            services.AddSingleton<IInAppNotificationRepository, SqlInAppNotificationRepository>();
             services.AddSingleton<NotificationDispatcher>();
             services.AddSingleton<INotificationDispatcher>(sp => sp.GetRequiredService<NotificationDispatcher>());
             services.AddSingleton<ITemplatedNotificationService>(sp => sp.GetRequiredService<NotificationDispatcher>());
             services.AddSingleton<IEmailChannelSender, SmtpEmailChannelSender>();
             services.AddSingleton<ISmsChannelSender, SmsSandboxChannelSender>();
+            services.AddSingleton<IInAppChannelSender, InAppChannelSender>();
             services.AddSingleton<IOutboxJobProcessor, OutboxJobProcessor>();
             services.AddSingleton<IOutboxDrainCoordinator, OutboxDrainCoordinator>();
+
+            return services;
+        }
+
+        public static IServiceCollection AddCommunicationWorkspaceServices(this IServiceCollection services)
+        {
+            ArgumentNullException.ThrowIfNull(services);
+
+            services.AddSingleton<INoticeRepository, SqlNoticeRepository>();
+            services.AddSingleton<IAcademicEventRepository, SqlAcademicEventRepository>();
+            services.AddSingleton<IHelpdeskRepository, SqlHelpdeskRepository>();
+
+            services.AddScoped<INoticeService, NoticeService>();
+            services.AddScoped<IInAppNotificationService, InAppNotificationService>();
+            services.AddScoped<IAcademicEventService, AcademicEventService>();
+            services.AddScoped<IHelpdeskService, HelpdeskService>();
 
             return services;
         }
