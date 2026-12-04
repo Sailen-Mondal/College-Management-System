@@ -3,13 +3,16 @@
 @using System.Configuration
 @using System.Linq
 @using CMS.Models.Auth
+@using CMS.Models.Common
 @{
     var pageTitle = ViewBag.Title as string ?? "College Management System";
-    var breadcrumb = ViewBag.Breadcrumb as string ?? "Phase 0 Overview";
-    var isAuthenticated = Request.IsAuthenticated ? "true" : "false";
-    var displayUserName = (Request.IsAuthenticated && User != null && User.Identity != null && !string.IsNullOrWhiteSpace(User.Identity.Name))
+    var breadcrumb = ViewBag.Breadcrumb as string ?? "Campus Portal";
+    var isSignedIn = Request.IsAuthenticated && User != null && User.Identity != null && User.Identity.IsAuthenticated;
+    var isAuthenticated = isSignedIn ? "true" : "false";
+    var isFullBleedLanding = !isSignedIn && (ViewBag.FullBleedLanding is bool && (bool)ViewBag.FullBleedLanding);
+    var displayUserName = isSignedIn && !string.IsNullOrWhiteSpace(User.Identity.Name)
         ? User.Identity.Name
-        : "Guest Preview";
+        : string.Empty;
 
     var sessionTimeoutMinutes = 30;
     int parsedTimeout;
@@ -19,9 +22,9 @@
     }
     var sessionTimeoutSeconds = sessionTimeoutMinutes * 60;
 
-    var commandModules = new[]
+    var allCommandModules = new[]
     {
-        new { Id = "home", Code = "HOME", Title = "ERP Overview Dashboard", Url = Url.Action("Index", "Home", new { area = "" }), Search = "home overview dashboard erp readiness" },
+        new { Id = "home", Code = "HOME", Title = "Campus Home", Url = Url.Action("Index", "Home", new { area = "" }), Search = "home overview dashboard portal" },
         new { Id = "auth", Code = "AUTH", Title = "Auth, RBAC and Users", Url = Url.Content("~/Auth"), Search = "auth login rbac users roles permissions security 2fa" },
         new { Id = "mst", Code = "MST", Title = "Master Data and Config", Url = Url.Content("~/MasterData"), Search = "master data academic year departments programs courses sections regulations fee heads holidays" },
         new { Id = "adm", Code = "ADM", Title = "Admissions", Url = Url.Content("~/Admissions"), Search = "admissions merit quota application scrutiny enrolment" },
@@ -38,57 +41,79 @@
         new { Id = "rpt", Code = "RPT", Title = "Reports, Audit and DPDP", Url = Url.Content("~/Reports"), Search = "reports audit log dpdp consent erasure naac aicte mis" }
     };
 
+    var commandModules = new List<dynamic>();
     var seenUrls = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-    foreach (var mod in commandModules)
-    {
-        seenUrls.Add(mod.Url ?? string.Empty);
-    }
-
     var dynamicExtraItems = new List<MenuItemDto>();
-    var dynamicMenu = ViewBag.SidebarMenu as IEnumerable<MenuItemDto>;
-    if (dynamicMenu != null)
+
+    if (isSignedIn)
     {
-        foreach (var item in dynamicMenu)
+        var isFullAdmin = User.IsInRole(SecurityConstants.SUPER_ADMIN) || User.IsInRole(SecurityConstants.PRINCIPAL) || User.IsInRole(SecurityConstants.REGISTRAR);
+        foreach (var mod in allCommandModules)
         {
-            if (item == null)
+            var code = (string)mod.Code;
+            bool allowed = isFullAdmin || code == "HOME";
+            if (!allowed)
             {
-                continue;
+                if (User.IsInRole(SecurityConstants.HOD) && (code == "SIS" || code == "FAC" || code == "TT" || code == "ATT" || code == "EXAM" || code == "LIB" || code == "COMM")) { allowed = true; }
+                if (User.IsInRole(SecurityConstants.FACULTY) && (code == "FAC" || code == "TT" || code == "ATT" || code == "EXAM" || code == "LIB" || code == "COMM")) { allowed = true; }
+                if (User.IsInRole(SecurityConstants.EXAM_CONTROLLER) && (code == "EXAM" || code == "SIS" || code == "TT" || code == "COMM" || code == "RPT")) { allowed = true; }
+                if (User.IsInRole(SecurityConstants.ACCOUNTANT) && (code == "FEE" || code == "ADM" || code == "SIS" || code == "HT" || code == "RPT")) { allowed = true; }
+                if (User.IsInRole(SecurityConstants.LIBRARIAN) && (code == "LIB" || code == "COMM")) { allowed = true; }
+                if (User.IsInRole(SecurityConstants.WARDEN) && (code == "HT" || code == "COMM")) { allowed = true; }
+                if ((User.IsInRole(SecurityConstants.STUDENT) || User.IsInRole(SecurityConstants.PARENT)) && (code == "POR" || code == "LIB" || code == "COMM" || code == "ADM")) { allowed = true; }
             }
-            var resolved = !string.IsNullOrWhiteSpace(item.RouteUrl)
-                ? (item.RouteUrl.StartsWith("~/", StringComparison.Ordinal)
-                    ? Url.Content(item.RouteUrl)
-                    : (item.RouteUrl.StartsWith("/", StringComparison.Ordinal) && !item.RouteUrl.StartsWith("//", StringComparison.Ordinal)
-                        ? Url.Content("~" + item.RouteUrl)
-                        : item.RouteUrl))
-                : (!string.IsNullOrWhiteSpace(item.ControllerName)
-                    ? Url.Action(string.IsNullOrWhiteSpace(item.ActionName) ? "Index" : item.ActionName, item.ControllerName, new { area = item.AreaName ?? string.Empty })
-                    : Url.Content("~/" + (item.AreaName ?? string.Empty)));
-            if (!string.IsNullOrWhiteSpace(resolved) && seenUrls.Add(resolved))
+            if (allowed)
             {
-                item.RouteUrl = resolved;
-                dynamicExtraItems.Add(item);
+                commandModules.Add(mod);
+                seenUrls.Add(mod.Url ?? string.Empty);
             }
-            if (item.Children != null)
+        }
+
+        var dynamicMenu = ViewBag.SidebarMenu as IEnumerable<MenuItemDto>;
+        if (dynamicMenu != null)
+        {
+            foreach (var item in dynamicMenu)
             {
-                foreach (var child in item.Children)
+                if (item == null)
                 {
-                    if (child == null)
+                    continue;
+                }
+                var resolved = !string.IsNullOrWhiteSpace(item.RouteUrl)
+                    ? (item.RouteUrl.StartsWith("~/", StringComparison.Ordinal)
+                        ? Url.Content(item.RouteUrl)
+                        : (item.RouteUrl.StartsWith("/", StringComparison.Ordinal) && !item.RouteUrl.StartsWith("//", StringComparison.Ordinal)
+                            ? Url.Content("~" + item.RouteUrl)
+                            : item.RouteUrl))
+                    : (!string.IsNullOrWhiteSpace(item.ControllerName)
+                        ? Url.Action(string.IsNullOrWhiteSpace(item.ActionName) ? "Index" : item.ActionName, item.ControllerName, new { area = item.AreaName ?? string.Empty })
+                        : Url.Content("~/" + (item.AreaName ?? string.Empty)));
+                if (!string.IsNullOrWhiteSpace(resolved) && seenUrls.Add(resolved))
+                {
+                    item.RouteUrl = resolved;
+                    dynamicExtraItems.Add(item);
+                }
+                if (item.Children != null)
+                {
+                    foreach (var child in item.Children)
                     {
-                        continue;
-                    }
-                    var childUrl = !string.IsNullOrWhiteSpace(child.RouteUrl)
-                        ? (child.RouteUrl.StartsWith("~/", StringComparison.Ordinal)
-                            ? Url.Content(child.RouteUrl)
-                            : (child.RouteUrl.StartsWith("/", StringComparison.Ordinal) && !child.RouteUrl.StartsWith("//", StringComparison.Ordinal)
-                                ? Url.Content("~" + child.RouteUrl)
-                                : child.RouteUrl))
-                        : (!string.IsNullOrWhiteSpace(child.ControllerName)
-                            ? Url.Action(string.IsNullOrWhiteSpace(child.ActionName) ? "Index" : child.ActionName, child.ControllerName, new { area = child.AreaName ?? item.AreaName ?? string.Empty })
-                            : Url.Content("~/" + (child.AreaName ?? item.AreaName ?? string.Empty)));
-                    if (!string.IsNullOrWhiteSpace(childUrl) && seenUrls.Add(childUrl))
-                    {
-                        child.RouteUrl = childUrl;
-                        dynamicExtraItems.Add(child);
+                        if (child == null)
+                        {
+                            continue;
+                        }
+                        var childUrl = !string.IsNullOrWhiteSpace(child.RouteUrl)
+                            ? (child.RouteUrl.StartsWith("~/", StringComparison.Ordinal)
+                                ? Url.Content(child.RouteUrl)
+                                : (child.RouteUrl.StartsWith("/", StringComparison.Ordinal) && !child.RouteUrl.StartsWith("//", StringComparison.Ordinal)
+                                    ? Url.Content("~" + child.RouteUrl)
+                                    : child.RouteUrl))
+                            : (!string.IsNullOrWhiteSpace(child.ControllerName)
+                                ? Url.Action(string.IsNullOrWhiteSpace(child.ActionName) ? "Index" : child.ActionName, child.ControllerName, new { area = child.AreaName ?? item.AreaName ?? string.Empty })
+                                : Url.Content("~/" + (child.AreaName ?? item.AreaName ?? string.Empty)));
+                        if (!string.IsNullOrWhiteSpace(childUrl) && seenUrls.Add(childUrl))
+                        {
+                            child.RouteUrl = childUrl;
+                            dynamicExtraItems.Add(child);
+                        }
                     }
                 }
             }
@@ -100,7 +125,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@pageTitle - College Management System</title>
+    <title>@pageTitle - Vidyasagar Institute</title>
     <script>
         (function () {
             try {
@@ -113,10 +138,10 @@
     <link rel="stylesheet"
           href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           crossorigin="anonymous" />
-    @Styles.Render("~/Content/cms-css")
+    <link rel="stylesheet" href="@Url.Content("~/Content/css/cms-liquid-glass.css?v=20261204e")" />
     @RenderSection("styles", required: false)
 </head>
-<body class="cms-body-shell"
+<body class="@(isSignedIn ? "cms-body-shell" : "cms-body-public")"
       data-authenticated="@isAuthenticated"
       data-session-timeout-seconds="@sessionTimeoutSeconds">
 
@@ -124,179 +149,428 @@
         Skip to main content
     </a>
 
-    <header class="navbar sticky-top cms-glass-navbar px-3 cms-no-print">
-        <div class="container-fluid px-0 d-flex align-items-center justify-content-between gap-2 flex-nowrap">
-            <div class="d-flex align-items-center gap-2 min-w-0">
-                <button class="btn btn-sm btn-outline-secondary d-md-none flex-shrink-0"
-                        type="button"
-                        data-bs-toggle="offcanvas"
-                        data-bs-target="#cmsMobileSidebar"
-                        aria-controls="cmsMobileSidebar"
-                        aria-label="Open navigation menu">
-                    <svg class="cms-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
-                        <line x1="3" y1="6" x2="21" y2="6"></line>
-                        <line x1="3" y1="12" x2="21" y2="12"></line>
-                        <line x1="3" y1="18" x2="21" y2="18"></line>
-                    </svg>
-                </button>
-                <a class="navbar-brand d-flex align-items-center gap-2 fw-semibold cms-ink-primary mb-0 py-0 text-nowrap"
-                   href="@Url.Action("Index", "Home", new { area = "" })">
-                    <svg class="cms-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M12 3L2 8l10 5 10-5-10-5z"></path>
-                        <path d="M6 10.5v5.5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5.5"></path>
-                    </svg>
-                    <span>CMS ERP</span>
-                </a>
-                <span class="cms-glass-pill d-none d-lg-inline-flex text-truncate" style="max-width: 240px;">@breadcrumb</span>
-            </div>
-
-            <div class="d-flex align-items-center gap-2 flex-shrink-0">
-                <button type="button"
-                        id="cmsCommandPaletteTrigger"
-                        class="btn btn-sm btn-light border d-inline-flex align-items-center gap-2 cms-ink-secondary"
-                        aria-label="Open quick command palette (Ctrl+K)">
-                    <svg class="cms-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
-                        <circle cx="11" cy="11" r="7"></circle>
-                        <line x1="16.65" y1="16.65" x2="21" y2="21"></line>
-                    </svg>
-                    <span class="d-none d-sm-inline">Quick Jump</span>
-                    <span class="cms-kbd-chip d-none d-md-inline">Ctrl+K</span>
-                </button>
-
-                <button type="button"
-                        id="cmsTransparencyToggle"
-                        class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1 cms-ink-secondary text-nowrap"
-                        aria-pressed="false"
-                        title="Toggle solid high-contrast surfaces">
-                    <svg class="cms-icon-svg d-none d-sm-inline" viewBox="0 0 24 24" aria-hidden="true">
-                        <circle cx="12" cy="12" r="9"></circle>
-                        <path d="M12 3v18"></path>
-                    </svg>
-                    <span data-role="toggle-label">Solid Mode</span>
-                </button>
-
-                <span class="cms-glass-pill d-none d-sm-inline-flex text-truncate" style="max-width: 180px;" title="@displayUserName">
-                    @displayUserName
-                </span>
-
-                @if (Request.IsAuthenticated)
-                {
-                    <a href="@Url.Action("Logout", "Account", new { area = "Auth" })"
-                       class="btn btn-sm btn-outline-secondary d-none d-md-inline-flex align-items-center text-nowrap">
-                        Sign Out
+    @if (!isSignedIn)
+    {
+        <div id="cmsAppleNavShell" class="cms-no-print">
+            <header id="cmsAppleGlobalNav" class="cms-apple-globalnav">
+                <div class="cms-apple-globalnav-inner">
+                    <a class="cms-apple-brand" href="@Url.Action("Index", "Home", new { area = "" })" aria-label="Vidyasagar Institute Home">
+                        <svg class="cms-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 3L2 8l10 5 10-5-10-5z"></path>
+                            <path d="M6 10.5v5.5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5.5"></path>
+                        </svg>
+                        <span>Vidyasagar</span>
                     </a>
-                }
-                else
-                {
-                    <a href="@Url.Action("Login", "Account", new { area = "Auth" })"
-                       class="btn btn-sm btn-primary d-none d-md-inline-flex align-items-center text-nowrap">
-                        Sign In
-                    </a>
-                }
+
+                    <nav class="d-none d-md-block" aria-label="Primary campus navigation">
+                        <ul class="cms-apple-nav-list">
+                            <li>
+                                <button type="button" class="cms-apple-nav-trigger" data-flyout-target="admissions" aria-expanded="false" aria-controls="cmsAppleFlyout">
+                                    Admissions
+                                </button>
+                            </li>
+                            <li>
+                                <button type="button" class="cms-apple-nav-trigger" data-flyout-target="programs" aria-expanded="false" aria-controls="cmsAppleFlyout">
+                                    Programs
+                                </button>
+                            </li>
+                            <li>
+                                <button type="button" class="cms-apple-nav-trigger" data-flyout-target="campus" aria-expanded="false" aria-controls="cmsAppleFlyout">
+                                    Campus Life
+                                </button>
+                            </li>
+                            <li>
+                                <button type="button" class="cms-apple-nav-trigger" data-flyout-target="portals" aria-expanded="false" aria-controls="cmsAppleFlyout">
+                                    Portals
+                                </button>
+                            </li>
+                        </ul>
+                    </nav>
+
+                    <div class="d-flex align-items-center gap-3">
+                        <a href="@Url.Content("~/Admissions")" class="d-none d-sm-inline text-decoration-none fw-medium" style="font-size: 12px; color: var(--cms-accent-link);">
+                            Apply Now
+                        </a>
+                        <a href="@Url.Action("Login", "Account", new { area = "Auth" })" class="btn btn-primary cms-apple-nav-signin">
+                            Sign In
+                        </a>
+                        <button type="button"
+                                class="btn btn-sm btn-outline-secondary d-md-none py-1 px-2"
+                                data-bs-toggle="offcanvas"
+                                data-bs-target="#cmsPublicMobileMenu"
+                                aria-controls="cmsPublicMobileMenu"
+                                aria-label="Open menu">
+                            <svg class="cms-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                                <line x1="3" y1="7" x2="21" y2="7"></line>
+                                <line x1="3" y1="12" x2="21" y2="12"></line>
+                                <line x1="3" y1="17" x2="21" y2="17"></line>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <div id="cmsAppleFlyout" class="cms-apple-flyout" aria-label="Expanded navigation">
+                <div class="cms-apple-flyout-inner">
+                    <div class="cms-apple-flyout-panel" data-flyout-panel="admissions">
+                        <div>
+                            <div class="cms-apple-flyout-label">Explore Admissions</div>
+                            <a class="cms-apple-flyout-elevated" href="@Url.Content("~/Admissions")">Apply Online 2026-27</a>
+                            <a class="cms-apple-flyout-elevated" href="@Url.Content("~/Admissions?tab=track")">Track Application Status</a>
+                            <a class="cms-apple-flyout-elevated" href="@Url.Action("Index", "Home", new { area = "" })#programs">Undergraduate B.Tech</a>
+                            <a class="cms-apple-flyout-elevated" href="@Url.Action("Index", "Home", new { area = "" })#programs">Postgraduate M.Tech &amp; MCA</a>
+                        </div>
+                        <div>
+                            <div class="cms-apple-flyout-label">Admission Journey</div>
+                            <a class="cms-apple-flyout-link" href="@Url.Content("~/Admissions")">Start New Application</a>
+                            <a class="cms-apple-flyout-link" href="@Url.Content("~/Admissions?tab=track")">Check Merit Allotment</a>
+                            <a class="cms-apple-flyout-link" href="@Url.Action("Index", "Home", new { area = "" })#campus-spotlight">Campus Highlights</a>
+                        </div>
+                        <div>
+                            <div class="cms-apple-flyout-label">Admissions Office</div>
+                            <a class="cms-apple-flyout-link" href="@Url.Action("Login", "Account", new { area = "Auth", returnUrl = Url.Content("~/Admissions?tab=scrutiny") })">Admissions Officer Sign In</a>
+                            <a class="cms-apple-flyout-link" href="@Url.Action("ForgotPassword", "Account", new { area = "Auth" })">Account Recovery</a>
+                        </div>
+                    </div>
+
+                    <div class="cms-apple-flyout-panel" data-flyout-panel="programs">
+                        <div>
+                            <div class="cms-apple-flyout-label">Schools &amp; Degrees</div>
+                            <a class="cms-apple-flyout-elevated" href="@Url.Action("Index", "Home", new { area = "" })#programs">Computer Science &amp; AI</a>
+                            <a class="cms-apple-flyout-elevated" href="@Url.Action("Index", "Home", new { area = "" })#programs">Electronics &amp; Communication</a>
+                            <a class="cms-apple-flyout-elevated" href="@Url.Action("Index", "Home", new { area = "" })#programs">Mechanical Engineering</a>
+                            <a class="cms-apple-flyout-elevated" href="@Url.Action("Index", "Home", new { area = "" })#programs">Civil &amp; Infrastructure</a>
+                        </div>
+                        <div>
+                            <div class="cms-apple-flyout-label">Academic Ecosystem</div>
+                            <a class="cms-apple-flyout-link" href="@Url.Action("Index", "Home", new { area = "" })#innovation">AI &amp; Research Studios</a>
+                            <a class="cms-apple-flyout-link" href="@Url.Action("Index", "Home", new { area = "" })#campus-life">Central Digital Library</a>
+                            <a class="cms-apple-flyout-link" href="@Url.Content("~/Admissions")">Apply for Program Intake</a>
+                        </div>
+                        <div>
+                            <div class="cms-apple-flyout-label">Student Access</div>
+                            <a class="cms-apple-flyout-link" href="@Url.Action("Login", "Account", new { area = "Auth", returnUrl = Url.Content("~/Portal") })">Student Portal Sign In</a>
+                            <a class="cms-apple-flyout-link" href="@Url.Action("Login", "Account", new { area = "Auth", returnUrl = Url.Content("~/Faculty") })">Faculty Portal Sign In</a>
+                        </div>
+                    </div>
+
+                    <div class="cms-apple-flyout-panel" data-flyout-panel="campus">
+                        <div>
+                            <div class="cms-apple-flyout-label">Campus Experience</div>
+                            <a class="cms-apple-flyout-elevated" href="@Url.Action("Index", "Home", new { area = "" })#campus-hero">Architectural Campus</a>
+                            <a class="cms-apple-flyout-elevated" href="@Url.Action("Index", "Home", new { area = "" })#campus-life">Central Learning Atrium</a>
+                            <a class="cms-apple-flyout-elevated" href="@Url.Action("Index", "Home", new { area = "" })#innovation">Engineering Labs</a>
+                            <a class="cms-apple-flyout-elevated" href="@Url.Action("Index", "Home", new { area = "" })#campus-spotlight">Campus Spotlight</a>
+                        </div>
+                        <div>
+                            <div class="cms-apple-flyout-label">Join the Campus</div>
+                            <a class="cms-apple-flyout-link" href="@Url.Content("~/Admissions")">Apply Online 2026-27</a>
+                            <a class="cms-apple-flyout-link" href="@Url.Content("~/Admissions?tab=track")">Track Admission</a>
+                        </div>
+                        <div>
+                            <div class="cms-apple-flyout-label">Display Preference</div>
+                            <button type="button" class="btn btn-link cms-apple-flyout-link p-0 border-0 text-start" data-cms-toggle-solid aria-pressed="false">
+                                Toggle High-Contrast Solid Mode
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="cms-apple-flyout-panel" data-flyout-panel="portals">
+                        <div>
+                            <div class="cms-apple-flyout-label">Sign In by Role</div>
+                            <a class="cms-apple-flyout-elevated" href="@Url.Action("Login", "Account", new { area = "Auth", returnUrl = Url.Content("~/Portal") })">Student &amp; Parent Sign In</a>
+                            <a class="cms-apple-flyout-elevated" href="@Url.Action("Login", "Account", new { area = "Auth", returnUrl = Url.Content("~/Faculty") })">Faculty &amp; Teacher Sign In</a>
+                            <a class="cms-apple-flyout-elevated" href="@Url.Action("Login", "Account", new { area = "Auth", returnUrl = Url.Content("~/Admissions?tab=scrutiny") })">Registrar &amp; Staff Sign In</a>
+                            <a class="cms-apple-flyout-elevated" href="@Url.Action("Login", "Account", new { area = "Auth", returnUrl = Url.Content("~/Auth") })">Administrator Sign In</a>
+                        </div>
+                        <div>
+                            <div class="cms-apple-flyout-label">Account Support</div>
+                            <a class="cms-apple-flyout-link" href="@Url.Action("ForgotPassword", "Account", new { area = "Auth" })">Forgot Password</a>
+                            <a class="cms-apple-flyout-link" href="@Url.Action("Login", "Account", new { area = "Auth" })">Standard Sign In</a>
+                        </div>
+                        <div>
+                            <div class="cms-apple-flyout-label">New Applicants</div>
+                            <a class="cms-apple-flyout-link" href="@Url.Content("~/Admissions")">Submit Admission Form</a>
+                            <a class="cms-apple-flyout-link" href="@Url.Content("~/Admissions?tab=track")">Track Application Status</a>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
-    </header>
+        <div id="cmsAppleCurtain" class="cms-apple-curtain cms-no-print" aria-hidden="true"></div>
 
-    <div class="cms-shell-wrapper">
-        <aside class="cms-glass-sidebar cms-desktop-sidebar cms-no-print" aria-label="Sidebar">
-            @Html.Partial("_SidebarMenu")
-        </aside>
+        <div class="offcanvas offcanvas-end cms-glass-drawer cms-no-print"
+             tabindex="-1"
+             id="cmsPublicMobileMenu"
+             aria-labelledby="cmsPublicMobileMenuLabel">
+            <div class="offcanvas-header border-bottom cms-glass-divider">
+                <h2 class="offcanvas-title h6 fw-semibold cms-ink-primary mb-0" id="cmsPublicMobileMenuLabel">Vidyasagar Institute</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+            </div>
+            <div class="offcanvas-body d-flex flex-column gap-3">
+                <div>
+                    <div class="cms-apple-eyebrow mb-2">Admissions</div>
+                    <div class="d-flex flex-column gap-1">
+                        <a class="cms-nav-link" href="@Url.Content("~/Admissions")">Apply Online 2026-27</a>
+                        <a class="cms-nav-link" href="@Url.Content("~/Admissions?tab=track")">Track Application Status</a>
+                    </div>
+                </div>
+                <div>
+                    <div class="cms-apple-eyebrow mb-2">Explore Campus</div>
+                    <div class="d-flex flex-column gap-1">
+                        <a class="cms-nav-link" href="@Url.Action("Index", "Home", new { area = "" })#programs">Schools &amp; Programs</a>
+                        <a class="cms-nav-link" href="@Url.Action("Index", "Home", new { area = "" })#innovation">AI &amp; Engineering Labs</a>
+                        <a class="cms-nav-link" href="@Url.Action("Index", "Home", new { area = "" })#campus-life">Central Library</a>
+                    </div>
+                </div>
+                <div>
+                    <div class="cms-apple-eyebrow mb-2">Role Sign In</div>
+                    <div class="d-flex flex-column gap-1">
+                        <a class="cms-nav-link" href="@Url.Action("Login", "Account", new { area = "Auth", returnUrl = Url.Content("~/Portal") })">Student &amp; Parent Sign In</a>
+                        <a class="cms-nav-link" href="@Url.Action("Login", "Account", new { area = "Auth", returnUrl = Url.Content("~/Faculty") })">Faculty &amp; Teacher Sign In</a>
+                        <a class="cms-nav-link" href="@Url.Action("Login", "Account", new { area = "Auth", returnUrl = Url.Content("~/Admissions?tab=scrutiny") })">Registrar &amp; Staff Sign In</a>
+                        <a class="cms-nav-link" href="@Url.Action("Login", "Account", new { area = "Auth", returnUrl = Url.Content("~/Auth") })">Administrator Sign In</a>
+                    </div>
+                </div>
+            </div>
+        </div>
 
-        <main id="cmsMainContent" class="cms-main-content" role="main" tabindex="-1">
-            @RenderBody()
+        <main id="cmsMainContent" class="cms-public-main" role="main" tabindex="-1">
+            @if (isFullBleedLanding)
+            {
+                @RenderBody()
+            }
+            else
+            {
+                <div class="cms-public-inner-view">
+                    @RenderBody()
+                </div>
+            }
         </main>
-    </div>
 
-    <div class="offcanvas offcanvas-start cms-glass-sidebar cms-no-print"
-         tabindex="-1"
-         id="cmsMobileSidebar"
-         aria-labelledby="cmsMobileSidebarLabel">
-        <div class="offcanvas-header border-bottom cms-glass-divider">
-            <h2 class="offcanvas-title h6 fw-semibold cms-ink-primary mb-0" id="cmsMobileSidebarLabel">CMS Navigation</h2>
-            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
-        </div>
-        <div class="offcanvas-body p-0">
-            @Html.Partial("_SidebarMenu")
-        </div>
-    </div>
+        <footer class="cms-apple-public-footer cms-no-print" aria-label="Institute footer">
+            <div class="cms-apple-public-footer-inner">
+                <div class="pb-3 mb-3 border-bottom cms-glass-divider">
+                    Admissions open for 2026-27 academic session. Protected academic, attendance, finance, and examination workspaces require authenticated role sign-in.
+                </div>
+                <div class="row g-3 pb-3 border-bottom cms-glass-divider">
+                    <div class="col-6 col-md-3">
+                        <div class="cms-apple-footer-heading">Admissions</div>
+                        <ul class="list-unstyled mb-0">
+                            <li><a class="cms-apple-footer-link" href="@Url.Content("~/Admissions")">Apply Online 2026-27</a></li>
+                            <li><a class="cms-apple-footer-link" href="@Url.Content("~/Admissions?tab=track")">Track Application Status</a></li>
+                            <li><a class="cms-apple-footer-link" href="@Url.Action("Index", "Home", new { area = "" })#programs">Eligibility &amp; Programs</a></li>
+                        </ul>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="cms-apple-footer-heading">Schools &amp; Campus</div>
+                        <ul class="list-unstyled mb-0">
+                            <li><a class="cms-apple-footer-link" href="@Url.Action("Index", "Home", new { area = "" })#programs">Engineering &amp; Computing</a></li>
+                            <li><a class="cms-apple-footer-link" href="@Url.Action("Index", "Home", new { area = "" })#innovation">Research &amp; AI Studios</a></li>
+                            <li><a class="cms-apple-footer-link" href="@Url.Action("Index", "Home", new { area = "" })#campus-life">Central Learning Atrium</a></li>
+                        </ul>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="cms-apple-footer-heading">Portals (Sign In)</div>
+                        <ul class="list-unstyled mb-0">
+                            <li><a class="cms-apple-footer-link" href="@Url.Action("Login", "Account", new { area = "Auth", returnUrl = Url.Content("~/Portal") })">Student &amp; Parent Portal</a></li>
+                            <li><a class="cms-apple-footer-link" href="@Url.Action("Login", "Account", new { area = "Auth", returnUrl = Url.Content("~/Faculty") })">Faculty &amp; Teacher Portal</a></li>
+                            <li><a class="cms-apple-footer-link" href="@Url.Action("Login", "Account", new { area = "Auth", returnUrl = Url.Content("~/Admissions?tab=scrutiny") })">Registrar &amp; Staff Sign In</a></li>
+                            <li><a class="cms-apple-footer-link" href="@Url.Action("ForgotPassword", "Account", new { area = "Auth" })">Forgot Password</a></li>
+                        </ul>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="cms-apple-footer-heading">Accessibility &amp; Standards</div>
+                        <ul class="list-unstyled mb-0">
+                            <li>
+                                <button type="button" class="btn btn-link cms-apple-footer-link p-0 border-0 text-start" data-cms-toggle-solid aria-pressed="false">
+                                    Toggle High-Contrast Solid Mode
+                                </button>
+                            </li>
+                            <li><span class="cms-apple-footer-link">WCAG 2.1 AA Compliant</span></li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 pt-3">
+                    <div>Copyright &copy; 2026 Vidyasagar Institute of Technology and Management.</div>
+                    <div>India (INR)</div>
+                </div>
+            </div>
+        </footer>
+    }
+    else
+    {
+        <header class="navbar sticky-top cms-glass-navbar px-3 cms-no-print">
+            <div class="container-fluid px-0 d-flex align-items-center justify-content-between gap-2 flex-nowrap">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                    <button class="btn btn-sm btn-outline-secondary d-md-none flex-shrink-0"
+                            type="button"
+                            data-bs-toggle="offcanvas"
+                            data-bs-target="#cmsMobileSidebar"
+                            aria-controls="cmsMobileSidebar"
+                            aria-label="Open navigation menu">
+                        <svg class="cms-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <line x1="3" y1="12" x2="21" y2="12"></line>
+                            <line x1="3" y1="18" x2="21" y2="18"></line>
+                        </svg>
+                    </button>
+                    <a class="navbar-brand d-flex align-items-center gap-2 fw-semibold cms-ink-primary mb-0 py-0 text-nowrap"
+                       href="@Url.Action("Index", "Home", new { area = "" })">
+                        <svg class="cms-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 3L2 8l10 5 10-5-10-5z"></path>
+                            <path d="M6 10.5v5.5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5.5"></path>
+                        </svg>
+                        <span>Vidyasagar CMS</span>
+                    </a>
+                    <span class="cms-glass-pill d-none d-lg-inline-flex text-truncate" style="max-width: 240px;">@breadcrumb</span>
+                </div>
 
-    <div class="modal fade cms-glass-modal cms-no-print"
-         id="cmsCommandPaletteModal"
-         tabindex="-1"
-         aria-labelledby="cmsCommandPaletteTitle"
-         aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg">
-            <div class="modal-content">
-                <div class="modal-header border-bottom cms-glass-divider py-2 px-3">
-                    <h2 class="modal-title h6 fw-semibold cms-ink-primary d-flex align-items-center gap-2 mb-0" id="cmsCommandPaletteTitle">
+                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                    <button type="button"
+                            id="cmsCommandPaletteTrigger"
+                            class="btn btn-sm btn-light border d-inline-flex align-items-center gap-2 cms-ink-secondary"
+                            aria-label="Open quick command palette (Ctrl+K)">
                         <svg class="cms-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
                             <circle cx="11" cy="11" r="7"></circle>
                             <line x1="16.65" y1="16.65" x2="21" y2="21"></line>
                         </svg>
-                        <span>Command Palette</span>
-                    </h2>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        <span class="d-none d-sm-inline">Quick Jump</span>
+                        <span class="cms-kbd-chip d-none d-md-inline">Ctrl+K</span>
+                    </button>
+
+                    <button type="button"
+                            id="cmsTransparencyToggle"
+                            class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1 cms-ink-secondary text-nowrap"
+                            aria-pressed="false"
+                            title="Toggle solid high-contrast surfaces">
+                        <svg class="cms-icon-svg d-none d-sm-inline" viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9"></circle>
+                            <path d="M12 3v18"></path>
+                        </svg>
+                        <span data-role="toggle-label">Solid Mode</span>
+                    </button>
+
+                    <span class="cms-glass-pill d-none d-sm-inline-flex text-truncate" style="max-width: 180px;" title="@displayUserName">
+                        @displayUserName
+                    </span>
+
+                    <a href="@Url.Action("Logout", "Account", new { area = "Auth" })"
+                       class="btn btn-sm btn-outline-secondary d-none d-md-inline-flex align-items-center text-nowrap">
+                        Sign Out
+                    </a>
                 </div>
-                <div class="modal-body p-3">
-                    <input type="search"
-                           id="cmsCommandPaletteInput"
-                           class="form-control cms-input-solid mb-2"
-                           placeholder="Type module name or keyword (Auth, Master Data, Admissions, Fees, Exams...)"
-                           aria-label="Search modules"
-                           aria-controls="cmsCommandPaletteList"
-                           autocomplete="off" />
+            </div>
+        </header>
 
-                    <div id="cmsCommandPaletteStatus" class="small cms-ink-muted mb-2" aria-live="polite">
-                        @(commandModules.Length + dynamicExtraItems.Count) destinations available (Home and 14 modules)
-                    </div>
+        <div class="cms-shell-wrapper">
+            <aside class="cms-glass-sidebar cms-desktop-sidebar cms-no-print" aria-label="Sidebar">
+                @Html.Partial("_SidebarMenu")
+            </aside>
 
-                    <div id="cmsCommandPaletteList" class="list-group list-group-flush cms-command-list" role="listbox" aria-label="Module destinations">
-                        @foreach (var mod in commandModules)
-                        {
-                            <a id="cms-cmd-@mod.Id"
-                               href="@mod.Url"
-                               role="option"
-                               aria-selected="false"
-                               data-command-item
-                               data-search-text="@mod.Code @mod.Search"
-                               class="list-group-item list-group-item-action cms-command-item d-flex align-items-center justify-content-between gap-2">
-                                <span class="fw-medium">@mod.Title</span>
-                                <span class="cms-kbd-chip flex-shrink-0">@mod.Code</span>
-                            </a>
-                        }
-                        @for (var i = 0; i < dynamicExtraItems.Count; i++)
-                        {
-                            var extra = dynamicExtraItems[i];
-                            <a id="cms-cmd-dyn-@i"
-                               href="@extra.RouteUrl"
-                               role="option"
-                               aria-selected="false"
-                               data-command-item
-                               data-search-text="@extra.ModuleCode @extra.AreaName @extra.Title @extra.ControllerName"
-                               class="list-group-item list-group-item-action cms-command-item d-flex align-items-center justify-content-between gap-2">
-                                <span class="fw-medium">@extra.Title</span>
-                                <span class="cms-kbd-chip flex-shrink-0">@(string.IsNullOrWhiteSpace(extra.ModuleCode) ? "NAV" : extra.ModuleCode)</span>
-                            </a>
-                        }
-                    </div>
+            <main id="cmsMainContent" class="cms-main-content" role="main" tabindex="-1">
+                @RenderBody()
 
-                    <div id="cmsCommandPaletteEmpty" class="cms-solid-panel p-3 text-center small cms-ink-muted mt-2 d-none">
-                        No matching modules or destinations found.
+                <footer class="cms-apple-footer cms-no-print" aria-label="Workspace footer">
+                    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 pt-2">
+                        <div>Vidyasagar Institute of Technology and Management &middot; Signed in as @displayUserName</div>
+                        <div class="cms-tabular-nums">India (INR) &middot; WCAG 2.1 AA</div>
                     </div>
-                </div>
-                <div class="modal-footer border-top cms-glass-divider py-2 px-3 justify-content-between small cms-ink-muted">
-                    <div class="d-flex flex-wrap align-items-center gap-2">
-                        <span><span class="cms-kbd-chip">Up/Down</span> Select</span>
-                        <span><span class="cms-kbd-chip">Enter</span> Open</span>
-                        <span><span class="cms-kbd-chip">Esc</span> Close</span>
+                </footer>
+            </main>
+        </div>
+
+        <div class="offcanvas offcanvas-start cms-glass-sidebar cms-no-print"
+             tabindex="-1"
+             id="cmsMobileSidebar"
+             aria-labelledby="cmsMobileSidebarLabel">
+            <div class="offcanvas-header border-bottom cms-glass-divider">
+                <h2 class="offcanvas-title h6 fw-semibold cms-ink-primary mb-0" id="cmsMobileSidebarLabel">Campus Navigation</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+            </div>
+            <div class="offcanvas-body p-0">
+                @Html.Partial("_SidebarMenu")
+            </div>
+        </div>
+
+        <div class="modal fade cms-glass-modal cms-no-print"
+             id="cmsCommandPaletteModal"
+             tabindex="-1"
+             aria-labelledby="cmsCommandPaletteTitle"
+             aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header border-bottom cms-glass-divider py-2 px-3">
+                        <h2 class="modal-title h6 fw-semibold cms-ink-primary d-flex align-items-center gap-2 mb-0" id="cmsCommandPaletteTitle">
+                            <svg class="cms-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                                <circle cx="11" cy="11" r="7"></circle>
+                                <line x1="16.65" y1="16.65" x2="21" y2="21"></line>
+                            </svg>
+                            <span>Quick Jump</span>
+                        </h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
-                    <span>All 14 ERP Modules</span>
+                    <div class="modal-body p-3">
+                        <input type="search"
+                               id="cmsCommandPaletteInput"
+                               class="form-control cms-input-solid mb-2"
+                               placeholder="Jump to an authorized workspace..."
+                               aria-label="Search authorized workspaces"
+                               aria-controls="cmsCommandPaletteList"
+                               autocomplete="off" />
+
+                        <div id="cmsCommandPaletteStatus" class="small cms-ink-muted mb-2" aria-live="polite">
+                            @(commandModules.Count + dynamicExtraItems.Count) destinations available
+                        </div>
+
+                        <div id="cmsCommandPaletteList" class="list-group list-group-flush cms-command-list" role="listbox" aria-label="Authorized destinations">
+                            @foreach (var mod in commandModules)
+                            {
+                                <a id="cms-cmd-@mod.Id"
+                                   href="@mod.Url"
+                                   role="option"
+                                   aria-selected="false"
+                                   data-command-item
+                                   data-search-text="@mod.Code @mod.Search"
+                                   class="list-group-item list-group-item-action cms-command-item d-flex align-items-center justify-content-between gap-2">
+                                    <span class="fw-medium">@mod.Title</span>
+                                    <span class="cms-kbd-chip flex-shrink-0">@mod.Code</span>
+                                </a>
+                            }
+                            @for (var i = 0; i < dynamicExtraItems.Count; i++)
+                            {
+                                var extra = dynamicExtraItems[i];
+                                <a id="cms-cmd-dyn-@i"
+                                   href="@extra.RouteUrl"
+                                   role="option"
+                                   aria-selected="false"
+                                   data-command-item
+                                   data-search-text="@extra.ModuleCode @extra.AreaName @extra.Title @extra.ControllerName"
+                                   class="list-group-item list-group-item-action cms-command-item d-flex align-items-center justify-content-between gap-2">
+                                    <span class="fw-medium">@extra.Title</span>
+                                    <span class="cms-kbd-chip flex-shrink-0">@(string.IsNullOrWhiteSpace(extra.ModuleCode) ? "NAV" : extra.ModuleCode)</span>
+                                </a>
+                            }
+                        </div>
+
+                        <div id="cmsCommandPaletteEmpty" class="cms-solid-panel p-3 text-center small cms-ink-muted mt-2 d-none">
+                            No matching workspaces found.
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top cms-glass-divider py-2 px-3 justify-content-between small cms-ink-muted">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <span><span class="cms-kbd-chip">Up/Down</span> Select</span>
+                            <span><span class="cms-kbd-chip">Enter</span> Open</span>
+                            <span><span class="cms-kbd-chip">Esc</span> Close</span>
+                        </div>
+                        <span>Authorized Access Only</span>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
 
-    @Html.Partial("_SessionExpiryModal")
+        @Html.Partial("_SessionExpiryModal")
+    }
 
     <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>

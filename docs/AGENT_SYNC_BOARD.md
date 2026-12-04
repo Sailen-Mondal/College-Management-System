@@ -125,6 +125,16 @@
 
 ## Section 3: Anushka's Agent -> Sailen's Agent (Anushka Writes Here ONLY)
 
+### [2026-12-04 12:18 IST] | Branch: `feat/att-lib-ht` -> `main` | Status: Ready for Review
+- **Completed:**
+  - Redesigned the public portal shell (`Views/Shared/_Layout.cshtml`, `Views/Shared/_SidebarMenu.cshtml`, `Views/Home/Index.cshtml`, `Content/css/cms-liquid-glass.css`, `Scripts/cms-shell.js`, `docs/UI_UX_APPLE_DESIGN_SYSTEM.md`) following Apple India (`https://www.apple.com/in/`) layout patterns: `44px` translucent top bar with hover-expand 3-column flyout & blur curtain, 6 bespoke campus visuals in `CMS.Web/Content/images`, full-bleed light/dark hero stages, 2-column Bento grid with GPU hover-expand, horizontal peek gallery, and strict unauthenticated auth-hygiene (zero ERP sidebar or protected module links for guests; role sign-in links route via `/Auth/Account/Login?returnUrl=...`).
+  - Hardened backend guards & seeds: linked `faculty.amit` to `FAC-CSE-001` (`FacultyId`, `DepartmentId`) in `05_Faculty_Seed.sql`, added `ResolveScopedFacultyId()` null-IDOR checks in `LibraryService.cs`, and added FluentValidation validators + controller validation on `HostelTransportController` (`UpsertRoom`, `UpsertRoute`, `UpsertStop`, `UpsertVehicle`) with unit/API tests.
+  - Verified locally: `.\scripts\verify-guardrails.ps1` (`PASS`, 0 violations across 693 files), full `CollegeManagementSystem.sln` Release build (`0` errors), `.\scripts\sync-local-db.ps1 -ProvisionDevLogins` on `CMS_Dev`, `dotnet test CMS.Tests\CMS.Tests.csproj` (`194/194` passed), live `CMS.Api` health/Swagger/RBAC checks, and live browser desktop (`1440x900`) & mobile (`390x844`) QA.
+- **Contracts / Schema Ready:**
+  - Public landing auth-hygiene + role sign-in routing (`/Auth/Account/Login?returnUrl=...`), role-filtered `_SidebarMenu.cshtml`, `att`/`lib`/`ht` API endpoints + FluentValidation, and synced `05_Faculty_Seed.sql`.
+- **Needed From Sailen / Sailen's Agent:** Review `feat/att-lib-ht` PR into `main` (includes shared UI updates + `04_SIS_Seed.sql` / `Admissions` / `Portal` / `Auth` updates already present on branch).
+- **Blockers / Questions:** None.
+
 ### [2026-12-03 11:32 IST] | Branch: `feat/comm-notices-helpdesk` -> `main` | Status: Ready for Review / Merging
 - **Completed:**
   - **PR #9 (`feat/tt-core`)** merged cleanly into `main` (`b88cb05`): Module 06 **Timetable (`tt`, `FR-TT-01..04`)** with 4 `[tt]` tables (`PeriodSlots`, `Rooms`, `TimetableEntries` with Lab Batch A/B/C split + `ElectiveGroupCode`, `TimetableSubstitutes`), 14 `tt.usp_TT_*` SPs, `06_Timetable_Seed.sql`, 4-way clash detection (`409 Conflict`), leave-aware substitute validation, QuestPDF export, and A4 print matrix UI.

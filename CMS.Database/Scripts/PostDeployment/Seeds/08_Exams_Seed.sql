@@ -1,6 +1,60 @@
--- Author: Sailen Mondal & Anushka
--- Date: 2026-12-02
--- Purpose: Idempotent Phase 0 seed stub for Exams & Results menus, exam types, and CBCS grade mappings.
+-- Author: Anushka
+-- Date: 2026-12-03
+-- Purpose: Idempotent MERGE seed data for Indian Exam Types, Semester 1 Exam Cycle, Date Sheet, and sample Marks (FR-EXM-01..08).
 
-PRINT N'[08_Exams_Seed] Phase 0 stub ready (Sprint 4 will seed Exam types and menus via MERGE).';
+DECLARE @ActiveYearId BIGINT = (SELECT [AcademicYearId] FROM [mst].[AcademicYears] WHERE [YearCode] = N'2026-27');
+DECLARE @RegId BIGINT = (SELECT TOP (1) [RegulationId] FROM [mst].[Regulations] ORDER BY [RegulationId] ASC);
+DECLARE @Cs101Id BIGINT = (SELECT [CourseId] FROM [mst].[Courses] WHERE [CourseCode] = N'CS101');
+DECLARE @Fac1Id BIGINT = (SELECT [FacultyId] FROM [fac].[FacultyProfiles] WHERE [EmployeeCode] = N'FAC-CSE-001');
+DECLARE @Room1Id BIGINT = (SELECT TOP (1) [RoomId] FROM [tt].[Rooms] WHERE [IsActive] = 1 ORDER BY [RoomId] ASC);
+
+MERGE INTO [exam].[ExamTypes] AS target
+USING (VALUES
+    (N'CIA',    N'Continuous Internal Assessment', CAST(20.00 AS DECIMAL(5, 2)), CAST(20.00 AS DECIMAL(6, 2)),  CAST(40.00 AS DECIMAL(5, 2))),
+    (N'MID',    N'Mid-Semester Examination',       CAST(20.00 AS DECIMAL(5, 2)), CAST(30.00 AS DECIMAL(6, 2)),  CAST(40.00 AS DECIMAL(5, 2))),
+    (N'PRAC',   N'Practical / Lab Viva',           CAST(10.00 AS DECIMAL(5, 2)), CAST(50.00 AS DECIMAL(6, 2)),  CAST(40.00 AS DECIMAL(5, 2))),
+    (N'SEMEND', N'End-Semester Theory Exam',       CAST(50.00 AS DECIMAL(5, 2)), CAST(100.00 AS DECIMAL(6, 2)), CAST(40.00 AS DECIMAL(5, 2)))
+) AS src ([TypeCode], [TypeName], [WeightagePercent], [MaxMarks], [PassingPercent])
+ON target.[TypeCode] = src.[TypeCode]
+WHEN NOT MATCHED THEN
+    INSERT ([TypeCode], [TypeName], [WeightagePercent], [MaxMarks], [PassingPercent], [IsActive])
+    VALUES (src.[TypeCode], src.[TypeName], src.[WeightagePercent], src.[MaxMarks], src.[PassingPercent], 1);
+
+IF @ActiveYearId IS NOT NULL AND @RegId IS NOT NULL
+BEGIN
+    MERGE INTO [exam].[ExamCycles] AS target
+    USING (VALUES
+        (N'DEC-2026-SEM1', N'Odd Semester 1 End-Term 2026', @ActiveYearId, 1, @RegId, CAST('2026-12-01' AS DATE), CAST('2026-12-20' AS DATE))
+    ) AS src ([CycleCode], [CycleName], [AcademicYearId], [SemesterNumber], [RegulationId], [StartDate], [EndDate])
+    ON target.[CycleCode] = src.[CycleCode]
+    WHEN NOT MATCHED THEN
+        INSERT ([CycleCode], [CycleName], [AcademicYearId], [SemesterNumber], [RegulationId], [StartDate], [EndDate], [ResultsPublished], [IsActive])
+        VALUES (src.[CycleCode], src.[CycleName], src.[AcademicYearId], src.[SemesterNumber], src.[RegulationId], src.[StartDate], src.[EndDate], 0, 1);
+
+    DECLARE @CycleId BIGINT = (SELECT [ExamCycleId] FROM [exam].[ExamCycles] WHERE [CycleCode] = N'DEC-2026-SEM1');
+    DECLARE @SemEndId BIGINT = (SELECT [ExamTypeId] FROM [exam].[ExamTypes] WHERE [TypeCode] = N'SEMEND');
+
+    IF @CycleId IS NOT NULL AND @SemEndId IS NOT NULL AND @Cs101Id IS NOT NULL AND @Room1Id IS NOT NULL AND @Fac1Id IS NOT NULL
+    BEGIN
+        MERGE INTO [exam].[ExamDateSheets] AS target
+        USING (SELECT @CycleId AS [ExamCycleId], @SemEndId AS [ExamTypeId], @Cs101Id AS [CourseId]) AS src
+        ON target.[ExamCycleId] = src.[ExamCycleId] AND target.[ExamTypeId] = src.[ExamTypeId] AND target.[CourseId] = src.[CourseId]
+        WHEN NOT MATCHED THEN
+            INSERT ([ExamCycleId], [ExamTypeId], [CourseId], [ExamDate], [SessionSlot], [RoomId], [InvigilatorFacultyId])
+            VALUES (@CycleId, @SemEndId, @Cs101Id, CAST('2026-12-05' AS DATE), N'FN', @Room1Id, @Fac1Id);
+
+        MERGE INTO [exam].[ExamMarks] AS target
+        USING (VALUES
+            (@CycleId, @SemEndId, @Cs101Id, CAST(1001 AS BIGINT), N'VITM26CSE001', N'Rahul Sharma',   CAST(100.00 AS DECIMAL(6, 2)), CAST(88.00 AS DECIMAL(6, 2)), 0, 0),
+            (@CycleId, @SemEndId, @Cs101Id, CAST(1002 AS BIGINT), N'VITM26CSE002', N'Priya Banerjee', CAST(100.00 AS DECIMAL(6, 2)), CAST(76.00 AS DECIMAL(6, 2)), 0, 0),
+            (@CycleId, @SemEndId, @Cs101Id, CAST(1003 AS BIGINT), N'VITM26CSE003', N'Amitava Roy',    CAST(100.00 AS DECIMAL(6, 2)), CAST(64.00 AS DECIMAL(6, 2)), 0, 0)
+        ) AS src ([ExamCycleId], [ExamTypeId], [CourseId], [StudentId], [EnrolmentNo], [StudentName], [MaxMarks], [MarksObtained], [IsAbsent], [IsUfmHold])
+        ON target.[ExamCycleId] = src.[ExamCycleId] AND target.[ExamTypeId] = src.[ExamTypeId] AND target.[CourseId] = src.[CourseId] AND target.[StudentId] = src.[StudentId]
+        WHEN NOT MATCHED THEN
+            INSERT ([ExamCycleId], [ExamTypeId], [CourseId], [StudentId], [EnrolmentNo], [StudentName], [MaxMarks], [MarksObtained], [IsAbsent], [IsUfmHold], [IsLocked], [SubmittedByFacultyId])
+            VALUES (src.[ExamCycleId], src.[ExamTypeId], src.[CourseId], src.[StudentId], src.[EnrolmentNo], src.[StudentName], src.[MaxMarks], src.[MarksObtained], src.[IsAbsent], src.[IsUfmHold], 0, @Fac1Id);
+    END
+END
+
+PRINT N'[08_Exams_Seed] Idempotent Indian Exams & Marks baseline applied.';
 GO

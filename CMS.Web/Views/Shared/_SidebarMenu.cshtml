@@ -3,6 +3,7 @@
 @using System.Linq
 @using System.Web
 @using CMS.Models.Auth
+@using CMS.Models.Common
 @functions {
     private static IHtmlString RenderModuleIcon(string key)
     {
@@ -104,7 +105,7 @@
     var activeArea = (ViewContext.RouteData.DataTokens["area"] as string) ?? string.Empty;
     var activeController = (ViewContext.RouteData.Values["controller"] as string) ?? string.Empty;
 
-    var defaultModules = new[]
+    var allModules = new[]
     {
         new MenuItemDto { MenuItemId = 1, ModuleCode = "AUTH", Title = "Auth and RBAC", AreaName = "Auth", RouteUrl = Url.Content("~/Auth") },
         new MenuItemDto { MenuItemId = 2, ModuleCode = "MST", Title = "Master Data", AreaName = "MasterData", RouteUrl = Url.Content("~/MasterData") },
@@ -121,6 +122,33 @@
         new MenuItemDto { MenuItemId = 13, ModuleCode = "POR", Title = "Student Portal", AreaName = "Portal", RouteUrl = Url.Content("~/Portal") },
         new MenuItemDto { MenuItemId = 14, ModuleCode = "RPT", Title = "Reports and Audit", AreaName = "Reports", RouteUrl = Url.Content("~/Reports") }
     };
+
+    var isFullAdmin = Request.IsAuthenticated && User != null && (User.IsInRole(SecurityConstants.SUPER_ADMIN) || User.IsInRole(SecurityConstants.PRINCIPAL) || User.IsInRole(SecurityConstants.REGISTRAR));
+    var defaultModules = new List<MenuItemDto>();
+    if (Request.IsAuthenticated && User != null)
+    {
+        foreach (var mod in allModules)
+        {
+            if (isFullAdmin)
+            {
+                defaultModules.Add(mod);
+                continue;
+            }
+            var code = mod.ModuleCode;
+            bool allow = false;
+            if (User.IsInRole(SecurityConstants.HOD) && (code == "SIS" || code == "FAC" || code == "TT" || code == "ATT" || code == "EXAM" || code == "LIB" || code == "COMM")) { allow = true; }
+            if (User.IsInRole(SecurityConstants.FACULTY) && (code == "FAC" || code == "TT" || code == "ATT" || code == "EXAM" || code == "LIB" || code == "COMM")) { allow = true; }
+            if (User.IsInRole(SecurityConstants.EXAM_CONTROLLER) && (code == "EXAM" || code == "SIS" || code == "TT" || code == "COMM" || code == "RPT")) { allow = true; }
+            if (User.IsInRole(SecurityConstants.ACCOUNTANT) && (code == "FEE" || code == "ADM" || code == "SIS" || code == "HT" || code == "RPT")) { allow = true; }
+            if (User.IsInRole(SecurityConstants.LIBRARIAN) && (code == "LIB" || code == "COMM")) { allow = true; }
+            if (User.IsInRole(SecurityConstants.WARDEN) && (code == "HT" || code == "COMM")) { allow = true; }
+            if ((User.IsInRole(SecurityConstants.STUDENT) || User.IsInRole(SecurityConstants.PARENT)) && (code == "POR" || code == "LIB" || code == "COMM" || code == "ADM")) { allow = true; }
+            if (allow)
+            {
+                defaultModules.Add(mod);
+            }
+        }
+    }
 
     var itemsToRender = (dynamicMenu != null && dynamicMenu.Any())
         ? dynamicMenu
@@ -140,11 +168,11 @@
             <rect x="14" y="14" width="7" height="7" rx="1"></rect>
             <rect x="3" y="14" width="7" height="7" rx="1"></rect>
         </svg>
-        <span>ERP Overview</span>
+        <span>Campus Home</span>
     </a>
 
     <div class="px-2 pt-3 pb-1">
-        <span class="text-uppercase fw-semibold cms-ink-muted cms-nav-section-label">14 ERP Modules</span>
+        <span class="text-uppercase fw-semibold cms-ink-muted cms-nav-section-label">Workspaces</span>
     </div>
 
     @foreach (var item in itemsToRender)

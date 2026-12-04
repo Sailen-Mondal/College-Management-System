@@ -154,6 +154,12 @@
   <!-- ========================================================================= -->
   <ItemGroup Label="Core_Content">
     <Content Include="Content\css\cms-liquid-glass.css" />
+    <Content Include="Content\images\hero-campus-light.jpg" />
+    <Content Include="Content\images\hero-lab-dark.jpg" />
+    <Content Include="Content\images\tile-academics.jpg" />
+    <Content Include="Content\images\tile-faculty-portal.jpg" />
+    <Content Include="Content\images\tile-library.jpg" />
+    <Content Include="Content\images\tile-student-campus.jpg" />
     <Content Include="Global.asax" />
     <Content Include="Scripts\cms-shell.js" />
     <Content Include="Views\Error\Forbidden.cshtml" />
@@ -222,19 +228,25 @@
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_Admissions_Compile">
     <Compile Include="Areas\Admissions\AdmissionsAreaRegistration.cs" />
+    <Compile Include="Areas\Admissions\Controllers\HomeController.cs" />
+    <Compile Include="Areas\Admissions\Models\AdmissionsWorkspaceViewModel.cs" />
   </ItemGroup>
 
   <!-- ========================================================================= -->
   <!-- Module 03: Admissions Content                                             -->
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_Admissions_Content">
+    <Content Include="Areas\Admissions\Views\Home\Index.cshtml" />
     <Content Include="Areas\Admissions\Views\web.config" />
+    <Content Include="Areas\Admissions\Views\_ViewStart.cshtml" />
   </ItemGroup>
 
   <!-- ========================================================================= -->
   <!-- Module 04: Students (Owner: Sailen)                                       -->
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_Students_Compile">
+    <Compile Include="Areas\Students\Controllers\HomeController.cs" />
+    <Compile Include="Areas\Students\Models\StudentsWorkspaceViewModel.cs" />
     <Compile Include="Areas\Students\StudentsAreaRegistration.cs" />
   </ItemGroup>
 
@@ -242,7 +254,9 @@
   <!-- Module 04: Students Content                                               -->
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_Students_Content">
+    <Content Include="Areas\Students\Views\Home\Index.cshtml" />
     <Content Include="Areas\Students\Views\web.config" />
+    <Content Include="Areas\Students\Views\_ViewStart.cshtml" />
   </ItemGroup>
 
   <!-- ========================================================================= -->
@@ -287,12 +301,16 @@
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_Attendance_Compile">
     <Compile Include="Areas\Attendance\AttendanceAreaRegistration.cs" />
+    <Compile Include="Areas\Attendance\Controllers\HomeController.cs" />
+    <Compile Include="Areas\Attendance\Models\AttendanceWorkspaceViewModel.cs" />
   </ItemGroup>
 
   <!-- ========================================================================= -->
   <!-- Module 07: Attendance Content                                             -->
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_Attendance_Content">
+    <Content Include="Areas\Attendance\Views\Home\Index.cshtml" />
+    <Content Include="Areas\Attendance\Views\_ViewStart.cshtml" />
     <Content Include="Areas\Attendance\Views\web.config" />
   </ItemGroup>
 
@@ -300,56 +318,72 @@
   <!-- Module 08: Exams (Owner: Sailen)                                          -->
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_Exams_Compile">
+    <Compile Include="Areas\Exams\Controllers\HomeController.cs" />
     <Compile Include="Areas\Exams\ExamsAreaRegistration.cs" />
+    <Compile Include="Areas\Exams\Models\ExamWorkspaceViewModel.cs" />
   </ItemGroup>
 
   <!-- ========================================================================= -->
   <!-- Module 08: Exams Content                                                  -->
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_Exams_Content">
+    <Content Include="Areas\Exams\Views\Home\Index.cshtml" />
     <Content Include="Areas\Exams\Views\web.config" />
+    <Content Include="Areas\Exams\Views\_ViewStart.cshtml" />
   </ItemGroup>
 
   <!-- ========================================================================= -->
   <!-- Module 09: Fees (Owner: Sailen)                                           -->
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_Fees_Compile">
+    <Compile Include="Areas\Fees\Controllers\HomeController.cs" />
     <Compile Include="Areas\Fees\FeesAreaRegistration.cs" />
+    <Compile Include="Areas\Fees\Models\FeeWorkspaceViewModel.cs" />
   </ItemGroup>
 
   <!-- ========================================================================= -->
   <!-- Module 09: Fees Content                                                   -->
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_Fees_Content">
+    <Content Include="Areas\Fees\Views\Home\Index.cshtml" />
     <Content Include="Areas\Fees\Views\web.config" />
+    <Content Include="Areas\Fees\Views\_ViewStart.cshtml" />
   </ItemGroup>
 
   <!-- ========================================================================= -->
   <!-- Module 10: Library (Owner: Anushka)                                       -->
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_Library_Compile">
+    <Compile Include="Areas\Library\Controllers\HomeController.cs" />
     <Compile Include="Areas\Library\LibraryAreaRegistration.cs" />
+    <Compile Include="Areas\Library\Models\LibraryWorkspaceViewModel.cs" />
   </ItemGroup>
 
   <!-- ========================================================================= -->
   <!-- Module 10: Library Content                                                -->
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_Library_Content">
+    <Content Include="Areas\Library\Views\Home\Index.cshtml" />
     <Content Include="Areas\Library\Views\web.config" />
+    <Content Include="Areas\Library\Views\_ViewStart.cshtml" />
   </ItemGroup>
 
   <!-- ========================================================================= -->
   <!-- Module 11: HostelTransport (Owner: Anushka)                               -->
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_HostelTransport_Compile">
+    <Compile Include="Areas\HostelTransport\Controllers\HomeController.cs" />
     <Compile Include="Areas\HostelTransport\HostelTransportAreaRegistration.cs" />
+    <Compile Include="Areas\HostelTransport\Models\HostelTransportWorkspaceViewModel.cs" />
   </ItemGroup>
 
   <!-- ========================================================================= -->
   <!-- Module 11: HostelTransport Content                                        -->
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_HostelTransport_Content">
+    <Content Include="Areas\HostelTransport\Views\Home\Index.cshtml" />
     <Content Include="Areas\HostelTransport\Views\web.config" />
+    <Content Include="Areas\HostelTransport\Views\_ViewStart.cshtml" />
   </ItemGroup>
 
   <!-- ========================================================================= -->
@@ -379,6 +413,8 @@
   <!-- Module 13: Portal (Owner: Sailen)                                         -->
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_Portal_Compile">
+    <Compile Include="Areas\Portal\Controllers\HomeController.cs" />
+    <Compile Include="Areas\Portal\Models\PortalWorkspaceViewModel.cs" />
     <Compile Include="Areas\Portal\PortalAreaRegistration.cs" />
   </ItemGroup>
 
@@ -386,6 +422,8 @@
   <!-- Module 13: Portal Content                                                 -->
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_Portal_Content">
+    <Content Include="Areas\Portal\Views\Home\Index.cshtml" />
+    <Content Include="Areas\Portal\Views\_ViewStart.cshtml" />
     <Content Include="Areas\Portal\Views\web.config" />
   </ItemGroup>
 
@@ -394,7 +432,9 @@
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_Reports_Compile">
     <Compile Include="Areas\Reports\Controllers\HomeController.cs" />
+    <Compile Include="Areas\Reports\Controllers\MisController.cs" />
     <Compile Include="Areas\Reports\Models\AuditLogViewerViewModel.cs" />
+    <Compile Include="Areas\Reports\Models\MisAndDpdpViewModel.cs" />
     <Compile Include="Areas\Reports\ReportsAreaRegistration.cs" />
   </ItemGroup>
 
@@ -403,6 +443,7 @@
   <!-- ========================================================================= -->
   <ItemGroup Label="Area_Reports_Content">
     <Content Include="Areas\Reports\Views\Home\Index.cshtml" />
+    <Content Include="Areas\Reports\Views\Mis\Index.cshtml" />
     <Content Include="Areas\Reports\Views\_ViewStart.cshtml" />
     <Content Include="Areas\Reports\Views\web.config" />
   </ItemGroup>

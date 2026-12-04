@@ -1,0 +1,84 @@
+@using System.Globalization
+@model CMS.Web.Areas.Reports.Models.MisAndDpdpViewModel
+@{
+    ViewBag.Title = "MIS Dashboards, NAAC Reports and DPDP Workbench";
+    ViewBag.Breadcrumb = "Reports / MIS & DPDP";
+    var k = Model.Kpis;
+}
+
+<section class="cms-glass-surface p-4 mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+        <div>
+            <p class="text-uppercase fw-semibold cms-ink-muted mb-1" style="font-size: 0.75rem; letter-spacing: 0.06em;">
+                Institutional Analytics &amp; Compliance
+            </p>
+            <h1 class="h3 fw-bold cms-ink-primary mb-1">MIS Analytics &amp; DPDP Compliance</h1>
+            <p class="cms-ink-secondary mb-0">
+                Active Students: <strong>@k.ActiveStudents</strong> | Active Faculty: <strong>@k.ActiveFaculty</strong> | Fee Collected: <strong>@k.TotalFeeCollectedInr.ToString("N2", CultureInfo.InvariantCulture) INR</strong>
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 cms-no-print">
+            <a class="btn btn-sm btn-light border cms-ink-secondary" href="@Url.Action("ExportNaacExcel")">NAAC Excel</a>
+            <a class="btn btn-sm btn-light border cms-ink-secondary" href="@Url.Action("ExportNaacPdf")">NAAC PDF</a>
+            <a class="btn btn-sm btn-light border cms-ink-secondary" href="@Url.Action("Index", "Home")">Audit Log Viewer</a>
+        </div>
+    </div>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+{
+    <div class="alert alert-success border shadow-sm mb-3" role="status">@Model.StatusMessage</div>
+}
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="alert alert-warning border shadow-sm mb-3" role="alert">@Model.ErrorMessage</div>
+}
+
+<section class="cms-solid-panel p-3 mb-3">
+    <h2 class="h6 fw-bold cms-ink-primary mb-2">NAAC / AICTE Program Profile</h2>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Code</th><th>Program Name</th><th>Level</th><th>Department</th><th class="text-end">Enrolled</th><th class="text-end">Faculty</th><th class="text-end">Admitted</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model.NaacPrograms)
+                {
+                    <tr>
+                        <td class="font-monospace small">@p.ProgramCode</td>
+                        <td>@p.ProgramName</td>
+                        <td>@p.DegreeLevel</td>
+                        <td>@p.DepartmentCode</td>
+                        <td class="text-end">@p.EnrolledStudents</td>
+                        <td class="text-end">@p.DepartmentFaculty</td>
+                        <td class="text-end">@p.AdmissionsConverted</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="cms-solid-panel p-3 mb-3">
+    <h2 class="h6 fw-bold cms-ink-primary mb-2">DPDP Act 2023 Consent Ledger &amp; Two-Tier PII Erasure</h2>
+    <div class="table-responsive mb-3">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Subject</th><th>Scope</th><th>Granted</th><th>Adult Self-Consent</th><th>Recorded</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model.Consents)
+                {
+                    <tr>
+                        <td>@c.SubjectName</td>
+                        <td>@c.ConsentScope</td>
+                        <td>@(c.IsGranted ? "Granted" : "Withdrawn")</td>
+                        <td>@(c.IsAdultSelfConsent ? "Yes (Self)" : "Guardian: " + (c.GuardianName ?? "-"))</td>
+                        <td>@c.RecordedAtUtc.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <h3 class="h6 fw-semibold cms-ink-secondary">Erasure Requests Processed: @Model.Erasures.Count</h3>
+</section>

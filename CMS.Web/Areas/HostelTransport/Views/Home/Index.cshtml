@@ -1,0 +1,292 @@
+@using System.Globalization
+@model CMS.Web.Areas.HostelTransport.Models.HostelTransportWorkspaceViewModel
+@{
+    ViewBag.Title = "Hostel and Transport Operations";
+    ViewBag.Breadcrumb = "Hostel & Transport";
+    string tab = Model.ActiveTab ?? "hostels";
+    long yearVal = Model.SelectedAcademicYearId ?? 1;
+}
+
+<section class="cms-glass-surface p-4 mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+        <div>
+            <p class="text-uppercase fw-semibold cms-ink-muted mb-1" style="font-size: 0.75rem; letter-spacing: 0.06em;">
+                Campus Residential &amp; Transport Services
+            </p>
+            <h1 class="h3 fw-bold cms-ink-primary mb-1">Hostel and Transport Workspace</h1>
+            <p class="cms-ink-secondary mb-0">
+                Hostels: <strong>@Model.Hostels.Count</strong> | Hostel Residents: <strong>@Model.HostelAllocations.Count</strong> | Bus Routes: <strong>@Model.Routes.Count</strong> | Bus Passes: <strong>@Model.TransportAllocations.Count</strong>
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 cms-no-print">
+            @if (!Model.ApiConnected)
+            {
+                <span class="cms-glass-pill text-danger border-danger">Service Offline</span>
+            }
+        </div>
+    </div>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+{
+    <div class="alert alert-success border shadow-sm mb-3" role="status">@Model.StatusMessage</div>
+}
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="alert alert-warning border shadow-sm mb-3" role="alert">@Model.ErrorMessage</div>
+}
+
+<ul class="nav nav-tabs mb-3 cms-no-print" role="tablist">
+    <li class="nav-item">
+        <a class="nav-link @(tab == "hostels" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "hostels", academicYearId = Model.SelectedAcademicYearId })">Hostels &amp; Beds</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(tab == "charges" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "charges", academicYearId = Model.SelectedAcademicYearId })">Hostel &amp; Mess Charges</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(tab == "transport" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "transport", academicYearId = Model.SelectedAcademicYearId })">Transport Routes &amp; Passes</a>
+    </li>
+</ul>
+
+@if (tab == "hostels")
+{
+    <section class="cms-solid-panel p-3 mb-3 cms-no-print">
+        <h2 class="h6 fw-bold cms-ink-primary mb-2">Allocate Hostel Bed</h2>
+        @using (Html.BeginForm("AllocateHostelBed", "Home", new { area = "HostelTransport" }, FormMethod.Post, new { @class = "row g-2 align-items-end" }))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="AcademicYearId" value="@yearVal" />
+            <div class="col-12 col-md-3">
+                <label class="form-label small fw-semibold cms-ink-secondary">Room</label>
+                <select name="RoomId" class="form-select form-select-sm border-secondary" required>
+                    @foreach (var r in Model.HostelRooms)
+                    {
+                        <option value="@r.RoomId">@r.HostelCode - @r.BlockName / @r.RoomNumber (@r.AvailableBeds free)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-md-2">
+                <input type="number" name="StudentId" class="form-control form-control-sm border-secondary" placeholder="StudentId" required />
+            </div>
+            <div class="col-12 col-md-2">
+                <input name="EnrolmentNo" class="form-control form-control-sm border-secondary" placeholder="EnrolmentNo" required />
+            </div>
+            <div class="col-12 col-md-3">
+                <input name="StudentName" class="form-control form-control-sm border-secondary" placeholder="Student Name" required />
+            </div>
+            <div class="col-12 col-md-2">
+                <button type="submit" class="btn btn-sm btn-primary w-100">Allocate Bed</button>
+            </div>
+        }
+    </section>
+
+    <section class="cms-solid-panel p-3 mb-3">
+        <h2 class="h6 fw-bold cms-ink-primary mb-2">Hostel Occupancy Summary</h2>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Code</th>
+                        <th>Hostel Name</th>
+                        <th>Type</th>
+                        <th>Warden</th>
+                        <th class="text-end">Rent (INR)</th>
+                        <th class="text-end">Mess (INR)</th>
+                        <th class="text-end">Occupied / Capacity</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var h in Model.Hostels)
+                    {
+                        <tr>
+                            <td class="font-monospace small">@h.HostelCode</td>
+                            <td class="fw-semibold">@h.HostelName</td>
+                            <td>@h.HostelType</td>
+                            <td>@h.WardenName (@h.ContactPhone)</td>
+                            <td class="text-end">@h.MonthlyHostelFeeInr.ToString("N2", CultureInfo.InvariantCulture)</td>
+                            <td class="text-end">@h.MonthlyMessFeeInr.ToString("N2", CultureInfo.InvariantCulture)</td>
+                            <td class="text-end">@h.OccupiedBeds / @h.TotalBeds</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="cms-solid-panel p-3">
+        <h2 class="h6 fw-bold cms-ink-primary mb-2">Hostel Bed Allocations</h2>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Hostel / Room</th>
+                        <th>Enrolment</th>
+                        <th>Student</th>
+                        <th>Mess</th>
+                        <th>Status</th>
+                        <th class="text-end cms-no-print">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model.HostelAllocations)
+                    {
+                        <tr>
+                            <td>@a.HostelCode / @a.BlockName - @a.RoomNumber</td>
+                            <td class="font-monospace small">@a.EnrolmentNo</td>
+                            <td>@a.StudentName</td>
+                            <td>@(a.IsMessOpted ? "Opted" : "No")</td>
+                            <td>@a.AllocationStatus</td>
+                            <td class="text-end cms-no-print">
+                                @if (a.AllocationStatus == "Active")
+                                {
+                                    using (Html.BeginForm("VacateHostelBed", "Home", new { area = "HostelTransport", allocationId = a.AllocationId, academicYearId = Model.SelectedAcademicYearId }, FormMethod.Post, new { @class = "d-inline" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Vacate</button>
+                                    }
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+else if (tab == "charges")
+{
+    <section class="cms-solid-panel p-3 mb-3 cms-no-print">
+        <h2 class="h6 fw-bold cms-ink-primary mb-2">Generate Monthly Hostel &amp; Mess Fee Charges</h2>
+        @using (Html.BeginForm("GenerateHostelCharges", "Home", new { area = "HostelTransport" }, FormMethod.Post, new { @class = "row g-2 align-items-end" }))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="AcademicYearId" value="@yearVal" />
+            <div class="col-12 col-md-4">
+                <input name="BillingMonth" class="form-control form-control-sm border-secondary" value="@DateTime.UtcNow.ToString("yyyy-MM", CultureInfo.InvariantCulture)" placeholder="YYYY-MM" required />
+            </div>
+            <div class="col-12 col-md-3">
+                <button type="submit" class="btn btn-sm btn-primary">Generate Charges</button>
+            </div>
+        }
+    </section>
+
+    <section class="cms-solid-panel p-3">
+        <h2 class="h6 fw-bold cms-ink-primary mb-2">Generated Hostel &amp; Mess Charges (INR)</h2>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Month</th>
+                        <th>Student</th>
+                        <th>Hostel / Room</th>
+                        <th class="text-end">Room (INR)</th>
+                        <th class="text-end">Mess (INR)</th>
+                        <th class="text-end">Total (INR)</th>
+                        <th>Fee Sync</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model.HostelCharges)
+                    {
+                        <tr>
+                            <td>@c.BillingMonth</td>
+                            <td>@c.EnrolmentNo - @c.StudentName</td>
+                            <td>@c.HostelCode / @c.RoomNumber</td>
+                            <td class="text-end">@c.HostelFeeInr.ToString("N2", CultureInfo.InvariantCulture)</td>
+                            <td class="text-end">@c.MessFeeInr.ToString("N2", CultureInfo.InvariantCulture)</td>
+                            <td class="text-end fw-semibold">@c.TotalAmountInr.ToString("N2", CultureInfo.InvariantCulture)</td>
+                            <td>@c.FeeSyncStatus</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+else
+{
+    <section class="cms-solid-panel p-3 mb-3 cms-no-print">
+        <h2 class="h6 fw-bold cms-ink-primary mb-2">Assign Student Bus Pass</h2>
+        @using (Html.BeginForm("AssignTransport", "Home", new { area = "HostelTransport" }, FormMethod.Post, new { @class = "row g-2 align-items-end" }))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="AcademicYearId" value="@yearVal" />
+            <div class="col-12 col-md-2">
+                <select name="RouteId" class="form-select form-select-sm border-secondary" required>
+                    @foreach (var r in Model.Routes)
+                    {
+                        <option value="@r.RouteId">@r.RouteCode - @r.RouteName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-md-2">
+                <select name="StopId" class="form-select form-select-sm border-secondary" required>
+                    @foreach (var s in Model.Stops)
+                    {
+                        <option value="@s.StopId">@s.StopName (@s.TermFeeInr.ToString("N0", CultureInfo.InvariantCulture) INR)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-md-2">
+                <select name="VehicleId" class="form-select form-select-sm border-secondary" required>
+                    @foreach (var v in Model.Vehicles)
+                    {
+                        <option value="@v.VehicleId">@v.RegistrationNo (@v.AvailableSeats left)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-md-2">
+                <input type="number" name="StudentId" class="form-control form-control-sm border-secondary" placeholder="StudentId" required />
+            </div>
+            <div class="col-12 col-md-2">
+                <input name="EnrolmentNo" class="form-control form-control-sm border-secondary" placeholder="EnrolmentNo" required />
+            </div>
+            <div class="col-12 col-md-2">
+                <input name="StudentName" class="form-control form-control-sm border-secondary mb-1" placeholder="Student Name" required />
+                <button type="submit" class="btn btn-sm btn-primary w-100">Assign Pass</button>
+            </div>
+        }
+    </section>
+
+    <section class="cms-solid-panel p-3">
+        <h2 class="h6 fw-bold cms-ink-primary mb-2">Active &amp; Past Bus Pass Allocations</h2>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Pass #</th>
+                        <th>Route / Stop</th>
+                        <th>Vehicle</th>
+                        <th>Student</th>
+                        <th class="text-end">Term Fee (INR)</th>
+                        <th>Status</th>
+                        <th class="text-end cms-no-print">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in Model.TransportAllocations)
+                    {
+                        <tr>
+                            <td class="font-monospace small">@t.PassNumber</td>
+                            <td>@t.RouteCode / @t.StopName (@t.PickupTimeLabel)</td>
+                            <td>@t.VehicleRegistrationNo</td>
+                            <td>@t.EnrolmentNo - @t.StudentName</td>
+                            <td class="text-end">@t.TermFeeInr.ToString("N2", CultureInfo.InvariantCulture)</td>
+                            <td>@t.AllocationStatus</td>
+                            <td class="text-end cms-no-print">
+                                @if (t.AllocationStatus == "Active")
+                                {
+                                    using (Html.BeginForm("VacateTransport", "Home", new { area = "HostelTransport", transportAllocationId = t.TransportAllocationId, academicYearId = Model.SelectedAcademicYearId }, FormMethod.Post, new { @class = "d-inline" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Vacate</button>
+                                    }
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
