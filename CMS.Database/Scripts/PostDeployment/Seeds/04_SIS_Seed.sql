@@ -28,6 +28,13 @@ BEGIN
 
     SET IDENTITY_INSERT [sis].[Students] OFF;
 
+    UPDATE [auth].[Users]
+    SET [StudentId] = 1004,
+        [FullName]  = N'Sneha Mukherjee',
+        [Email]     = N'sneha.mukherjee@vitmkolkata.edu.in'
+    WHERE [Username] = N'student.sneha'
+      AND ([StudentId] IS NULL OR [StudentId] <> 1004 OR [FullName] <> N'Sneha Mukherjee');
+
     DECLARE @ParentUserId BIGINT = (SELECT TOP (1) [UserId] FROM [auth].[Users] WHERE [Username] = N'parent.sharma' OR [Username] LIKE N'%parent%');
     IF @ParentUserId IS NOT NULL
        AND NOT EXISTS (SELECT 1 FROM [sis].[ParentStudentMap] WHERE [ParentUserId] = @ParentUserId AND [StudentId] = 1001)

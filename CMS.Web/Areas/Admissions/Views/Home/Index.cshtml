@@ -2,23 +2,27 @@
 @model CMS.Web.Areas.Admissions.Models.AdmissionsWorkspaceViewModel
 @{
     ViewBag.Title = "Admissions Portal and Scrutiny Desk";
-    ViewBag.Breadcrumb = "Admissions (adm)";
+    ViewBag.Breadcrumb = "Admissions";
     string tab = Model.ActiveTab ?? "apply";
+    bool canViewScrutiny = Request.IsAuthenticated && User != null && (User.IsInRole("SUPER_ADMIN") || User.IsInRole("PRINCIPAL") || User.IsInRole("REGISTRAR") || User.IsInRole("ACCOUNTANT"));
 }
 
 <section class="cms-glass-surface p-4 mb-4">
     <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
         <div>
             <p class="text-uppercase fw-semibold cms-ink-muted mb-1" style="font-size: 0.75rem; letter-spacing: 0.06em;">
-                Module 03 - Online Applications, Quota Merit Waterfall and Auto-Enrolment
+                Admissions &amp; Enrolment
             </p>
             <h1 class="h3 fw-bold cms-ink-primary mb-1">Admissions Portal &amp; Scrutiny</h1>
             <p class="cms-ink-secondary mb-0">
-                Open Cycles: <strong>@Model.Cycles.Count</strong> | Applications Loaded: <strong>@Model.Applications.Count</strong>
+                Open Cycles: <strong>@Model.Cycles.Count</strong>@(canViewScrutiny ? " | Applications Queue: " + Model.Applications.Count : string.Empty)
             </p>
         </div>
         <div class="d-flex flex-wrap gap-2 cms-no-print">
-            <span class="cms-glass-pill">@(Model.ApiConnected ? "API Connected" : "API Offline")</span>
+            @if (!Model.ApiConnected)
+            {
+                <span class="cms-glass-pill text-danger border-danger">Service Offline</span>
+            }
         </div>
     </div>
 </section>
@@ -35,7 +39,10 @@
 <ul class="nav nav-tabs mb-3 cms-no-print" role="tablist">
     <li class="nav-item"><a class="nav-link @(tab == "apply" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "apply" })">Online Application Form</a></li>
     <li class="nav-item"><a class="nav-link @(tab == "track" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "track" })">Track Status</a></li>
-    <li class="nav-item"><a class="nav-link @(tab == "scrutiny" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "scrutiny" })">Scrutiny &amp; Merit Desk</a></li>
+    @if (canViewScrutiny)
+    {
+        <li class="nav-item"><a class="nav-link @(tab == "scrutiny" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "scrutiny" })">Scrutiny &amp; Merit Desk</a></li>
+    }
 </ul>
 
 @if (tab == "apply")
@@ -51,14 +58,14 @@
                     @foreach (var c in Model.Cycles) { <option value="@c.CycleId">@c.Title (@c.ProgramCode - Fee @c.ApplicationFeeInr.ToString("N0", CultureInfo.InvariantCulture) INR)</option> }
                 </select>
             </div>
-            <div class="col-md-4"><label class="form-label small fw-semibold">Full Name</label><input name="FullName" class="form-control form-control-sm border-secondary" required /></div>
+            <div class="col-md-4"><label class="form-label small fw-semibold">Full Name</label><input name="FullName" class="form-control form-control-sm border-secondary" placeholder="Applicant full name" required /></div>
             <div class="col-md-2"><label class="form-label small fw-semibold">Category</label><select name="Category" class="form-select form-select-sm border-secondary"><option>General</option><option>OBC-NCL</option><option>SC</option><option>ST</option><option>EWS</option></select></div>
-            <div class="col-md-2"><label class="form-label small fw-semibold">DOB</label><input type="date" name="DateOfBirth" value="2008-05-15" class="form-control form-control-sm border-secondary" required /></div>
-            <div class="col-md-3"><label class="form-label small fw-semibold">Email</label><input type="email" name="Email" class="form-control form-control-sm border-secondary" required /></div>
-            <div class="col-md-3"><label class="form-label small fw-semibold">Mobile</label><input name="Mobile" class="form-control form-control-sm border-secondary" required /></div>
-            <div class="col-md-2"><label class="form-label small fw-semibold">12th %</label><input type="number" step="0.01" name="TwelfthPercent" class="form-control form-control-sm border-secondary" value="88.50" required /></div>
-            <div class="col-md-2"><label class="form-label small fw-semibold">Entrance Score</label><input type="number" step="0.01" name="EntranceScore" class="form-control form-control-sm border-secondary" value="165.00" required /></div>
-            <div class="col-md-2"><label class="form-label small fw-semibold">City</label><input name="City" class="form-control form-control-sm border-secondary" value="Kolkata" /></div>
+            <div class="col-md-2"><label class="form-label small fw-semibold">DOB</label><input type="date" name="DateOfBirth" class="form-control form-control-sm border-secondary" required /></div>
+            <div class="col-md-3"><label class="form-label small fw-semibold">Email</label><input type="email" name="Email" class="form-control form-control-sm border-secondary" placeholder="applicant@example.com" required /></div>
+            <div class="col-md-3"><label class="form-label small fw-semibold">Mobile</label><input name="Mobile" class="form-control form-control-sm border-secondary" placeholder="+91XXXXXXXXXX" required /></div>
+            <div class="col-md-2"><label class="form-label small fw-semibold">12th %</label><input type="number" step="0.01" min="0" max="100" name="TwelfthPercent" class="form-control form-control-sm border-secondary" placeholder="e.g. 88.50" required /></div>
+            <div class="col-md-2"><label class="form-label small fw-semibold">Entrance Score</label><input type="number" step="0.01" min="0" name="EntranceScore" class="form-control form-control-sm border-secondary" placeholder="e.g. 165.00" required /></div>
+            <div class="col-md-2"><label class="form-label small fw-semibold">City</label><input name="City" class="form-control form-control-sm border-secondary" placeholder="City" /></div>
             <div class="col-md-12 mt-3"><button type="submit" class="btn btn-sm btn-primary">Submit Application</button></div>
         }
     </section>
@@ -141,6 +148,10 @@ else
                                 }
                             </td>
                         </tr>
+                    }
+                    @if (Model.Applications.Count == 0)
+                    {
+                        <tr><td colspan="9" class="text-center cms-ink-muted py-3">No admission applications in queue.</td></tr>
                     }
                 </tbody>
             </table>

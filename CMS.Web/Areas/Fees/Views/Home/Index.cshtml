@@ -2,15 +2,16 @@
 @model CMS.Web.Areas.Fees.Models.FeeWorkspaceViewModel
 @{
     ViewBag.Title = "Fees and Finance Ledger";
-    ViewBag.Breadcrumb = "Fees & Finance (fee)";
+    ViewBag.Breadcrumb = "Fees & Finance";
     string tab = Model.ActiveTab ?? "demands";
+    var unpaidDemands = Model.Demands.FindAll(delegate(CMS.Models.Fees.StudentFeeDemandDto x) { return x.BalanceInr > 0; });
 }
 
 <section class="cms-glass-surface p-4 mb-4">
     <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
         <div>
             <p class="text-uppercase fw-semibold cms-ink-muted mb-1" style="font-size: 0.75rem; letter-spacing: 0.06em;">
-                Module 09 - Fee Structures, Demands, Counter Receipts, Cheques and Tally Export
+                Fees &amp; Finance
             </p>
             <h1 class="h3 fw-bold cms-ink-primary mb-1">Fees and Finance Desk</h1>
             <p class="cms-ink-secondary mb-0">
@@ -18,7 +19,10 @@
             </p>
         </div>
         <div class="d-flex flex-wrap gap-2 cms-no-print">
-            <span class="cms-glass-pill">@(Model.ApiConnected ? "API Connected" : "API Offline / Auth Required")</span>
+            @if (!Model.ApiConnected)
+            {
+                <span class="cms-glass-pill text-danger border-danger">Service Offline</span>
+            }
             <a class="btn btn-sm btn-light border cms-ink-secondary" href="@Url.Action("ExportOutstandingExcel")">Outstanding Excel</a>
             <a class="btn btn-sm btn-light border cms-ink-secondary" href="@Url.Action("ExportTallyXml")">Tally XML</a>
         </div>
@@ -49,7 +53,17 @@
             @Html.AntiForgeryToken()
             <div class="col-md-4">
                 <select name="DemandId" class="form-select form-select-sm border-secondary" required>
-                    @foreach (var d in Model.Demands) { <option value="@d.DemandId">@d.DemandNo - @d.EnrolmentNo (@d.BalanceInr.ToString("N2", CultureInfo.InvariantCulture) INR)</option> }
+                    @if (unpaidDemands.Count == 0)
+                    {
+                        <option value="">All student demands settled</option>
+                    }
+                    else
+                    {
+                        foreach (var d in unpaidDemands)
+                        {
+                            <option value="@d.DemandId">@d.DemandNo - @d.EnrolmentNo (@d.BalanceInr.ToString("N2", CultureInfo.InvariantCulture) INR)</option>
+                        }
+                    }
                 </select>
             </div>
             <div class="col-md-2"><input type="number" step="0.01" name="AmountInr" class="form-control form-control-sm border-secondary" placeholder="Amount INR" required /></div>

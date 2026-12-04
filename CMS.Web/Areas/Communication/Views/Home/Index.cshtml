@@ -3,7 +3,7 @@
 @model CMS.Web.Areas.Communication.Models.CommunicationWorkspaceViewModel
 @{
     ViewBag.Title = "Communication, Notices and Helpdesk";
-    ViewBag.Breadcrumb = "Communication (comm)";
+    ViewBag.Breadcrumb = "Communication";
     var tab = string.IsNullOrWhiteSpace(Model.ActiveTab) ? "notices" : Model.ActiveTab;
 }
 
@@ -11,7 +11,7 @@
     <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
         <div>
             <p class="text-uppercase fw-semibold cms-ink-muted mb-1" style="font-size: 0.75rem; letter-spacing: 0.06em;">
-                Module 12 - Notices, Notification Bell, Academic Calendar and Helpdesk
+                Campus Announcements &amp; Helpdesk
             </p>
             <h1 class="h3 fw-bold cms-ink-primary mb-1">Campus Communication Hub</h1>
             <p class="cms-ink-secondary mb-0">
@@ -29,9 +29,12 @@
                     <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
                     <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
                 </svg>
-                <span>Notification Bell (@Model.UnreadNotificationCount unread)</span>
+                <span>Notifications (@Model.UnreadNotificationCount unread)</span>
             </a>
-            <span class="cms-glass-pill">@(Model.ApiConnected ? "API Connected" : "API Offline / Auth Required")</span>
+            @if (!Model.ApiConnected)
+            {
+                <span class="cms-glass-pill text-danger border-danger">Service Offline</span>
+            }
             <button type="button" onclick="window.print()" class="btn btn-sm btn-light border cms-ink-secondary">
                 Print A4 Summary
             </button>

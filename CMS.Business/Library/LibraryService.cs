@@ -114,10 +114,14 @@ namespace CMS.Business.Library
             if (IsStudentOrWardScope())
             {
                 studentId = ResolveScopedStudentId(studentId);
+                facultyId = null;
             }
             else if (IsFacultySelfScope())
             {
-                facultyId = _currentUser!.FacultyId;
+                facultyId = ResolveScopedFacultyId(facultyId);
+                studentId = null;
+                memberType = "Faculty";
+                searchTerm = null;
             }
             else
             {
@@ -151,7 +155,8 @@ namespace CMS.Business.Library
             }
             else if (IsFacultySelfScope())
             {
-                var ownMembers = await _repository.ListMembersAsync(facultyId: _currentUser!.FacultyId, cancellationToken: cancellationToken).ConfigureAwait(false);
+                var scopedFacultyId = ResolveScopedFacultyId(null);
+                var ownMembers = await _repository.ListMembersAsync(facultyId: scopedFacultyId, cancellationToken: cancellationToken).ConfigureAwait(false);
                 if (ownMembers.Count == 0)
                 {
                     return Array.Empty<BookLoanDto>();
@@ -275,7 +280,8 @@ namespace CMS.Business.Library
             }
             else if (IsFacultySelfScope())
             {
-                var ownMembers = await _repository.ListMembersAsync(facultyId: _currentUser!.FacultyId, cancellationToken: cancellationToken).ConfigureAwait(false);
+                var scopedFacultyId = ResolveScopedFacultyId(null);
+                var ownMembers = await _repository.ListMembersAsync(facultyId: scopedFacultyId, cancellationToken: cancellationToken).ConfigureAwait(false);
                 if (ownMembers.Count == 0)
                 {
                     return Array.Empty<BookReservationDto>();
@@ -311,10 +317,15 @@ namespace CMS.Business.Library
             }
             else if (IsFacultySelfScope())
             {
-                var own = await _repository.ListMembersAsync(facultyId: _currentUser!.FacultyId, cancellationToken: cancellationToken).ConfigureAwait(false);
+                var scopedFacultyId = ResolveScopedFacultyId(null);
+                var own = await _repository.ListMembersAsync(facultyId: scopedFacultyId, cancellationToken: cancellationToken).ConfigureAwait(false);
                 if (own.Count == 0)
                 {
                     throw new InvalidOperationException("No active library membership found for faculty.");
+                }
+                if (memberId > 0 && own.All(m => m.MemberId != memberId))
+                {
+                    throw new UnauthorizedAccessException("Faculty may only reserve books using their own membership.");
                 }
                 memberId = own[0].MemberId;
             }
@@ -460,6 +471,19 @@ namespace CMS.Business.Library
                 && _currentUser.IsAuthenticated
                 && _currentUser.IsInRole(SecurityConstants.FACULTY)
                 && !_currentUser.HasAnyRole(SecurityConstants.LIBRARIAN, SecurityConstants.SUPER_ADMIN, SecurityConstants.PRINCIPAL, SecurityConstants.REGISTRAR);
+        }
+
+        private long ResolveScopedFacultyId(long? requestedFacultyId)
+        {
+            if (!_currentUser!.FacultyId.HasValue)
+            {
+                throw new UnauthorizedAccessException("Faculty context missing.");
+            }
+            if (requestedFacultyId.HasValue && requestedFacultyId.Value != _currentUser.FacultyId.Value)
+            {
+                throw new UnauthorizedAccessException("Faculty may only access their own library records.");
+            }
+            return _currentUser.FacultyId.Value;
         }
 
         private long ResolveScopedStudentId(long? requestedStudentId)

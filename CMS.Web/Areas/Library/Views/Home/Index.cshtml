@@ -2,7 +2,7 @@
 @model CMS.Web.Areas.Library.Models.LibraryWorkspaceViewModel
 @{
     ViewBag.Title = "Library Operations and OPAC";
-    ViewBag.Breadcrumb = "Library (lib)";
+    ViewBag.Breadcrumb = "Library";
     string tab = Model.ActiveTab ?? "opac";
 }
 
@@ -10,7 +10,7 @@
     <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
         <div>
             <p class="text-uppercase fw-semibold cms-ink-muted mb-1" style="font-size: 0.75rem; letter-spacing: 0.06em;">
-                Module 10 - Catalogue, Circulation, Reservations and Overdue Fines
+                Library Catalogue &amp; Circulation
             </p>
             <h1 class="h3 fw-bold cms-ink-primary mb-1">Central Library Workspace</h1>
             <p class="cms-ink-secondary mb-0">
@@ -18,7 +18,10 @@
             </p>
         </div>
         <div class="d-flex flex-wrap gap-2 cms-no-print">
-            <span class="cms-glass-pill">@(Model.ApiConnected ? "API Connected" : "API Offline / Auth Required")</span>
+            @if (!Model.ApiConnected)
+            {
+                <span class="cms-glass-pill text-danger border-danger">Service Offline</span>
+            }
             <a class="btn btn-sm btn-light border cms-ink-secondary" href="@Url.Action("ExportCatalogueExcel", new { searchTerm = Model.SearchTerm })">Export Excel</a>
         </div>
     </div>

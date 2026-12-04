@@ -27,9 +27,20 @@ namespace CMS.Web.Areas.Admissions.Controllers
         [HttpGet]
         public async Task<ActionResult> Index(string tab = "apply", long? cycleId = null, string trackNo = "", string trackMobile = "")
         {
+            string activeTab = string.IsNullOrWhiteSpace(tab) ? "apply" : tab.Trim().ToLowerInvariant();
+            bool canViewScrutiny = User != null
+                && User.Identity != null
+                && User.Identity.IsAuthenticated
+                && (User.IsInRole("SUPER_ADMIN") || User.IsInRole("PRINCIPAL") || User.IsInRole("REGISTRAR") || User.IsInRole("ACCOUNTANT"));
+
+            if (activeTab == "scrutiny" && !canViewScrutiny)
+            {
+                return new HttpUnauthorizedResult();
+            }
+
             AdmissionsWorkspaceViewModel model = new AdmissionsWorkspaceViewModel
             {
-                ActiveTab = string.IsNullOrWhiteSpace(tab) ? "apply" : tab.Trim().ToLowerInvariant(),
+                ActiveTab = activeTab,
                 SelectedCycleId = cycleId,
                 TrackNo = trackNo ?? string.Empty,
                 TrackMobile = trackMobile ?? string.Empty,
@@ -40,8 +51,12 @@ namespace CMS.Web.Areas.Admissions.Controllers
             try
             {
                 Task<List<AdmissionCycleDto>> cyclesTask = GetApiAsync<List<AdmissionCycleDto>>(AdmissionsApi + "/cycles?activeOnly=true");
-                Task<List<AdmissionApplicationDto>> appsTask = TryGetApiAsync<List<AdmissionApplicationDto>>(AdmissionsApi + "/applications");
-                Task<List<AdmissionAnalyticsItemDto>> analyticsTask = TryGetApiAsync<List<AdmissionAnalyticsItemDto>>(AdmissionsApi + "/analytics");
+                Task<List<AdmissionApplicationDto>> appsTask = canViewScrutiny
+                    ? TryGetApiAsync<List<AdmissionApplicationDto>>(AdmissionsApi + "/applications")
+                    : Task.FromResult(new List<AdmissionApplicationDto>());
+                Task<List<AdmissionAnalyticsItemDto>> analyticsTask = canViewScrutiny
+                    ? TryGetApiAsync<List<AdmissionAnalyticsItemDto>>(AdmissionsApi + "/analytics")
+                    : Task.FromResult(new List<AdmissionAnalyticsItemDto>());
 
                 await Task.WhenAll(cyclesTask, appsTask, analyticsTask).ConfigureAwait(false);
 

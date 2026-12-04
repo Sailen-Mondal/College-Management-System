@@ -81,6 +81,31 @@ namespace CMS.Tests.HostelTransport
             Assert.Equal(HttpStatusCode.Conflict, resp.StatusCode);
         }
 
+        [Fact]
+        public async Task Warden_InvalidRoomOrRoutePayload_Returns400BadRequest()
+        {
+            var repo = new Mock<IHostelTransportRepository>();
+            using var factory = CreateFactory(repo.Object);
+            using var client = factory.CreateClient();
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", CreateJwt(SecurityConstants.WARDEN));
+
+            var invalidRoomResp = await client.PostAsJsonAsync("/api/v1/hostel-transport/hostel-rooms", new UpsertHostelRoomRequest
+            {
+                HostelId = 0,
+                RoomNumber = "",
+                BedCapacity = 0
+            });
+            Assert.Equal(HttpStatusCode.BadRequest, invalidRoomResp.StatusCode);
+
+            var invalidRouteResp = await client.PostAsJsonAsync("/api/v1/hostel-transport/routes", new UpsertTransportRouteRequest
+            {
+                RouteCode = "",
+                RouteName = "",
+                StartPoint = ""
+            });
+            Assert.Equal(HttpStatusCode.BadRequest, invalidRouteResp.StatusCode);
+        }
+
         private WebApplicationFactory<Program> CreateFactory(IHostelTransportRepository repo)
         {
             var auditMock = new Mock<IAuditService>();

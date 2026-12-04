@@ -3,7 +3,7 @@
 @model CMS.Web.Areas.MasterData.Models.MasterDataWorkspaceViewModel
 @{
     ViewBag.Title = "Master Data and Configuration";
-    ViewBag.Breadcrumb = "Master Data (mst)";
+    ViewBag.Breadcrumb = "Master Data";
     var tab = Model.ActiveTab ?? "years";
 }
 
@@ -11,19 +11,20 @@
     <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
         <div>
             <p class="text-uppercase fw-semibold cms-ink-muted mb-1" style="font-size: 0.75rem; letter-spacing: 0.06em;">
-                Module 02 - Master Data and Academic Configuration
+                Academic Configuration
             </p>
             <h1 class="h3 fw-bold cms-ink-primary mb-1">
-                @(string.IsNullOrWhiteSpace(Model.Institution?.InstitutionName) ? "Institution Master Setup" : Model.Institution.InstitutionName)
+                @(Model.Institution != null && !string.IsNullOrWhiteSpace(Model.Institution.InstitutionName) ? Model.Institution.InstitutionName : "Institution Master Setup")
             </h1>
             <p class="cms-ink-secondary mb-0">
-                Currency: <strong>@(Model.Institution?.DefaultCurrency ?? "INR")</strong> | Date Format: <strong>@(Model.Institution?.DateDisplayFormat ?? "dd-MMM-yyyy")</strong> | Academic Years: <strong>@Model.AcademicYears.Count</strong>
+                Currency: <strong>@(Model.Institution != null && !string.IsNullOrWhiteSpace(Model.Institution.DefaultCurrency) ? Model.Institution.DefaultCurrency : "INR")</strong> | Date Format: <strong>@(Model.Institution != null && !string.IsNullOrWhiteSpace(Model.Institution.DateDisplayFormat) ? Model.Institution.DateDisplayFormat : "dd-MMM-yyyy")</strong> | Academic Years: <strong>@Model.AcademicYears.Count</strong>
             </p>
         </div>
         <div class="d-flex flex-wrap gap-2 cms-no-print">
-            <span class="cms-glass-pill">
-                @(Model.ApiConnected ? "API Connected" : "API Offline / Auth Required")
-            </span>
+            @if (!Model.ApiConnected)
+            {
+                <span class="cms-glass-pill text-danger border-danger">Service Offline</span>
+            }
             <button type="button" onclick="window.print()" class="btn btn-sm btn-light border cms-ink-secondary">
                 Print A4 Summary
             </button>

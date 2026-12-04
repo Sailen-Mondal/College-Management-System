@@ -2,7 +2,7 @@
 @model CMS.Web.Areas.Attendance.Models.AttendanceWorkspaceViewModel
 @{
     ViewBag.Title = "Attendance Operations";
-    ViewBag.Breadcrumb = "Attendance (att)";
+    ViewBag.Breadcrumb = "Attendance";
     var tab = Model.ActiveTab ?? "rollcall";
     var yearIdVal = Model.SelectedAcademicYearId ?? 0;
 }
@@ -11,7 +11,7 @@
     <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
         <div>
             <p class="text-uppercase fw-semibold cms-ink-muted mb-1" style="font-size: 0.75rem; letter-spacing: 0.06em;">
-                Module 07 - Timetable-Linked Attendance, Shortage Alerts and Biometric Sync
+                Attendance &amp; Eligibility
             </p>
             <h1 class="h3 fw-bold cms-ink-primary mb-1">Attendance Register</h1>
             <p class="cms-ink-secondary mb-0">
@@ -19,7 +19,10 @@
             </p>
         </div>
         <div class="d-flex flex-wrap gap-2 cms-no-print">
-            <span class="cms-glass-pill">@(Model.ApiConnected ? "API Connected" : "API Offline / Auth Required")</span>
+            @if (!Model.ApiConnected)
+            {
+                <span class="cms-glass-pill text-danger border-danger">Service Offline</span>
+            }
             <button type="button" onclick="window.print()" class="btn btn-sm btn-light border cms-ink-secondary">Print A4 Register</button>
         </div>
     </div>
@@ -59,7 +62,7 @@
                 <select id="academicYearId" name="academicYearId" class="form-select form-select-sm border-secondary">
                     @foreach (var ay in Model.AcademicYears)
                     {
-                        <option value="@ay.AcademicYearId" @(Model.SelectedAcademicYearId == ay.AcademicYearId ? "selected" : "")>@ay.YearCode (@ay.LifecycleState)</option>
+                        <option value="@ay.AcademicYearId" @(Model.SelectedAcademicYearId == ay.AcademicYearId ? "selected" : "")>@ay.YearCode (@(ay.LifecycleState == "AcademicActive" ? "Active" : (ay.LifecycleState == "AdmissionsOpen" ? "Admissions Open" : ay.LifecycleState)))</option>
                     }
                 </select>
             </div>
@@ -68,7 +71,7 @@
                 <select id="timetableEntryId" name="timetableEntryId" class="form-select form-select-sm border-secondary">
                     @foreach (var tt in Model.TimetableEntries)
                     {
-                        <option value="@tt.TimetableEntryId" @(Model.SelectedTimetableEntryId == tt.TimetableEntryId ? "selected" : "")>@tt.CourseCode - Sec @tt.SectionCode (@tt.SlotCode, @tt.LabBatchCode)</option>
+                        <option value="@tt.TimetableEntryId" @(Model.SelectedTimetableEntryId == tt.TimetableEntryId ? "selected" : "")>@CMS.Models.Timetable.TimetableEntityConstants.GetDayName(tt.DayOfWeek) | @tt.CourseCode - Sec @tt.SectionCode (@tt.SlotCode, @tt.LabBatchCode)</option>
                     }
                 </select>
             </div>

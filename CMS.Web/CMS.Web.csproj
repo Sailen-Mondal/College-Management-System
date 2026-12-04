@@ -154,6 +154,12 @@
   <!-- ========================================================================= -->
   <ItemGroup Label="Core_Content">
     <Content Include="Content\css\cms-liquid-glass.css" />
+    <Content Include="Content\images\hero-campus-light.jpg" />
+    <Content Include="Content\images\hero-lab-dark.jpg" />
+    <Content Include="Content\images\tile-academics.jpg" />
+    <Content Include="Content\images\tile-faculty-portal.jpg" />
+    <Content Include="Content\images\tile-library.jpg" />
+    <Content Include="Content\images\tile-student-campus.jpg" />
     <Content Include="Global.asax" />
     <Content Include="Scripts\cms-shell.js" />
     <Content Include="Views\Error\Forbidden.cshtml" />

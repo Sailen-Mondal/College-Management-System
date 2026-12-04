@@ -86,13 +86,28 @@ namespace CMS.Tests.Library
                 service.ListFinesAsync(studentId: 1002));
         }
 
-        private static Mock<ICurrentUserContext> CreateUser(long userId, string role, long? studentId = null)
+        [Fact]
+        public async Task Faculty_WithoutLinkedFacultyProfile_ThrowsUnauthorizedInsteadOfListingAllMembers()
+        {
+            var repo = new Mock<ILibraryRepository>();
+            var exporter = new Mock<IExcelExporter>();
+            var unlinkedFaculty = CreateUser(401, SecurityConstants.FACULTY, studentId: null, facultyId: null);
+
+            var service = new LibraryService(repo.Object, exporter.Object, unlinkedFaculty.Object);
+
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.ListMembersAsync());
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.ListLoansAsync());
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.ListReservationsAsync());
+        }
+
+        private static Mock<ICurrentUserContext> CreateUser(long userId, string role, long? studentId = null, long? facultyId = null)
         {
             var mock = new Mock<ICurrentUserContext>();
             mock.SetupGet(c => c.IsAuthenticated).Returns(true);
             mock.SetupGet(c => c.UserId).Returns(userId);
             mock.SetupGet(c => c.RoleCodes).Returns(new[] { role });
             mock.SetupGet(c => c.StudentId).Returns(studentId);
+            mock.SetupGet(c => c.FacultyId).Returns(facultyId);
             mock.SetupGet(c => c.WardStudentIds).Returns(Array.Empty<long>());
             mock.Setup(c => c.IsInRole(It.IsAny<string>())).Returns<string>(r => string.Equals(r, role, StringComparison.OrdinalIgnoreCase));
             mock.Setup(c => c.HasAnyRole(It.IsAny<string[]>())).Returns<string[]>(roles => roles.Any(r => string.Equals(r, role, StringComparison.OrdinalIgnoreCase)));

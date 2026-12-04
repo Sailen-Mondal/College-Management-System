@@ -22,6 +22,10 @@ namespace CMS.Api.Modules
             services.AddScoped<IHostelTransportRepository, SqlHostelTransportRepository>();
             services.AddScoped<IHostelTransportService, HostelTransportService>();
             services.AddScoped<IValidator<UpsertHostelRequest>, UpsertHostelValidator>();
+            services.AddScoped<IValidator<UpsertHostelRoomRequest>, UpsertHostelRoomValidator>();
+            services.AddScoped<IValidator<UpsertTransportRouteRequest>, UpsertTransportRouteValidator>();
+            services.AddScoped<IValidator<UpsertTransportStopRequest>, UpsertTransportStopValidator>();
+            services.AddScoped<IValidator<UpsertTransportVehicleRequest>, UpsertTransportVehicleValidator>();
             services.AddScoped<IValidator<AllocateHostelBedRequest>, AllocateHostelBedValidator>();
             services.AddScoped<IValidator<GenerateHostelChargesRequest>, GenerateHostelChargesValidator>();
             services.AddScoped<IValidator<AssignTransportPassRequest>, AssignTransportPassValidator>();

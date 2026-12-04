@@ -11,7 +11,7 @@
     <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
         <div>
             <p class="text-uppercase fw-semibold cms-ink-muted mb-1" style="font-size: 0.75rem; letter-spacing: 0.06em;">
-                Module 13 - Unified Student and Parent Self-Service Portal
+                Student &amp; Parent Self-Service Portal
             </p>
             <h1 class="h3 fw-bold cms-ink-primary mb-1">@(s != null && !string.IsNullOrEmpty(s.FullName) ? s.FullName : "Student Portal")</h1>
             <p class="cms-ink-secondary mb-0">
@@ -30,7 +30,7 @@
                     </select>
                 </form>
             }
-            @if (Model.SelectedStudentId.HasValue)
+            @if (Model.SelectedStudentId.HasValue && s != null)
             {
                 using (Html.BeginForm("DownloadBonafide", "Home", new { area = "Portal", studentId = Model.SelectedStudentId.Value }, FormMethod.Post, new { @class = "d-inline" }))
                 {
@@ -38,7 +38,10 @@
                     <button type="submit" class="btn btn-sm btn-light border cms-ink-secondary">Bonafide PDF</button>
                 }
             }
-            <span class="cms-glass-pill">@(Model.ApiConnected ? "API Connected" : "API Offline")</span>
+            @if (!Model.ApiConnected)
+            {
+                <span class="cms-glass-pill text-danger border-danger">Service Unavailable</span>
+            }
         </div>
     </div>
 </section>
@@ -83,33 +86,54 @@
     <h2 class="h6 fw-bold cms-ink-primary mb-2">Today's Timetable &amp; Recent Notices</h2>
     <div class="row g-3">
         <div class="col-md-6">
-            <ul class="list-group list-group-flush small">
-                @foreach (var tt in d.TodayTimetable)
-                {
-                    <li class="list-group-item px-0">@tt.SlotCode - @tt.CourseCode (@tt.CourseTitle) | @tt.RoomCode</li>
-                }
-            </ul>
+            @if (d.TodayTimetable.Count == 0)
+            {
+                <p class="small cms-ink-muted mb-0">No classes scheduled for today.</p>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush small">
+                    @foreach (var tt in d.TodayTimetable)
+                    {
+                        <li class="list-group-item px-0">@tt.SlotCode - @tt.CourseCode (@tt.CourseTitle) | @tt.RoomCode</li>
+                    }
+                </ul>
+            }
         </div>
         <div class="col-md-6">
-            <ul class="list-group list-group-flush small">
-                @foreach (var n in d.RecentNotices)
-                {
-                    <li class="list-group-item px-0"><strong>@n.Title</strong> (@n.Category)</li>
-                }
-            </ul>
+            @if (d.RecentNotices.Count == 0)
+            {
+                <p class="small cms-ink-muted mb-0">No recent notices published.</p>
+            }
+            else
+            {
+                <ul class="list-group list-group-flush small">
+                    @foreach (var n in d.RecentNotices)
+                    {
+                        <li class="list-group-item px-0"><strong>@n.Title</strong> (@n.Category)</li>
+                    }
+                </ul>
+            }
         </div>
     </div>
 </section>
 
 <section class="cms-solid-panel p-3 cms-no-print">
     <h2 class="h6 fw-bold cms-ink-primary mb-2">Request Contact / Profile Correction</h2>
-    @using (Html.BeginForm("SubmitProfileUpdate", "Home", new { area = "Portal" }, FormMethod.Post, new { @class = "row g-2" }))
+    @if (s != null)
     {
-        @Html.AntiForgeryToken()
-        <input type="hidden" name="StudentId" value="@(Model.SelectedStudentId ?? 1001)" />
-        <div class="col-md-3"><input name="RequestedMobile" class="form-control form-control-sm border-secondary" placeholder="New Mobile" /></div>
-        <div class="col-md-3"><input type="email" name="RequestedEmail" class="form-control form-control-sm border-secondary" placeholder="New Email" /></div>
-        <div class="col-md-4"><input name="Reason" class="form-control form-control-sm border-secondary" placeholder="Reason for change" required /></div>
-        <div class="col-md-2"><button type="submit" class="btn btn-sm btn-primary w-100">Submit Request</button></div>
+        using (Html.BeginForm("SubmitProfileUpdate", "Home", new { area = "Portal" }, FormMethod.Post, new { @class = "row g-2" }))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="StudentId" value="@s.StudentId" />
+            <div class="col-md-3"><input name="RequestedMobile" class="form-control form-control-sm border-secondary" placeholder="New Mobile" /></div>
+            <div class="col-md-3"><input type="email" name="RequestedEmail" class="form-control form-control-sm border-secondary" placeholder="New Email" /></div>
+            <div class="col-md-4"><input name="Reason" class="form-control form-control-sm border-secondary" placeholder="Reason for change" required /></div>
+            <div class="col-md-2"><button type="submit" class="btn btn-sm btn-primary w-100">Submit Request</button></div>
+        }
+    }
+    else
+    {
+        <p class="small cms-ink-muted mb-0">Profile correction is available once a student record is linked to this account.</p>
     }
 </section>

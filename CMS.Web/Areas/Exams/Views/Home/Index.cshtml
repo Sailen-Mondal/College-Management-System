@@ -2,7 +2,7 @@
 @model CMS.Web.Areas.Exams.Models.ExamWorkspaceViewModel
 @{
     ViewBag.Title = "Examinations and Results";
-    ViewBag.Breadcrumb = "Exams (exam)";
+    ViewBag.Breadcrumb = "Examinations";
     string tab = Model.ActiveTab ?? "datesheet";
     long cidVal = Model.SelectedCycleId ?? 1;
 }
@@ -11,7 +11,7 @@
     <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
         <div>
             <p class="text-uppercase fw-semibold cms-ink-muted mb-1" style="font-size: 0.75rem; letter-spacing: 0.06em;">
-                Module 08 - Exam Date Sheets, 3-Tier Hall Ticket Gate, Marks Lock, CBCS SGPA/CGPA and Analytics
+                Examinations &amp; Results
             </p>
             <h1 class="h3 fw-bold cms-ink-primary mb-1">Examination &amp; Results Cell</h1>
             <p class="cms-ink-secondary mb-0">
@@ -19,7 +19,10 @@
             </p>
         </div>
         <div class="d-flex flex-wrap gap-2 cms-no-print">
-            <span class="cms-glass-pill">@(Model.ApiConnected ? "API Connected" : "API Offline / Auth Required")</span>
+            @if (!Model.ApiConnected)
+            {
+                <span class="cms-glass-pill text-danger border-danger">Service Offline</span>
+            }
         </div>
     </div>
 </section>
@@ -112,6 +115,10 @@ else if (tab == "halltickets")
                                 }
                             </td>
                         </tr>
+                    }
+                    @if (Model.HallTickets.Count == 0)
+                    {
+                        <tr><td colspan="6" class="text-center cms-ink-muted py-3">No hall tickets evaluated for this exam cycle yet.</td></tr>
                     }
                 </tbody>
             </table>

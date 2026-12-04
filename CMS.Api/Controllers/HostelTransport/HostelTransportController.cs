@@ -44,7 +44,10 @@ namespace CMS.Api.Controllers.HostelTransport
 
         [HttpPost("hostel-rooms")]
         public async Task<ActionResult<ApiEnvelope<long>>> UpsertRoom([FromBody] UpsertHostelRoomRequest request, CancellationToken cancellationToken)
-            => Ok(ApiEnvelope<long>.Ok(await _service.UpsertHostelRoomAsync(request, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
+        {
+            await ValidateAsync(request, cancellationToken).ConfigureAwait(false);
+            return Ok(ApiEnvelope<long>.Ok(await _service.UpsertHostelRoomAsync(request, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
+        }
 
         [HttpGet("hostel-allocations")]
         public async Task<ActionResult<ApiEnvelope<IReadOnlyList<HostelAllocationDto>>>> ListHostelAllocations([FromQuery] long? hostelId, [FromQuery] long? academicYearId, [FromQuery] long? studentId, [FromQuery] string? status, CancellationToken cancellationToken = default)
@@ -85,7 +88,10 @@ namespace CMS.Api.Controllers.HostelTransport
 
         [HttpPost("routes")]
         public async Task<ActionResult<ApiEnvelope<long>>> UpsertRoute([FromBody] UpsertTransportRouteRequest request, CancellationToken cancellationToken)
-            => Ok(ApiEnvelope<long>.Ok(await _service.UpsertTransportRouteAsync(request, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
+        {
+            await ValidateAsync(request, cancellationToken).ConfigureAwait(false);
+            return Ok(ApiEnvelope<long>.Ok(await _service.UpsertTransportRouteAsync(request, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
+        }
 
         [HttpGet("stops")]
         public async Task<ActionResult<ApiEnvelope<IReadOnlyList<TransportStopDto>>>> ListStops([FromQuery] long? routeId, CancellationToken cancellationToken = default)
@@ -93,7 +99,10 @@ namespace CMS.Api.Controllers.HostelTransport
 
         [HttpPost("stops")]
         public async Task<ActionResult<ApiEnvelope<long>>> UpsertStop([FromBody] UpsertTransportStopRequest request, CancellationToken cancellationToken)
-            => Ok(ApiEnvelope<long>.Ok(await _service.UpsertTransportStopAsync(request, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
+        {
+            await ValidateAsync(request, cancellationToken).ConfigureAwait(false);
+            return Ok(ApiEnvelope<long>.Ok(await _service.UpsertTransportStopAsync(request, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
+        }
 
         [HttpGet("vehicles")]
         public async Task<ActionResult<ApiEnvelope<IReadOnlyList<TransportVehicleDto>>>> ListVehicles([FromQuery] long? routeId, CancellationToken cancellationToken = default)
@@ -101,7 +110,10 @@ namespace CMS.Api.Controllers.HostelTransport
 
         [HttpPost("vehicles")]
         public async Task<ActionResult<ApiEnvelope<long>>> UpsertVehicle([FromBody] UpsertTransportVehicleRequest request, CancellationToken cancellationToken)
-            => Ok(ApiEnvelope<long>.Ok(await _service.UpsertTransportVehicleAsync(request, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
+        {
+            await ValidateAsync(request, cancellationToken).ConfigureAwait(false);
+            return Ok(ApiEnvelope<long>.Ok(await _service.UpsertTransportVehicleAsync(request, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
+        }
 
         [HttpGet("transport-allocations")]
         public async Task<ActionResult<ApiEnvelope<IReadOnlyList<TransportAllocationDto>>>> ListTransportAllocations([FromQuery] long? routeId, [FromQuery] long? academicYearId, [FromQuery] long? studentId, [FromQuery] string? status, CancellationToken cancellationToken = default)

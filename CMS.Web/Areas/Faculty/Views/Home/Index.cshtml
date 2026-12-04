@@ -3,7 +3,7 @@
 @model CMS.Web.Areas.Faculty.Models.FacultyWorkspaceViewModel
 @{
     ViewBag.Title = "Faculty and Staff Management";
-    ViewBag.Breadcrumb = "Faculty and Staff (fac)";
+    ViewBag.Breadcrumb = "Faculty & Staff";
     var tab = Model.ActiveTab ?? "profiles";
 }
 
@@ -11,7 +11,7 @@
     <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
         <div>
             <p class="text-uppercase fw-semibold cms-ink-muted mb-1" style="font-size: 0.75rem; letter-spacing: 0.06em;">
-                Module 05 - Faculty and Staff Management
+                Human Resources &amp; Faculty Administration
             </p>
             <h1 class="h3 fw-bold cms-ink-primary mb-1">Faculty Roster, Allocations, Leaves and Payroll</h1>
             <p class="cms-ink-secondary mb-0">
@@ -21,9 +21,10 @@
             </p>
         </div>
         <div class="d-flex flex-wrap gap-2 cms-no-print">
-            <span class="cms-glass-pill">
-                @(Model.ApiConnected ? "API Connected" : "API Offline / Auth Required")
-            </span>
+            @if (!Model.ApiConnected)
+            {
+                <span class="cms-glass-pill text-danger border-danger">Service Offline</span>
+            }
             <button type="button" onclick="window.print()" class="btn btn-sm btn-light border cms-ink-secondary">
                 Print A4 Summary
             </button>
