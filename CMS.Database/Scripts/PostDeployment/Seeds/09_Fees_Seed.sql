@@ -19,10 +19,10 @@ BEGIN
 
     EXEC [fee].[usp_FEE_Demand_GenerateForTerm] @AcademicYearId = @ActiveYearId, @ProgramId = @BtechCseId, @SemesterNumber = 1;
 
-    -- Mark Rahul (1001) and Priya (1002) fully Paid so Hall Ticket Eligibility passes for them, leaving Amitava/Sneha with pending dues.
+    -- Mark Rahul (1001), Priya (1002), and extra top students Paid so receipts and MIS totals reflect realistic campus collection.
     UPDATE [fee].[StudentFeeDemands]
     SET [PaidAmountInr] = [AmountInr], [DemandStatus] = N'Paid', [UpdatedAtUtc] = SYSUTCDATETIME()
-    WHERE [StudentId] IN (1001, 1002) AND [DemandStatus] <> N'Paid';
+    WHERE [StudentId] IN (1001, 1002, 1006, 1008, 1009, 1011, 1013, 1015) AND [DemandStatus] <> N'Paid';
 
     IF NOT EXISTS (SELECT 1 FROM [fee].[FeePayments] WHERE [ReceiptNo] = N'REC-FY26-SEED-1001')
     BEGIN
@@ -32,6 +32,14 @@ BEGIN
             INSERT INTO [fee].[FeePayments] ([ReceiptNo], [DemandId], [StudentId], [AmountInr], [PaymentMode], [GatewayPaymentId], [ClearanceStatus], [Remarks])
             VALUES (N'REC-FY26-SEED-1001', @RahulDemandId, 1001, 45000.00, N'Online', N'RZP-SEED-1001', N'Cleared', N'Seeded Semester 1 tuition payment');
         END
+    END
+
+    IF NOT EXISTS (SELECT 1 FROM [fee].[FeePayments] WHERE [ReceiptNo] = N'REC-FY26-SEED-1002')
+    BEGIN
+        INSERT INTO [fee].[FeePayments] ([ReceiptNo], [DemandId], [StudentId], [AmountInr], [PaymentMode], [GatewayPaymentId], [ClearanceStatus], [Remarks])
+        SELECT N'REC-FY26-SEED-' + CAST([StudentId] AS NVARCHAR(10)), [DemandId], [StudentId], [AmountInr], N'Online', N'RZP-SEED-' + CAST([StudentId] AS NVARCHAR(10)), N'Cleared', N'Seeded Semester 1 tuition clearance'
+        FROM [fee].[StudentFeeDemands]
+        WHERE [StudentId] IN (1002, 1006, 1008, 1009, 1011, 1013, 1015) AND [FeeHeadCode] = N'TUIT-SEM1';
     END
 END
 

@@ -1189,7 +1189,7 @@
                     observer.unobserve(entries[j].target);
                 }
             }
-        }, { threshold: 0.05, rootMargin: "0px 0px -16px 0px" });
+        }, { threshold: 0.01, rootMargin: "0px 0px 140px 0px" });
 
         for (var k = 0; k < targets.length; k++) {
             observer.observe(targets[k]);
@@ -1269,6 +1269,26 @@
                     })(chips[c]);
                 }
             })(filterBoxes[i]);
+        }
+
+        var demoChips = document.querySelectorAll("[data-cms-fill-user]");
+        for (var d = 0; d < demoChips.length; d++) {
+            (function (btn) {
+                btn.addEventListener("click", function () {
+                    var u = document.getElementById("UsernameOrEmail");
+                    var p = document.getElementById("Password");
+                    var submitBtn = document.getElementById("cmsLoginSubmitBtn");
+                    if (u) {
+                        u.value = btn.getAttribute("data-cms-fill-user") || "";
+                    }
+                    if (p) {
+                        p.value = btn.getAttribute("data-cms-fill-pass") || "";
+                    }
+                    if (submitBtn) {
+                        submitBtn.focus();
+                    }
+                });
+            })(demoChips[d]);
         }
     }
 
