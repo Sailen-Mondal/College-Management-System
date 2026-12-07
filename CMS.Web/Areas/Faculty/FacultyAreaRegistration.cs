@@ -15,7 +15,7 @@ namespace CMS.Web.Areas.Faculty
             context.MapRoute(
                 "Faculty_default",
                 "Faculty/{controller}/{action}/{id}",
-                new { action = "Index", id = UrlParameter.Optional },
+                new { controller = "Home", action = "Index", id = UrlParameter.Optional },
                 namespaces: new[] { "CMS.Web.Areas.Faculty.Controllers" }
             );
         }
