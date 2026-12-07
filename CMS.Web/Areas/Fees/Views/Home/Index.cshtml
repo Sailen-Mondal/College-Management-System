@@ -1,0 +1,298 @@
+@using System.Globalization
+@model CMS.Web.Areas.Fees.Models.FeeWorkspaceViewModel
+@{
+    ViewBag.Title = "Fees and Finance Ledger";
+    ViewBag.Breadcrumb = "Fees & Finance";
+    string tab = Model.ActiveTab ?? "demands";
+    var unpaidDemands = Model.Demands.FindAll(delegate(CMS.Models.Fees.StudentFeeDemandDto x) { return x.BalanceInr > 0; });
+    decimal totalOutstandingInr = 0m;
+    foreach (var ud in unpaidDemands) { totalOutstandingInr += ud.BalanceInr; }
+    decimal totalCollectedInr = 0m;
+    foreach (var pm in Model.Payments) { if (pm.ClearanceStatus == "Cleared") { totalCollectedInr += pm.AmountInr; } }
+}
+
+<section class="cms-glass-surface p-4 mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+        <div>
+            <p class="text-uppercase fw-semibold cms-ink-muted mb-1" style="font-size: 0.75rem; letter-spacing: 0.06em;">
+                Fees &amp; Finance
+            </p>
+            <h1 class="h3 fw-bold cms-ink-primary mb-1">Fees and Finance Desk</h1>
+            <p class="cms-ink-secondary mb-0">
+                Counter receipt collection, cheque reconciliation, fee concessions, and Tally exports.
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 cms-no-print">
+            @if (!Model.ApiConnected)
+            {
+                <span class="cms-glass-pill text-danger border-danger">Service Offline</span>
+            }
+            <a class="btn btn-sm btn-light border cms-ink-secondary" href="@Url.Action("ExportOutstandingExcel")">Outstanding Excel</a>
+            <a class="btn btn-sm btn-light border cms-ink-secondary" href="@Url.Action("ExportTallyXml")">Tally XML</a>
+        </div>
+    </div>
+</section>
+
+<div class="cms-apple-kpi-grid mb-3">
+    <div class="cms-apple-kpi-tile">
+        <div class="cms-apple-eyebrow mb-1">Fee Demands</div>
+        <div class="h4 fw-bold cms-ink-primary cms-tabular-nums mb-1">@Model.Demands.Count</div>
+        <div class="small cms-ink-muted">@unpaidDemands.Count unpaid demand(s)</div>
+    </div>
+    <div class="cms-apple-kpi-tile">
+        <div class="cms-apple-eyebrow mb-1">Outstanding Balance</div>
+        <div class="h4 fw-bold cms-ink-primary cms-tabular-nums mb-1">@totalOutstandingInr.ToString("N2", CultureInfo.InvariantCulture) INR</div>
+        <div class="small cms-ink-muted">Pending receivable dues</div>
+    </div>
+    <div class="cms-apple-kpi-tile">
+        <div class="cms-apple-eyebrow mb-1">Cleared Receipts</div>
+        <div class="h4 fw-bold cms-ink-primary cms-tabular-nums mb-1">@totalCollectedInr.ToString("N2", CultureInfo.InvariantCulture) INR</div>
+        <div class="small cms-ink-muted">@Model.Payments.Count total payment(s)</div>
+    </div>
+    <div class="cms-apple-kpi-tile">
+        <div class="cms-apple-eyebrow mb-1">Concessions</div>
+        <div class="h4 fw-bold cms-ink-primary cms-tabular-nums mb-1">@Model.Concessions.Count</div>
+        <div class="small cms-ink-muted">Scholarship &amp; waiver queue</div>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+{
+    <div class="alert alert-success border shadow-sm mb-3" role="status">@Model.StatusMessage</div>
+}
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="alert alert-warning border shadow-sm mb-3" role="alert">@Model.ErrorMessage</div>
+}
+
+<ul class="nav nav-tabs mb-3 cms-no-print" role="tablist">
+    <li class="nav-item"><a class="nav-link @(tab == "demands" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "demands" })">Student Demands</a></li>
+    <li class="nav-item"><a class="nav-link @(tab == "payments" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "payments" })">Counter Receipts &amp; Cheques</a></li>
+    <li class="nav-item"><a class="nav-link @(tab == "concessions" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "concessions" })">Concessions</a></li>
+</ul>
+
+@if (tab == "demands")
+{
+    <section class="cms-solid-panel p-4 mb-3 cms-no-print">
+        <div class="mb-3">
+            <h2 class="h6 fw-bold cms-ink-primary mb-1">Collect Counter Payment</h2>
+            <p class="small cms-ink-muted mb-0">Select an unpaid demand to auto-fill the remaining balance and post an instant receipt.</p>
+        </div>
+        <div class="cms-form-section">
+            @using (Html.BeginForm("RecordPayment", "Home", new { area = "Fees" }, FormMethod.Post, new { @class = "row g-3 align-items-end" }))
+            {
+                @Html.AntiForgeryToken()
+                <div class="col-12 col-lg-5">
+                    <label class="form-label" for="FeeDemandSelect">Select Unpaid Student Demand</label>
+                    <select id="FeeDemandSelect" name="DemandId" class="form-select" required>
+                        @if (unpaidDemands.Count == 0)
+                        {
+                            <option value="" data-balance="">All student demands settled</option>
+                        }
+                        else
+                        {
+                            foreach (var d in unpaidDemands)
+                            {
+                                <option value="@d.DemandId" data-balance="@d.BalanceInr.ToString("0.00", CultureInfo.InvariantCulture)">@d.DemandNo - @d.EnrolmentNo (@d.BalanceInr.ToString("N2", CultureInfo.InvariantCulture) INR)</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="FeeAmountInr">Amount (INR)</label>
+                    <input id="FeeAmountInr" type="number" step="0.01" min="1" name="AmountInr" value="@(unpaidDemands.Count > 0 ? unpaidDemands[0].BalanceInr.ToString("0.00", CultureInfo.InvariantCulture) : "")" class="form-control" placeholder="Amount INR" required />
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <label class="form-label" for="FeePaymentMode">Payment Mode</label>
+                    <select id="FeePaymentMode" name="PaymentMode" class="form-select"><option>Cash</option><option>Cheque</option><option>DD</option><option>Online</option></select>
+                </div>
+                <div id="FeeInstrumentWrap" class="col-8 col-md-4 col-lg-2 d-none">
+                    <label class="form-label" for="FeeInstrumentNo">Cheque / Txn Ref</label>
+                    <input id="FeeInstrumentNo" name="InstrumentNo" class="form-control" placeholder="Cheque/Txn Ref" />
+                </div>
+                <div class="col-4 col-md-2 col-lg-1">
+                    <button type="submit" class="btn btn-primary w-100" @(unpaidDemands.Count == 0 ? "disabled" : "")>Post</button>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section class="cms-solid-panel p-3">
+        <div class="cms-table-toolbar">
+            <h2 class="h6 fw-bold cms-ink-primary mb-0">Student Fee Demands (@Model.Demands.Count)</h2>
+            <div class="d-flex flex-wrap align-items-center gap-2 cms-no-print">
+                <button type="button" class="cms-filter-chip is-active" data-cms-status-chip="all">All</button>
+                <button type="button" class="cms-filter-chip" data-cms-status-chip="pending">Pending</button>
+                <button type="button" class="cms-filter-chip" data-cms-status-chip="paid">Paid</button>
+                <input type="search" class="form-control form-control-sm border-secondary" style="width: 210px;" placeholder="Filter demand or student..." aria-label="Filter demands" data-cms-table-filter="#cmsFeeDemandsTable" />
+            </div>
+        </div>
+        @if (Model.Demands.Count == 0)
+        {
+            <div class="cms-empty-state">
+                <p class="fw-semibold cms-ink-primary mb-1">No student fee demands found</p>
+                <p class="small cms-ink-muted mb-0">Term fee billing or service demands will list here.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table id="cmsFeeDemandsTable" class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Demand #</th><th>Student</th><th>Head</th><th>Due Date</th><th class="text-end">Amount (INR)</th><th class="text-end">Balance (INR)</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var d in Model.Demands)
+                        {
+                            string dBadge = d.DemandStatus == "Paid" ? "cms-status-badge--ready" : (d.BalanceInr > 0 ? "cms-status-badge--warning" : "cms-status-badge--neutral");
+                            <tr data-status="@d.DemandStatus.ToLowerInvariant()">
+                                <td class="font-monospace small text-nowrap">@d.DemandNo</td>
+                                <td>@d.EnrolmentNo - @d.StudentName</td>
+                                <td>@d.FeeHeadCode (@d.SourceModule)</td>
+                                <td class="text-nowrap">@d.DueDate.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</td>
+                                <td class="text-end cms-tabular-nums">@d.AmountInr.ToString("N2", CultureInfo.InvariantCulture)</td>
+                                <td class="text-end fw-semibold cms-tabular-nums">@d.BalanceInr.ToString("N2", CultureInfo.InvariantCulture)</td>
+                                <td><span class="cms-status-badge @dBadge">@d.DemandStatus</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div data-cms-filter-empty class="cms-empty-state mt-2 d-none">
+                <p class="fw-semibold cms-ink-primary mb-1">No demands match your filter</p>
+                <p class="small cms-ink-muted mb-0">Reset the search or status filter.</p>
+            </div>
+        }
+    </section>
+}
+else if (tab == "payments")
+{
+    <section class="cms-solid-panel p-3">
+        <div class="cms-table-toolbar">
+            <h2 class="h6 fw-bold cms-ink-primary mb-0">Counter Receipts &amp; Cheque Clearance (@Model.Payments.Count)</h2>
+            <input type="search" class="form-control form-control-sm border-secondary cms-no-print" style="width: 220px;" placeholder="Filter receipt or student..." aria-label="Filter payments" data-cms-table-filter="#cmsFeePaymentsTable" />
+        </div>
+        @if (Model.Payments.Count == 0)
+        {
+            <div class="cms-empty-state">
+                <p class="fw-semibold cms-ink-primary mb-1">No receipts recorded yet</p>
+                <p class="small cms-ink-muted mb-0">Counter or gateway payments will appear here with downloadable receipts.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table id="cmsFeePaymentsTable" class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Receipt #</th><th>Student</th><th>Mode</th><th class="text-end">Amount (INR)</th><th>Clearance</th><th>Date</th><th class="text-end cms-no-print">Actions</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in Model.Payments)
+                        {
+                            string pBadge = p.ClearanceStatus == "Cleared" ? "cms-status-badge--ready" : (p.ClearanceStatus == "Bounced" ? "cms-status-badge--danger" : "cms-status-badge--warning");
+                            <tr>
+                                <td class="font-monospace small text-nowrap">@p.ReceiptNo</td>
+                                <td>@p.EnrolmentNo - @p.StudentName</td>
+                                <td>@p.PaymentMode</td>
+                                <td class="text-end cms-tabular-nums">@p.AmountInr.ToString("N2", CultureInfo.InvariantCulture)</td>
+                                <td><span class="cms-status-badge @pBadge">@p.ClearanceStatus</span></td>
+                                <td class="text-nowrap">@p.PaidAtUtc.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</td>
+                                <td class="text-end cms-no-print text-nowrap">
+                                    <a class="btn btn-sm btn-outline-primary" href="@Url.Action("DownloadReceiptPdf", new { paymentId = p.PaymentId })">PDF</a>
+                                    @if (p.ClearanceStatus == "PendingClearance")
+                                    {
+                                        using (Html.BeginForm("UpdateChequeStatus", "Home", new { area = "Fees", paymentId = p.PaymentId, clearanceStatus = "Cleared" }, FormMethod.Post, new { @class = "d-inline ms-1", data_cms_confirm = "Mark receipt " + p.ReceiptNo + " as Cleared?" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-outline-success">Clear</button>
+                                        }
+                                        using (Html.BeginForm("UpdateChequeStatus", "Home", new { area = "Fees", paymentId = p.PaymentId, clearanceStatus = "Bounced" }, FormMethod.Post, new { @class = "d-inline ms-1", data_cms_confirm = "Mark receipt " + p.ReceiptNo + " as Bounced and assess penalty?" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Bounce</button>
+                                        }
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+else
+{
+    <section class="cms-solid-panel p-3">
+        <div class="cms-table-toolbar">
+            <h2 class="h6 fw-bold cms-ink-primary mb-0">Fee Concessions &amp; Scholarships (@Model.Concessions.Count)</h2>
+        </div>
+        @if (Model.Concessions.Count == 0)
+        {
+            <div class="cms-empty-state">
+                <p class="fw-semibold cms-ink-primary mb-1">No fee concession requests</p>
+                <p class="small cms-ink-muted mb-0">Merit scholarships or fee-waiver requests pending review will display here.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Demand #</th><th>Student</th><th>Type</th><th class="text-end">Amount (INR)</th><th>Status</th><th class="text-end cms-no-print">Review</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in Model.Concessions)
+                        {
+                            string cBadge = c.Status == "Approved" ? "cms-status-badge--ready" : (c.Status == "Rejected" ? "cms-status-badge--danger" : "cms-status-badge--warning");
+                            <tr>
+                                <td class="font-monospace small text-nowrap">@c.DemandNo</td>
+                                <td>@c.EnrolmentNo - @c.StudentName</td>
+                                <td>@c.ConcessionType</td>
+                                <td class="text-end cms-tabular-nums">@c.AmountInr.ToString("N2", CultureInfo.InvariantCulture)</td>
+                                <td><span class="cms-status-badge @cBadge">@c.Status</span></td>
+                                <td class="text-end cms-no-print text-nowrap">
+                                    @if (c.Status == "Pending")
+                                    {
+                                        using (Html.BeginForm("ReviewConcession", "Home", new { area = "Fees", concessionId = c.ConcessionId, status = "Approved" }, FormMethod.Post, new { @class = "d-inline", data_cms_confirm = "Approve fee concession for " + c.StudentName + "?" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-outline-success">Approve</button>
+                                        }
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+<script>
+(function () {
+    var demandSel = document.getElementById('FeeDemandSelect');
+    var amountInput = document.getElementById('FeeAmountInr');
+    if (demandSel && amountInput) {
+        demandSel.addEventListener('change', function () {
+            var opt = demandSel.options[demandSel.selectedIndex];
+            var bal = opt ? opt.getAttribute('data-balance') : '';
+            if (bal) { amountInput.value = bal; }
+        });
+    }
+    var modeSel = document.getElementById('FeePaymentMode');
+    var instWrap = document.getElementById('FeeInstrumentWrap');
+    var instInput = document.getElementById('FeeInstrumentNo');
+    function syncInstrumentVisibility() {
+        if (!modeSel || !instWrap) { return; }
+        var isCash = modeSel.value === 'Cash';
+        instWrap.classList.toggle('d-none', isCash);
+        if (instInput && isCash) { instInput.value = ''; }
+    }
+    if (modeSel) {
+        modeSel.addEventListener('change', syncInstrumentVisibility);
+        syncInstrumentVisibility();
+    }
+})();
+</script>

@@ -1,6 +1,6 @@
 // Author: Sailen Mondal & Anushka
-// Date: 2026-12-02
-// Purpose: Strongly-typed view models for the Phase 0 home dashboard shell and module readiness matrix.
+// Date: 2026-12-03
+// Purpose: Strongly-typed view models for the college home workspace dashboard and department modules.
 
 using System.Collections.Generic;
 
@@ -12,13 +12,11 @@ namespace CMS.Web.Models
 
         public string ModuleName { get; set; }
 
-        public string SchemaName { get; set; }
+        public string Description { get; set; }
 
         public string AreaName { get; set; }
 
-        public string Owner { get; set; }
-
-        public string Status { get; set; }
+        public string Category { get; set; }
     }
 
     public class HomeDashboardViewModel
@@ -31,7 +29,7 @@ namespace CMS.Web.Models
 
         public string CurrencyCode { get; set; }
 
-        public bool SeedDemoDatasetEnabled { get; set; }
+        public bool ApiConnected { get; set; }
 
         public IList<ModuleReadinessItem> Modules { get; set; } = new List<ModuleReadinessItem>();
     }

@@ -1,0 +1,465 @@
+@using System.Globalization
+@model CMS.Web.Areas.Attendance.Models.AttendanceWorkspaceViewModel
+@{
+    ViewBag.Title = "Attendance Operations";
+    ViewBag.Breadcrumb = "Attendance";
+    var tab = Model.ActiveTab ?? "rollcall";
+    var yearIdVal = Model.SelectedAcademicYearId ?? 0;
+}
+
+<section class="cms-glass-surface p-4 mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+        <div>
+            <p class="text-uppercase fw-semibold cms-ink-muted mb-1" style="font-size: 0.75rem; letter-spacing: 0.06em;">
+                Attendance &amp; Eligibility
+            </p>
+            <h1 class="h3 fw-bold cms-ink-primary mb-1">Attendance Register</h1>
+            <p class="cms-ink-secondary mb-0">
+                Period roll-call capture, 75% shortage tracking, condonation review, and biometric logs.
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 cms-no-print">
+            @if (!Model.ApiConnected)
+            {
+                <span class="cms-glass-pill text-danger border-danger">Service Offline</span>
+            }
+            <button type="button" data-cms-action="print" class="btn btn-sm btn-light border cms-ink-secondary">Print A4 Register</button>
+        </div>
+    </div>
+</section>
+
+<div class="cms-apple-kpi-grid mb-3">
+    <div class="cms-apple-kpi-tile">
+        <div class="cms-apple-eyebrow mb-1">Sessions Recorded</div>
+        <div class="h4 fw-bold cms-ink-primary cms-tabular-nums mb-1">@Model.Sessions.Count</div>
+        <div class="small cms-ink-muted">Captured class periods</div>
+    </div>
+    <div class="cms-apple-kpi-tile">
+        <div class="cms-apple-eyebrow mb-1">Shortage (&lt;75%)</div>
+        <div class="h4 fw-bold cms-ink-primary cms-tabular-nums mb-1">@Model.ShortageList.Count</div>
+        <div class="small cms-ink-muted">Flagged student-course pairs</div>
+    </div>
+    <div class="cms-apple-kpi-tile">
+        <div class="cms-apple-eyebrow mb-1">Daily Absentees</div>
+        <div class="h4 fw-bold cms-ink-primary cms-tabular-nums mb-1">@Model.DailyAbsentees.Count</div>
+        <div class="small cms-ink-muted">On selected date</div>
+    </div>
+    <div class="cms-apple-kpi-tile">
+        <div class="cms-apple-eyebrow mb-1">Condonations</div>
+        <div class="h4 fw-bold cms-ink-primary cms-tabular-nums mb-1">@Model.Condonations.Count</div>
+        <div class="small cms-ink-muted">65%&ndash;74.9% medical/duty queue</div>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+{
+    <div class="alert alert-success border shadow-sm mb-3" role="status">@Model.StatusMessage</div>
+}
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="alert alert-warning border shadow-sm mb-3" role="alert">@Model.ErrorMessage</div>
+}
+
+<ul class="nav nav-tabs mb-3 cms-no-print" role="tablist">
+    <li class="nav-item">
+        <a class="nav-link @(tab == "rollcall" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "rollcall", academicYearId = Model.SelectedAcademicYearId })">Period Roll-Call (P/A/L/O)</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(tab == "shortage" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "shortage", academicYearId = Model.SelectedAcademicYearId })">Sessions and Shortage</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(tab == "eligibility" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "eligibility", academicYearId = Model.SelectedAcademicYearId })">Eligibility and Condonation</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(tab == "biometric" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "biometric", academicYearId = Model.SelectedAcademicYearId })">Monthly Export and Biometric</a>
+    </li>
+</ul>
+
+@if (tab == "rollcall")
+{
+    <section class="cms-solid-panel p-3 mb-3 cms-no-print">
+        <form method="get" action="@Url.Action("Index")" class="row g-2 align-items-end">
+            <input type="hidden" name="tab" value="rollcall" />
+            <div class="col-12 col-md-3">
+                <label class="form-label small fw-semibold cms-ink-secondary" for="academicYearId">Academic Year</label>
+                <select id="academicYearId" name="academicYearId" class="form-select form-select-sm border-secondary">
+                    @foreach (var ay in Model.AcademicYears)
+                    {
+                        <option value="@ay.AcademicYearId" @(Model.SelectedAcademicYearId == ay.AcademicYearId ? "selected" : "")>@ay.YearCode (@(ay.LifecycleState == "AcademicActive" ? "Active" : (ay.LifecycleState == "AdmissionsOpen" ? "Admissions Open" : ay.LifecycleState)))</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-md-5">
+                <label class="form-label small fw-semibold cms-ink-secondary" for="timetableEntryId">Scheduled Class Period</label>
+                <select id="timetableEntryId" name="timetableEntryId" class="form-select form-select-sm border-secondary">
+                    @foreach (var tt in Model.TimetableEntries)
+                    {
+                        <option value="@tt.TimetableEntryId" @(Model.SelectedTimetableEntryId == tt.TimetableEntryId ? "selected" : "")>@CMS.Models.Timetable.TimetableEntityConstants.GetDayName(tt.DayOfWeek) | @tt.CourseCode - Sec @tt.SectionCode (@tt.SlotCode, @tt.LabBatchCode)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small fw-semibold cms-ink-secondary" for="attendanceDate">Date</label>
+                <input id="attendanceDate" name="attendanceDate" type="date" value="@Model.SelectedDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" class="form-control form-control-sm border-secondary" />
+            </div>
+            <div class="col-6 col-md-2">
+                <button type="submit" class="btn btn-sm btn-outline-primary w-100">Load Roster</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="cms-solid-panel p-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <h2 class="h6 fw-bold cms-ink-primary mb-0">Roll-Call Sheet (@Model.Roster.Count Students)</h2>
+                <span class="small cms-ink-muted">Click P/A/L/O pills or press P, A, L, O keys on a focused selector</span>
+            </div>
+            @if (Model.Roster.Count > 0)
+            {
+                <button type="button" id="cmsMarkAllPresentBtn" class="btn btn-sm btn-outline-success cms-no-print">
+                    Mark All Present (P)
+                </button>
+            }
+        </div>
+        @using (Html.BeginForm("CaptureAttendance", "Home", new { area = "Attendance" }, FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="academicYearId" value="@yearIdVal" />
+            <input type="hidden" name="timetableEntryId" value="@(Model.SelectedTimetableEntryId ?? 0)" />
+            <input type="hidden" name="attendanceDate" value="@Model.SelectedDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
+            if (Model.Roster.Count == 0)
+            {
+                <div class="cms-empty-state">
+                    <p class="fw-semibold cms-ink-primary mb-1">No students loaded for roll call</p>
+                    <p class="small cms-ink-muted mb-0">Select an Academic Year, Timetable Period, and Date above, then click Load Roster.</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive mb-3">
+                    <table class="table table-sm table-hover align-middle mb-0" data-cms-vertical-grid="true">
+                        <thead class="table-light">
+                            <tr><th>Enrolment</th><th>Student Name</th><th>Batch</th><th>Status (P / A / L / O)</th><th>Remarks</th></tr>
+                        </thead>
+                        <tbody>
+                            @for (int i = 0; i < Model.Roster.Count; i++)
+                            {
+                                var st = Model.Roster[i];
+                                <tr>
+                                    <td class="font-monospace small fw-semibold text-nowrap">
+                                        @st.EnrolmentNo
+                                        <input type="hidden" name="markings[@i].StudentId" value="@st.StudentId" />
+                                        <input type="hidden" name="markings[@i].EnrolmentNo" value="@st.EnrolmentNo" />
+                                        <input type="hidden" name="markings[@i].StudentName" value="@st.StudentName" />
+                                    </td>
+                                    <td class="fw-medium">@st.StudentName</td>
+                                    <td><span class="cms-status-badge cms-status-badge--neutral">@st.LabBatchCode</span></td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="cms-att-pills cms-no-print" data-cms-att-group>
+                                                <button type="button" class="cms-att-pill-btn is-selected" data-att-value="P" aria-label="Present">P</button>
+                                                <button type="button" class="cms-att-pill-btn" data-att-value="A" aria-label="Absent">A</button>
+                                                <button type="button" class="cms-att-pill-btn" data-att-value="L" aria-label="Leave">L</button>
+                                                <button type="button" class="cms-att-pill-btn" data-att-value="O" aria-label="On Duty">O</button>
+                                            </div>
+                                            <select name="markings[@i].Status" class="form-select form-select-sm border-secondary cms-att-key-select visually-hidden-focusable" style="width: 115px;">
+                                                <option value="P" selected>Present (P)</option>
+                                                <option value="A">Absent (A)</option>
+                                                <option value="L">Leave (L)</option>
+                                                <option value="O">On Duty (O)</option>
+                                            </select>
+                                        </div>
+                                    </td>
+                                    <td><input name="markings[@i].Remarks" class="form-control form-control-sm border-secondary" placeholder="Optional" /></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="row g-2 align-items-center cms-no-print">
+                    <div class="col-12 col-md-3">
+                        <div class="form-check">
+                            <input id="isHodOverride" name="isHodOverride" type="checkbox" value="true" class="form-check-input" />
+                            <input name="isHodOverride" type="hidden" value="false" />
+                            <label class="form-check-label small cms-ink-secondary" for="isHodOverride">HOD Late Edit Override</label>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <input name="overrideReason" class="form-control form-control-sm border-secondary" placeholder="Override reason (required after edit window expires)" />
+                    </div>
+                    <div class="col-12 col-md-3">
+                        <button type="submit" class="btn btn-sm btn-primary w-100">Save Period Attendance</button>
+                    </div>
+                </div>
+            }
+        }
+    </section>
+}
+else if (tab == "shortage")
+{
+    <div class="row g-3">
+        <div class="col-12 col-lg-7">
+            <section class="cms-solid-panel p-3 h-100">
+                <h2 class="h6 fw-bold cms-ink-primary mb-2">Below 75% Shortage List (@Model.ShortageList.Count)</h2>
+                @if (Model.ShortageList.Count == 0)
+                {
+                    <div class="cms-empty-state">
+                        <p class="fw-semibold cms-ink-primary mb-1">Zero shortage alerts</p>
+                        <p class="small cms-ink-muted mb-0">All enrolled students currently meet the 75% threshold.</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr><th>Enrolment</th><th>Student</th><th>Course</th><th>Attended / Total</th><th>%</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.ShortageList)
+                                {
+                                    <tr>
+                                        <td class="font-monospace small fw-semibold text-nowrap">@item.EnrolmentNo</td>
+                                        <td>@item.StudentName</td>
+                                        <td>@item.CourseCode</td>
+                                        <td class="cms-tabular-nums">@(item.PresentCount + item.OdCount) / @item.TotalClasses</td>
+                                        <td><span class="cms-status-badge cms-status-badge--danger cms-tabular-nums">@item.AttendancePercent.ToString("0.##", CultureInfo.InvariantCulture)%</span></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </section>
+        </div>
+        <div class="col-12 col-lg-5">
+            <section class="cms-solid-panel p-3 h-100">
+                <h2 class="h6 fw-bold cms-ink-primary mb-2">Recent Sessions (@Model.Sessions.Count)</h2>
+                @if (Model.Sessions.Count == 0)
+                {
+                    <div class="cms-empty-state">
+                        <p class="fw-semibold cms-ink-primary mb-1">No sessions captured yet</p>
+                        <p class="small cms-ink-muted mb-0">Recorded roll-call sessions will appear here.</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr><th>Date</th><th>Course</th><th>Sec</th><th>P / A / O</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var s in Model.Sessions)
+                                {
+                                    <tr>
+                                        <td class="text-nowrap">@s.AttendanceDate.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</td>
+                                        <td>@s.CourseCode (@s.SlotCode)</td>
+                                        <td>@s.SectionCode</td>
+                                        <td class="cms-tabular-nums">@s.PresentCount / @s.AbsentCount / @s.OdCount</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </section>
+        </div>
+    </div>
+}
+else if (tab == "eligibility")
+{
+    <div class="row g-3">
+        <div class="col-12 col-lg-7">
+            <section class="cms-solid-panel p-3 h-100">
+                <h2 class="h6 fw-bold cms-ink-primary mb-2">Exam Eligibility Summary</h2>
+                @if (Model.EligibilitySummary.Count == 0)
+                {
+                    <div class="cms-empty-state">
+                        <p class="fw-semibold cms-ink-primary mb-1">No eligibility records calculated</p>
+                        <p class="small cms-ink-muted mb-0">Eligibility metrics populate after attendance sessions are captured.</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr><th>Enrolment</th><th>Student</th><th>Attended / Total</th><th>Overall %</th><th>Status</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var e in Model.EligibilitySummary)
+                                {
+                                    string eBadge = e.OverallPercent >= 75m ? "cms-status-badge--ready" : (e.EligibilityStatus == "CondonationApproved" ? "cms-status-badge--info" : (e.OverallPercent >= 65m ? "cms-status-badge--warning" : "cms-status-badge--danger"));
+                                    <tr>
+                                        <td class="font-monospace small fw-semibold text-nowrap">@e.EnrolmentNo</td>
+                                        <td>@e.StudentName</td>
+                                        <td class="cms-tabular-nums">@e.AttendedClasses / @e.TotalClasses</td>
+                                        <td class="cms-tabular-nums">@e.OverallPercent.ToString("0.##", CultureInfo.InvariantCulture)%</td>
+                                        <td><span class="cms-status-badge @eBadge">@e.EligibilityStatus</span></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </section>
+        </div>
+        <div class="col-12 col-lg-5">
+            <section class="cms-solid-panel p-3 h-100">
+                <h2 class="h6 fw-bold cms-ink-primary mb-2">Condonation Requests (@Model.Condonations.Count)</h2>
+                @if (Model.Condonations.Count == 0)
+                {
+                    <div class="cms-empty-state">
+                        <p class="fw-semibold cms-ink-primary mb-1">No condonation requests pending</p>
+                        <p class="small cms-ink-muted mb-0">Submitted medical or on-duty condonation requests will appear here.</p>
+                    </div>
+                }
+                else
+                {
+                    foreach (var c in Model.Condonations)
+                    {
+                        string cBadge = c.Status == "Approved" ? "cms-status-badge--ready" : (c.Status == "Rejected" ? "cms-status-badge--danger" : "cms-status-badge--warning");
+                        <div class="border rounded p-2 mb-2">
+                            <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                                <div class="fw-semibold small">@c.EnrolmentNo - @c.StudentName (@c.CurrentPercent.ToString("0.##", CultureInfo.InvariantCulture)%)</div>
+                                <span class="cms-status-badge @cBadge">@c.Status</span>
+                            </div>
+                            <div class="small cms-ink-secondary mb-2">@c.Reason</div>
+                            @if (c.Status == "Pending")
+                            {
+                                using (Html.BeginForm("ReviewCondonation", "Home", new { area = "Attendance" }, FormMethod.Post))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="condonationRequestId" value="@c.CondonationRequestId" />
+                                    <input type="hidden" name="academicYearId" value="@yearIdVal" />
+                                    <div class="d-flex gap-1">
+                                        <input name="reviewerRemarks" class="form-control form-control-sm border-secondary" placeholder="Remarks" />
+                                        <button type="submit" name="status" value="Approved" class="btn btn-sm btn-outline-success">Approve</button>
+                                        <button type="submit" name="status" value="Rejected" class="btn btn-sm btn-outline-danger">Reject</button>
+                                    </div>
+                                }
+                            }
+                        </div>
+                    }
+                }
+            </section>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        <div class="col-12 col-lg-5 cms-no-print">
+            <section class="cms-solid-panel p-3 h-100">
+                <h2 class="h6 fw-bold cms-ink-primary mb-2">Monthly Register Export</h2>
+                <form method="get" action="@Url.Action("ExportMonthlyExcel")" class="row g-2 align-items-end mb-4">
+                    <input type="hidden" name="academicYearId" value="@yearIdVal" />
+                    <div class="col-5">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="exportMonthNumber">Month</label>
+                        <select id="exportMonthNumber" name="monthNumber" class="form-select form-select-sm border-secondary">
+                            @for (int m = 1; m <= 12; m++)
+                            {
+                                <option value="@m" @(DateTime.UtcNow.AddMinutes(330).Month == m ? "selected" : "")>@CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(m)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label small fw-semibold cms-ink-secondary" for="exportYearNumber">Year</label>
+                        <input id="exportYearNumber" type="number" name="yearNumber" min="2000" max="2100" value="@DateTime.UtcNow.AddMinutes(330).Year" class="form-control form-control-sm border-secondary" />
+                    </div>
+                    <div class="col-3">
+                        <button type="submit" class="btn btn-sm btn-outline-primary w-100">Export</button>
+                    </div>
+                </form>
+                <h2 class="h6 fw-bold cms-ink-primary mb-2">Staff Biometric CSV Import (60s Debounce)</h2>
+                @using (Html.BeginForm("ImportBiometricCsv", "Home", new { area = "Attendance" }, FormMethod.Post, new { enctype = "multipart/form-data" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="academicYearId" value="@yearIdVal" />
+                    <label class="form-label small fw-semibold cms-ink-secondary" for="biometricCsvFile">Upload Biometric CSV</label>
+                    <input id="biometricCsvFile" name="file" type="file" accept=".csv" class="form-control form-control-sm border-secondary mb-2" required />
+                    <button type="submit" class="btn btn-sm btn-primary">Import Biometric CSV</button>
+                }
+            </section>
+        </div>
+        <div class="col-12 col-lg-7">
+            <section class="cms-solid-panel p-3 h-100">
+                <h2 class="h6 fw-bold cms-ink-primary mb-2">Recent Biometric Punches (@Model.BiometricLogs.Count)</h2>
+                @if (Model.BiometricLogs.Count == 0)
+                {
+                    <div class="cms-empty-state">
+                        <p class="fw-semibold cms-ink-primary mb-1">No biometric punches recorded</p>
+                        <p class="small cms-ink-muted mb-0">Upload a CSV batch or connect a biometric scanner feed to inspect punches.</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr><th>Emp Code</th><th>Faculty</th><th>Device</th><th>Direction</th><th>Punch (IST)</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var b in Model.BiometricLogs)
+                                {
+                                    var istTime = b.PunchTimeUtc.AddMinutes(330);
+                                    <tr>
+                                        <td class="font-monospace small fw-semibold text-nowrap">@b.EmployeeCode</td>
+                                        <td>@(b.FacultyName ?? "-")</td>
+                                        <td>@b.DeviceId</td>
+                                        <td><span class="cms-status-badge @(b.Direction == "IN" ? "cms-status-badge--ready" : "cms-status-badge--info")">@b.Direction</span></td>
+                                        <td class="text-nowrap cms-tabular-nums">@istTime.ToString("dd-MMM-yyyy HH:mm:ss", CultureInfo.InvariantCulture) IST</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </section>
+        </div>
+    </div>
+}
+
+<script>
+(function () {
+    function syncGroup(row, val) {
+        var sel = row.querySelector('.cms-att-key-select');
+        if (sel) { sel.value = val; }
+        row.querySelectorAll('.cms-att-pill-btn').forEach(function (b) {
+            b.classList.toggle('is-selected', b.getAttribute('data-att-value') === val);
+        });
+    }
+
+    document.querySelectorAll('.cms-att-key-select').forEach(function (sel) {
+        sel.addEventListener('change', function () {
+            var row = sel.closest('tr');
+            if (row) { syncGroup(row, sel.value); }
+        });
+        sel.addEventListener('keydown', function (e) {
+            var k = (e.key || '').toUpperCase();
+            if (k === 'P' || k === 'A' || k === 'L' || k === 'O') {
+                e.preventDefault();
+                var row = sel.closest('tr');
+                if (row) { syncGroup(row, k); }
+            }
+        });
+    });
+
+    document.querySelectorAll('.cms-att-pill-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var row = btn.closest('tr');
+            if (row) { syncGroup(row, btn.getAttribute('data-att-value')); }
+        });
+    });
+
+    var markAllBtn = document.getElementById('cmsMarkAllPresentBtn');
+    if (markAllBtn) {
+        markAllBtn.addEventListener('click', function () {
+            document.querySelectorAll('tr').forEach(function (row) {
+                if (row.querySelector('.cms-att-key-select')) { syncGroup(row, 'P'); }
+            });
+        });
+    }
+})();
+</script>

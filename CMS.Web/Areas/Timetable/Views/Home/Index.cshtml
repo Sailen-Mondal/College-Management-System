@@ -6,7 +6,7 @@
 @model CMS.Web.Areas.Timetable.Models.TimetableWorkspaceViewModel
 @{
     ViewBag.Title = "Timetable Management";
-    ViewBag.Breadcrumb = "Timetable (tt)";
+    ViewBag.Breadcrumb = "Timetable";
     var tab = string.IsNullOrWhiteSpace(Model.ActiveTab) ? "grid" : Model.ActiveTab;
     var viewType = string.IsNullOrWhiteSpace(Model.ViewType) ? "section" : Model.ViewType;
     long? exportTargetId = viewType == "faculty"
@@ -19,9 +19,9 @@
     <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
         <div>
             <p class="text-uppercase fw-semibold cms-ink-muted mb-1" style="font-size: 0.75rem; letter-spacing: 0.06em;">
-                Module 06 - Timetable and Arrangements
+                Academic Timetable
             </p>
-            <h1 class="h3 fw-bold cms-ink-primary mb-1">Academic Timetable, 4-Way Clash Guard and Substitutes</h1>
+            <h1 class="h3 fw-bold cms-ink-primary mb-1">Academic Timetable &amp; Substitutes</h1>
             <p class="cms-ink-secondary mb-0">
                 Period Slots: <strong>@Model.PeriodSlots.Count</strong> |
                 Rooms and Labs: <strong>@Model.Rooms.Count</strong> |
@@ -30,9 +30,10 @@
             </p>
         </div>
         <div class="d-flex flex-wrap gap-2 cms-no-print">
-            <span class="cms-glass-pill">
-                @(Model.ApiConnected ? "API Connected" : "API Offline / Auth Required")
-            </span>
+            @if (!Model.ApiConnected)
+            {
+                <span class="cms-glass-pill text-danger border-danger">Service Offline</span>
+            }
             @if (exportTargetId.HasValue && exportTargetId.Value > 0)
             {
                 <a href="@Url.Action("Print", "Home", new { area = "Timetable", viewType = viewType, targetId = exportTargetId.Value, academicYearId = Model.SelectedAcademicYearId, semesterNumber = Model.SelectedSemesterNumber })"
@@ -140,7 +141,7 @@
     <section class="cms-solid-panel p-3 mb-3">
         <div class="d-flex justify-content-between align-items-center mb-2">
             <h2 class="h5 fw-bold cms-ink-primary mb-0">@Model.ViewScopeLabel</h2>
-            <span class="small cms-ink-muted">Opaque A4 Grid (Mon-Sat)</span>
+            <span class="small cms-ink-muted">Weekly Class Schedule (Mon-Sat)</span>
         </div>
         <div class="table-responsive">
             <table class="table table-bordered table-sm align-middle cms-solid-table mb-0">
@@ -237,7 +238,7 @@
                         <tr>
                             <td class="fw-semibold">@TimetableEntityConstants.GetDayName(e.DayOfWeek)</td>
                             <td>@e.SlotCode (@e.StartTime.ToString("hh\\:mm", CultureInfo.InvariantCulture))</td>
-                            <td>@e.ProgramCode-@e.SectionCode (S@e.SemesterNumber)</td>
+                            <td>@e.ProgramCode-@e.SectionCode (Sem @e.SemesterNumber)</td>
                             <td>@e.CourseCode - @e.CourseTitle</td>
                             <td>
                                 @e.SessionType

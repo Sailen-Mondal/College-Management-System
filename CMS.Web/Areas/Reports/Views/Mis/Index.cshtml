@@ -1,0 +1,196 @@
+@using System.Globalization
+@model CMS.Web.Areas.Reports.Models.MisAndDpdpViewModel
+@{
+    ViewBag.Title = "MIS Dashboards, NAAC Reports and DPDP Workbench";
+    ViewBag.Breadcrumb = "Reports / MIS & DPDP";
+    var k = Model.Kpis;
+}
+
+<section class="cms-glass-surface p-4 mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+        <div>
+            <p class="text-uppercase fw-semibold cms-ink-muted mb-1" style="font-size: 0.75rem; letter-spacing: 0.06em;">
+                Institutional Analytics &amp; Compliance
+            </p>
+            <h1 class="h3 fw-bold cms-ink-primary mb-1">MIS Analytics &amp; DPDP Compliance</h1>
+            <p class="cms-ink-secondary mb-0">
+                Institutional overview, NAAC accreditation metrics, and DPDP Act 2023 consent ledger.
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 cms-no-print">
+            <a class="btn btn-sm btn-light border cms-ink-secondary" href="@Url.Action("ExportNaacExcel")">NAAC Excel</a>
+            <a class="btn btn-sm btn-light border cms-ink-secondary" href="@Url.Action("ExportNaacPdf")">NAAC PDF</a>
+            <a class="btn btn-sm btn-light border cms-ink-secondary" href="@Url.Action("Index", "Home")">Audit Log Viewer</a>
+        </div>
+    </div>
+</section>
+
+<div class="cms-apple-kpi-grid mb-3">
+    <div class="cms-apple-kpi-tile">
+        <div class="cms-apple-eyebrow mb-1">Active Students</div>
+        <div class="h4 fw-bold cms-ink-primary cms-tabular-nums mb-1">@k.ActiveStudents</div>
+        <div class="small cms-ink-muted">Enrolled across programs</div>
+    </div>
+    <div class="cms-apple-kpi-tile">
+        <div class="cms-apple-eyebrow mb-1">Active Faculty</div>
+        <div class="h4 fw-bold cms-ink-primary cms-tabular-nums mb-1">@k.ActiveFaculty</div>
+        <div class="small cms-ink-muted">Teaching &amp; research roster</div>
+    </div>
+    <div class="cms-apple-kpi-tile">
+        <div class="cms-apple-eyebrow mb-1">Fee Collected</div>
+        <div class="h4 fw-bold cms-ink-primary cms-tabular-nums mb-1">@k.TotalFeeCollectedInr.ToString("N2", CultureInfo.InvariantCulture) INR</div>
+        <div class="small cms-ink-muted">Cleared institutional receipts</div>
+    </div>
+    <div class="cms-apple-kpi-tile">
+        <div class="cms-apple-eyebrow mb-1">DPDP Erasures</div>
+        <div class="h4 fw-bold cms-ink-primary cms-tabular-nums mb-1">@Model.Erasures.Count</div>
+        <div class="small cms-ink-muted">Two-tier PII redaction requests</div>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+{
+    <div class="alert alert-success border shadow-sm mb-3" role="status">@Model.StatusMessage</div>
+}
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="alert alert-warning border shadow-sm mb-3" role="alert">@Model.ErrorMessage</div>
+}
+
+@if (Model.NaacPrograms.Count > 0)
+{
+    int maxEnrolled = 1;
+    int maxAdmitted = 1;
+    foreach (var prog in Model.NaacPrograms)
+    {
+        if (prog.EnrolledStudents > maxEnrolled) { maxEnrolled = prog.EnrolledStudents; }
+        if (prog.AdmissionsConverted > maxAdmitted) { maxAdmitted = prog.AdmissionsConverted; }
+    }
+    <div class="row g-3 mb-3">
+        <div class="col-12 col-lg-6">
+            <section class="cms-solid-panel p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h6 fw-bold cms-ink-primary mb-0">Program Enrollment Distribution</h2>
+                    <span class="small cms-ink-muted">Enrolled vs Faculty</span>
+                </div>
+                <div class="d-grid gap-2">
+                    @foreach (var prog in Model.NaacPrograms)
+                    {
+                        int pct = (int)Math.Round((prog.EnrolledStudents * 100.0) / maxEnrolled);
+                        <div>
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span class="fw-semibold cms-ink-primary">@prog.ProgramCode &mdash; @prog.ProgramName</span>
+                                <span class="cms-ink-secondary cms-tabular-nums">@prog.EnrolledStudents enrolled / @prog.DepartmentFaculty faculty</span>
+                            </div>
+                            <div class="cms-chart-bar-track" role="progressbar" aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100">
+                                <div class="cms-chart-bar-fill" style="width: @(pct)%;"></div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </section>
+        </div>
+        <div class="col-12 col-lg-6">
+            <section class="cms-solid-panel p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h6 fw-bold cms-ink-primary mb-0">Admissions Conversion Funnel</h2>
+                    <span class="small cms-ink-muted">Converted intake by program</span>
+                </div>
+                <div class="d-grid gap-2">
+                    @foreach (var prog in Model.NaacPrograms)
+                    {
+                        int convPct = (int)Math.Round((prog.AdmissionsConverted * 100.0) / maxAdmitted);
+                        <div>
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span class="fw-semibold cms-ink-primary">@prog.ProgramCode (@prog.DepartmentCode)</span>
+                                <span class="cms-ink-secondary cms-tabular-nums">@prog.AdmissionsConverted admitted</span>
+                            </div>
+                            <div class="cms-chart-bar-track" role="progressbar" aria-valuenow="@convPct" aria-valuemin="0" aria-valuemax="100">
+                                <div class="cms-chart-bar-fill cms-chart-bar-fill--secondary" style="width: @(convPct)%;"></div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </section>
+        </div>
+    </div>
+}
+
+<section class="cms-solid-panel p-3 mb-3">
+    <div class="cms-table-toolbar">
+        <h2 class="h6 fw-bold cms-ink-primary mb-0">NAAC / AICTE Program Profile</h2>
+        <input type="search"
+               class="form-control form-control-sm border-secondary cms-no-print"
+               style="width: 220px;"
+               placeholder="Filter programs..."
+               aria-label="Filter NAAC programs"
+               data-cms-table-filter="#cmsNaacProgramsTable" />
+    </div>
+    @if (Model.NaacPrograms.Count == 0)
+    {
+        <div class="cms-empty-state">
+            <p class="fw-semibold cms-ink-primary mb-1">No NAAC program profile rows</p>
+            <p class="small cms-ink-muted mb-0">Configured academic programs will summarize here.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table id="cmsNaacProgramsTable" class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>Code</th><th>Program Name</th><th>Level</th><th>Department</th><th class="text-end">Enrolled</th><th class="text-end">Faculty</th><th class="text-end">Admitted</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model.NaacPrograms)
+                    {
+                        <tr>
+                            <td class="font-monospace small text-nowrap">@p.ProgramCode</td>
+                            <td class="fw-semibold">@p.ProgramName</td>
+                            <td>@p.DegreeLevel</td>
+                            <td>@p.DepartmentCode</td>
+                            <td class="text-end cms-tabular-nums">@p.EnrolledStudents</td>
+                            <td class="text-end cms-tabular-nums">@p.DepartmentFaculty</td>
+                            <td class="text-end cms-tabular-nums">@p.AdmissionsConverted</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section class="cms-solid-panel p-3 mb-3">
+    <div class="cms-table-toolbar">
+        <h2 class="h6 fw-bold cms-ink-primary mb-0">DPDP Act 2023 Consent Ledger</h2>
+        <span class="small cms-ink-muted cms-tabular-nums">@Model.Consents.Count record(s)</span>
+    </div>
+    @if (Model.Consents.Count == 0)
+    {
+        <div class="cms-empty-state">
+            <p class="fw-semibold cms-ink-primary mb-1">No consent ledger records yet</p>
+            <p class="small cms-ink-muted mb-0">Student and guardian DPDP Act 2023 consent records will appear here.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>Subject</th><th>Scope</th><th>Status</th><th>Adult Self-Consent</th><th>Recorded</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model.Consents)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@c.SubjectName</td>
+                            <td>@c.ConsentScope</td>
+                            <td><span class="cms-status-badge @(c.IsGranted ? "cms-status-badge--ready" : "cms-status-badge--warning")">@(c.IsGranted ? "Granted" : "Withdrawn")</span></td>
+                            <td>@(c.IsAdultSelfConsent ? "Yes (Self)" : "Guardian: " + (c.GuardianName ?? "-"))</td>
+                            <td class="text-nowrap">@c.RecordedAtUtc.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

@@ -1,0 +1,206 @@
+@using System.Globalization
+@model CMS.Web.Areas.Exams.Models.ExamWorkspaceViewModel
+@{
+    ViewBag.Title = "Examinations and Results";
+    ViewBag.Breadcrumb = "Examinations";
+    string tab = Model.ActiveTab ?? "datesheet";
+    long cidVal = Model.SelectedCycleId ?? 1;
+}
+
+<section class="cms-glass-surface p-4 mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+        <div>
+            <p class="text-uppercase fw-semibold cms-ink-muted mb-1" style="font-size: 0.75rem; letter-spacing: 0.06em;">
+                Examinations &amp; Results
+            </p>
+            <h1 class="h3 fw-bold cms-ink-primary mb-1">Examination &amp; Results Cell</h1>
+            <p class="cms-ink-secondary mb-0">
+                Schedules: <strong>@Model.DateSheet.Count</strong> | Hall Tickets: <strong>@Model.HallTickets.Count</strong> | Marks Rows: <strong>@Model.Marks.Count</strong> | Results: <strong>@Model.Results.Count</strong>
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 cms-no-print">
+            @if (!Model.ApiConnected)
+            {
+                <span class="cms-glass-pill text-danger border-danger">Service Offline</span>
+            }
+        </div>
+    </div>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+{
+    <div class="alert alert-success border shadow-sm mb-3" role="status">@Model.StatusMessage</div>
+}
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="alert alert-warning border shadow-sm mb-3" role="alert">@Model.ErrorMessage</div>
+}
+
+<ul class="nav nav-tabs mb-3 cms-no-print" role="tablist">
+    <li class="nav-item"><a class="nav-link @(tab == "datesheet" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "datesheet", cycleId = cidVal })">Date Sheet &amp; Types</a></li>
+    <li class="nav-item"><a class="nav-link @(tab == "halltickets" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "halltickets", cycleId = cidVal })">3-Tier Hall Tickets</a></li>
+    <li class="nav-item"><a class="nav-link @(tab == "marks" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "marks", cycleId = cidVal })">Marks Register</a></li>
+    <li class="nav-item"><a class="nav-link @(tab == "results" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "results", cycleId = cidVal })">CBCS Results &amp; Analytics</a></li>
+</ul>
+
+@if (tab == "datesheet")
+{
+    <section class="cms-solid-panel p-3">
+        <h2 class="h6 fw-bold cms-ink-primary mb-2">Examination Schedule</h2>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>Date</th><th>Slot</th><th>Type</th><th>Course</th><th>Room</th><th>Invigilator</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var d in Model.DateSheet)
+                    {
+                        <tr>
+                            <td>@d.ExamDate.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</td>
+                            <td>@d.SessionSlot</td>
+                            <td>@d.TypeCode</td>
+                            <td>@d.CourseCode - @d.CourseTitle</td>
+                            <td>@d.RoomCode</td>
+                            <td>@d.InvigilatorName</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+else if (tab == "halltickets")
+{
+    <section class="cms-solid-panel p-4 mb-3 cms-no-print">
+        <h2 class="h6 fw-bold cms-ink-primary mb-1">Evaluate Student Hall Ticket (Attendance + Fee Gate)</h2>
+        <p class="small cms-ink-muted mb-3">Verify 75% attendance eligibility and fee clearance or apply a recorded Principal override.</p>
+        <div class="cms-form-section">
+            @using (Html.BeginForm("EvaluateHallTicket", "Home", new { area = "Exams" }, FormMethod.Post, new { @class = "row g-3 align-items-end" }))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="ExamCycleId" value="@cidVal" />
+                <div class="col-md-4">
+                    <label class="form-label" for="HallTicketStudentId">Student</label>
+                    <select id="HallTicketStudentId" name="StudentId" class="form-select" required>
+                        @foreach (var s in Model.Students) { <option value="@s.StudentId">@s.EnrolmentNo - @s.FullName</option> }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="IsPrincipalOverride">Gate Rule</label>
+                    <select id="IsPrincipalOverride" name="IsPrincipalOverride" class="form-select">
+                        <option value="false">Standard Gate</option>
+                        <option value="true">Principal Override</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="OverrideReason">Override Reason</label>
+                    <input id="OverrideReason" name="OverrideReason" class="form-control" placeholder="Override Reason (if any)" />
+                </div>
+                <div class="col-md-2"><button type="submit" class="btn btn-primary w-100">Evaluate Gate</button></div>
+            }
+        </div>
+    </section>
+
+    <section class="cms-solid-panel p-3">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>Hall Ticket #</th><th>Student</th><th class="text-end">Attendance</th><th>Fees Cleared</th><th>Gate Status</th><th class="text-end cms-no-print">PDF</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var ht in Model.HallTickets)
+                    {
+                        <tr>
+                            <td class="font-monospace small">@ht.HallTicketNo</td>
+                            <td>@ht.EnrolmentNo - @ht.StudentName</td>
+                            <td class="text-end">@ht.AttendancePercent.ToString("N2", CultureInfo.InvariantCulture)% (@ht.AttendanceStatus)</td>
+                            <td>@(ht.IsFeeCleared ? "Yes" : (ht.IsPrincipalOverride ? "Overridden" : "Pending Dues"))</td>
+                            <td class="fw-semibold">@ht.EligibilityStatus</td>
+                            <td class="text-end cms-no-print">
+                                @if (ht.EligibilityStatus == "Issued")
+                                {
+                                    <a class="btn btn-sm btn-outline-primary" href="@Url.Action("DownloadHallTicketPdf", new { examCycleId = ht.ExamCycleId, studentId = ht.StudentId })">Hall Ticket PDF</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    @if (Model.HallTickets.Count == 0)
+                    {
+                        <tr><td colspan="6" class="text-center cms-ink-muted py-3">No hall tickets evaluated for this exam cycle yet.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+else if (tab == "marks")
+{
+    <section class="cms-solid-panel p-3">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>Type</th><th>Course</th><th>Student</th><th class="text-end">Marks / Max</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var m in Model.Marks)
+                    {
+                        <tr>
+                            <td>@m.TypeCode</td>
+                            <td>@m.CourseCode - @m.CourseTitle</td>
+                            <td>@m.EnrolmentNo - @m.StudentName</td>
+                            <td class="text-end">@m.MarksObtained.ToString("N2", CultureInfo.InvariantCulture) / @m.MaxMarks.ToString("N2", CultureInfo.InvariantCulture)</td>
+                            <td>@(m.IsUfmHold ? "UFM Hold" : (m.IsLocked ? "Locked" : "Draft"))</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+else
+{
+    <section class="cms-solid-panel p-3 mb-3 cms-no-print">
+        @using (Html.BeginForm("ProcessResults", "Home", new { area = "Exams", examCycleId = cidVal }, FormMethod.Post, new { @class = "d-inline me-2" }))
+        {
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-sm btn-primary">Compute CBCS SGPA/CGPA</button>
+        }
+        @using (Html.BeginForm("PublishResults", "Home", new { area = "Exams", examCycleId = cidVal }, FormMethod.Post, new { @class = "d-inline" }))
+        {
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-sm btn-success">Publish Results</button>
+        }
+        @if (Model.Analytics != null && Model.Analytics.TotalStudents > 0)
+        {
+            <span class="ms-3 small cms-ink-secondary">
+                Pass %: <strong>@Model.Analytics.PassPercent.ToString("N2", CultureInfo.InvariantCulture)%</strong> | Highest SGPA: <strong>@Model.Analytics.HighestSgpa.ToString("N2", CultureInfo.InvariantCulture)</strong> (@(Model.Analytics.TopperName ?? "-"))
+            </span>
+        }
+    </section>
+
+    <section class="cms-solid-panel p-3">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>Student</th><th>Credits</th><th class="text-end">SGPA</th><th class="text-end">CGPA</th><th class="text-end">Backlogs</th><th>Status</th><th class="text-end cms-no-print">Grade Card</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Results)
+                    {
+                        <tr>
+                            <td>@r.EnrolmentNo - @r.StudentName</td>
+                            <td>@r.TotalCreditsEarned / @r.TotalCreditsRegistered</td>
+                            <td class="text-end fw-semibold">@r.Sgpa.ToString("N2", CultureInfo.InvariantCulture)</td>
+                            <td class="text-end">@r.Cgpa.ToString("N2", CultureInfo.InvariantCulture)</td>
+                            <td class="text-end">@r.BacklogCount</td>
+                            <td>@r.ResultStatus @(r.IsPublished ? "(Published)" : "(Draft)")</td>
+                            <td class="text-end cms-no-print">
+                                <a class="btn btn-sm btn-outline-primary" href="@Url.Action("DownloadGradeCardPdf", new { examCycleId = r.ExamCycleId, studentId = r.StudentId })">Marksheet PDF</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}

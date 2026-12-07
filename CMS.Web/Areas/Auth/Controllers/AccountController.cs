@@ -81,7 +81,7 @@ namespace CMS.Web.Areas.Auth.Controllers
                 return RedirectToAction("ChangePassword", new { forced = true, returnUrl = model.ReturnUrl });
             }
 
-            return RedirectToLocal(model.ReturnUrl);
+            return RedirectToLocal(model.ReturnUrl, session.RoleCodes);
         }
 
         [HttpGet]
@@ -146,7 +146,7 @@ namespace CMS.Web.Areas.Auth.Controllers
                 return RedirectToAction("ChangePassword", new { forced = true, returnUrl = model.ReturnUrl });
             }
 
-            return RedirectToLocal(model.ReturnUrl);
+            return RedirectToLocal(model.ReturnUrl, result.Data.RoleCodes);
         }
 
         [HttpGet]
@@ -354,11 +354,34 @@ namespace CMS.Web.Areas.Auth.Controllers
             return RedirectToAction("Login", "Account", new { area = "Auth", reason = "loggedout" });
         }
 
-        private ActionResult RedirectToLocal(string returnUrl)
+        private ActionResult RedirectToLocal(string returnUrl, System.Collections.Generic.IEnumerable<string> roleCodes = null)
         {
             if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
             {
                 return Redirect(returnUrl);
+            }
+
+            if (roleCodes != null)
+            {
+                bool hasStudentOrParent = false;
+                bool hasStaffRole = false;
+                foreach (string role in roleCodes)
+                {
+                    if (string.Equals(role, CMS.Models.Common.SecurityConstants.STUDENT, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(role, CMS.Models.Common.SecurityConstants.PARENT, StringComparison.OrdinalIgnoreCase))
+                    {
+                        hasStudentOrParent = true;
+                    }
+                    else if (!string.IsNullOrWhiteSpace(role))
+                    {
+                        hasStaffRole = true;
+                    }
+                }
+
+                if (hasStudentOrParent && !hasStaffRole)
+                {
+                    return RedirectToAction("Index", "Home", new { area = "Portal" });
+                }
             }
 
             return RedirectToAction("Index", "Home", new { area = string.Empty });

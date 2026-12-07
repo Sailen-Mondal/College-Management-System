@@ -1,6 +1,9 @@
-// Author: Sailen Mondal & Anushka
-// Date: 2026-12-02
-// Purpose: DI module registration hook for Student & Parent Portal (PRD Section 7.13).
+// Author: Anushka
+// Date: 2026-12-03
+// Purpose: DI module registration hook for Student and Parent Portal (PRD Section 7.13).
+
+using CMS.Business.Portal;
+using CMS.DataAccess.Portal;
 
 namespace CMS.Api.Modules
 {
@@ -12,6 +15,9 @@ namespace CMS.Api.Modules
         {
             ArgumentNullException.ThrowIfNull(services);
             _ = configuration;
+
+            services.AddScoped<IPortalRepository, SqlPortalRepository>();
+            services.AddScoped<IPortalService, PortalService>();
             return services;
         }
     }
