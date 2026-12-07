@@ -130,6 +130,57 @@ namespace CMS.Web.Areas.Admissions.Controllers
             return RedirectToAction("Index", new { tab = "scrutiny" });
         }
 
+        [AllowAnonymous]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> UploadDocument(long applicationId, string documentType, System.Web.HttpPostedFileBase documentFile, string trackNo, string trackMobile)
+        {
+            if (documentFile == null || documentFile.ContentLength <= 0 || documentFile.ContentLength > 2 * 1024 * 1024)
+            {
+                TempData["ErrorMessage"] = "Please select a valid document (PDF, JPG, or PNG up to 2 MB).";
+                return RedirectToAction("Index", new { tab = "track", trackNo, trackMobile });
+            }
+
+            try
+            {
+                using (MultipartFormDataContent form = new MultipartFormDataContent())
+                using (StreamContent fileContent = new StreamContent(documentFile.InputStream))
+                {
+                    fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(documentFile.ContentType ?? "application/octet-stream");
+                    form.Add(fileContent, "file", System.IO.Path.GetFileName(documentFile.FileName));
+                    string url = AdmissionsApi + "/applications/" + applicationId.ToString(CultureInfo.InvariantCulture) + "/documents?documentType=" + HttpUtility.UrlEncode(documentType ?? "Photo");
+                    using (HttpRequestMessage req = new HttpRequestMessage(HttpMethod.Post, url))
+                    {
+                        req.Content = form;
+                        HttpResponseMessage resp = await CmsApiClientFactory.Instance.SendAsync(req).ConfigureAwait(false);
+                        TempData[resp.IsSuccessStatusCode ? "StatusMessage" : "ErrorMessage"] = resp.IsSuccessStatusCode
+                            ? "Document uploaded (" + documentType + ")."
+                            : "Unable to upload document.";
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                TempData["ErrorMessage"] = "Upload error: " + ex.Message;
+            }
+
+            return RedirectToAction("Index", new { tab = "track", trackNo, trackMobile });
+        }
+
+        [AllowAnonymous]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> PayApplicationFee(long applicationId, string trackNo, string trackMobile)
+        {
+            string refCode = "RZP-ADM-" + DateTime.UtcNow.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture);
+            await PostActionAsync(
+                AdmissionsApi + "/applications/" + applicationId.ToString(CultureInfo.InvariantCulture) + "/payment",
+                new RecordApplicationPaymentRequest { PaymentReference = refCode },
+                "Application fee paid (Ref: " + refCode + ").").ConfigureAwait(false);
+
+            return RedirectToAction("Index", new { tab = "track", trackNo, trackMobile });
+        }
+
         private async Task PostActionAsync(string url, object payload, string successText)
         {
             try

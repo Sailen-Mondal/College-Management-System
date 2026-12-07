@@ -5,6 +5,7 @@
     ViewBag.Title = "Faculty and Staff Management";
     ViewBag.Breadcrumb = "Faculty & Staff";
     var tab = Model.ActiveTab ?? "profiles";
+    var pendingLeavesCount = Model.LeaveRequests.FindAll(l => l.Status == "Pending" || l.Status == "HodApproved").Count;
 }
 
 <section class="cms-glass-surface p-4 mb-4">
@@ -15,9 +16,7 @@
             </p>
             <h1 class="h3 fw-bold cms-ink-primary mb-1">Faculty Roster, Allocations, Leaves and Payroll</h1>
             <p class="cms-ink-secondary mb-0">
-                Active Faculty: <strong>@Model.Directory.Count</strong> |
-                Subject Allocations: <strong>@Model.Allocations.Count</strong> |
-                Leave Requests: <strong>@Model.LeaveRequests.Count</strong>
+                Department rosters, subject workload caps, leave approvals, payroll exports, and feedback.
             </p>
         </div>
         <div class="d-flex flex-wrap gap-2 cms-no-print">
@@ -25,12 +24,35 @@
             {
                 <span class="cms-glass-pill text-danger border-danger">Service Offline</span>
             }
-            <button type="button" onclick="window.print()" class="btn btn-sm btn-light border cms-ink-secondary">
+            <button type="button" data-cms-action="print" class="btn btn-sm btn-light border cms-ink-secondary">
                 Print A4 Summary
             </button>
         </div>
     </div>
 </section>
+
+<div class="cms-apple-kpi-grid mb-3">
+    <div class="cms-apple-kpi-tile">
+        <div class="cms-apple-eyebrow mb-1">Active Faculty</div>
+        <div class="h4 fw-bold cms-ink-primary cms-tabular-nums mb-1">@Model.Directory.Count</div>
+        <div class="small cms-ink-muted">Full-time &amp; visiting roster</div>
+    </div>
+    <div class="cms-apple-kpi-tile">
+        <div class="cms-apple-eyebrow mb-1">Subject Allocations</div>
+        <div class="h4 fw-bold cms-ink-primary cms-tabular-nums mb-1">@Model.Allocations.Count</div>
+        <div class="small cms-ink-muted">Course-section assignments</div>
+    </div>
+    <div class="cms-apple-kpi-tile">
+        <div class="cms-apple-eyebrow mb-1">Leave Requests</div>
+        <div class="h4 fw-bold cms-ink-primary cms-tabular-nums mb-1">@Model.LeaveRequests.Count</div>
+        <div class="small cms-ink-muted">Submitted applications</div>
+    </div>
+    <div class="cms-apple-kpi-tile">
+        <div class="cms-apple-eyebrow mb-1">Pending Approvals</div>
+        <div class="h4 fw-bold cms-ink-primary cms-tabular-nums mb-1">@pendingLeavesCount</div>
+        <div class="small cms-ink-muted">Awaiting HOD/Principal review</div>
+    </div>
+</div>
 
 @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
 {
@@ -67,42 +89,50 @@
     <div class="row g-3">
         <div class="col-12 col-lg-8">
             <section class="cms-solid-panel p-3">
-                <h2 class="h5 fw-bold cms-ink-primary mb-3">Faculty and Staff Profiles</h2>
+                <div class="cms-table-toolbar">
+                    <h2 class="h6 fw-bold cms-ink-primary mb-0">Faculty and Staff Profiles (@Model.Profiles.Count)</h2>
+                    <input type="search" class="form-control form-control-sm border-secondary cms-no-print" style="width: 210px;" placeholder="Filter faculty..." aria-label="Filter faculty profiles" data-cms-table-filter="#cmsFacultyProfilesTable" />
+                </div>
                 <div class="table-responsive">
-                    <table class="table table-sm table-hover align-middle cms-solid-table mb-0">
+                    <table id="cmsFacultyProfilesTable" class="table table-sm table-hover align-middle cms-solid-table mb-0">
                         <thead>
                             <tr>
-                                <th>Emp Code</th>
+                                <th class="text-nowrap">Emp Code</th>
                                 <th>Name</th>
                                 <th>Dept</th>
                                 <th>Designation</th>
                                 <th>Qualification</th>
-                                <th>Max Hrs/Wk</th>
+                                <th class="text-nowrap">Max Hrs/Wk</th>
                                 <th>Status</th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach (var p in Model.Profiles)
                             {
+                                string fBadge = p.EmploymentStatus == "Active" ? "cms-status-badge--ready" : "cms-status-badge--neutral";
                                 <tr>
-                                    <td class="fw-semibold cms-ink-primary">@p.EmployeeCode</td>
+                                    <td class="font-monospace small fw-semibold cms-ink-primary text-nowrap">@p.EmployeeCode</td>
                                     <td>
-                                        <div>@p.FullName</div>
+                                        <div class="fw-medium">@p.FullName</div>
                                         <div class="small cms-ink-muted">@p.Email</div>
                                     </td>
-                                    <td>@p.DepartmentCode @(p.IsHod ? "(HOD)" : "")</td>
+                                    <td class="text-nowrap">@p.DepartmentCode @(p.IsHod ? "(HOD)" : "")</td>
                                     <td>@p.Designation</td>
                                     <td>@p.Qualification</td>
-                                    <td>@p.MaxWeeklyHours</td>
-                                    <td><span class="cms-status-badge">@p.EmploymentStatus</span></td>
+                                    <td class="cms-tabular-nums">@p.MaxWeeklyHours</td>
+                                    <td><span class="cms-status-badge @fBadge">@p.EmploymentStatus</span></td>
                                 </tr>
                             }
                             @if (Model.Profiles.Count == 0)
                             {
-                                <tr><td colspan="7" class="text-center cms-ink-muted py-3">No faculty profiles loaded.</td></tr>
+                                <tr data-cms-empty-row="true"><td colspan="7" class="text-center cms-ink-muted py-3">No faculty profiles loaded.</td></tr>
                             }
                         </tbody>
                     </table>
+                </div>
+                <div data-cms-filter-empty class="cms-empty-state mt-2 d-none">
+                    <p class="fw-semibold cms-ink-primary mb-1">No matching faculty profiles</p>
+                    <p class="small cms-ink-muted mb-0">Clear your filter text to view all profiles.</p>
                 </div>
             </section>
         </div>
@@ -340,17 +370,18 @@ else if (tab == "leaves")
                         <tbody>
                             @foreach (var lr in Model.LeaveRequests)
                             {
+                                string lrBadge = lr.Status == "Approved" ? "cms-status-badge--ready" : (lr.Status == "Rejected" ? "cms-status-badge--danger" : (lr.Status == "Pending" || lr.Status == "HodApproved" ? "cms-status-badge--warning" : "cms-status-badge--neutral"));
                                 <tr>
                                     <td>
                                         <div class="fw-semibold">@lr.FacultyName</div>
                                         <div class="small cms-ink-muted">@lr.DepartmentCode</div>
                                     </td>
                                     <td>@lr.LeaveCode</td>
-                                    <td>@lr.FromDate.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture) to @lr.ToDate.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</td>
-                                    <td>@lr.TotalDays.ToString("0.#", CultureInfo.InvariantCulture)</td>
+                                    <td class="text-nowrap">@lr.FromDate.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture) to @lr.ToDate.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</td>
+                                    <td class="cms-tabular-nums">@lr.TotalDays.ToString("0.#", CultureInfo.InvariantCulture)</td>
                                     <td>@lr.Reason</td>
-                                    <td><span class="cms-status-badge">@lr.Status</span></td>
-                                    <td class="cms-no-print">
+                                    <td><span class="cms-status-badge @lrBadge">@lr.Status</span></td>
+                                    <td class="cms-no-print text-nowrap">
                                         @if (lr.Status == "Pending" || lr.Status == "HodApproved")
                                         {
                                             using (Html.BeginForm("ReviewLeave", "Home", new { area = "Faculty" }, FormMethod.Post, new { @class = "d-inline" }))

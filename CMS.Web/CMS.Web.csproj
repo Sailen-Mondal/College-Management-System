@@ -157,6 +157,7 @@
     <Content Include="Content\images\hero-campus-light.jpg" />
     <Content Include="Content\images\hero-lab-dark.jpg" />
     <Content Include="Content\images\tile-academics.jpg" />
+    <Content Include="Content\images\tile-admin-governance.jpg" />
     <Content Include="Content\images\tile-faculty-portal.jpg" />
     <Content Include="Content\images\tile-library.jpg" />
     <Content Include="Content\images\tile-student-campus.jpg" />

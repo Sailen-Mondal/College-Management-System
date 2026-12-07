@@ -71,26 +71,34 @@
 }
 else if (tab == "halltickets")
 {
-    <section class="cms-solid-panel p-3 mb-3 cms-no-print">
-        <h2 class="h6 fw-bold cms-ink-primary mb-2">Evaluate Student Hall Ticket (Attendance + Fee Gate)</h2>
-        @using (Html.BeginForm("EvaluateHallTicket", "Home", new { area = "Exams" }, FormMethod.Post, new { @class = "row g-2 align-items-end" }))
-        {
-            @Html.AntiForgeryToken()
-            <input type="hidden" name="ExamCycleId" value="@cidVal" />
-            <div class="col-md-4">
-                <select name="StudentId" class="form-select form-select-sm border-secondary" required>
-                    @foreach (var s in Model.Students) { <option value="@s.StudentId">@s.EnrolmentNo - @s.FullName</option> }
-                </select>
-            </div>
-            <div class="col-md-3">
-                <select name="IsPrincipalOverride" class="form-select form-select-sm border-secondary">
-                    <option value="false">Standard Gate</option>
-                    <option value="true">Principal Override</option>
-                </select>
-            </div>
-            <div class="col-md-3"><input name="OverrideReason" class="form-control form-control-sm border-secondary" placeholder="Override Reason (if any)" /></div>
-            <div class="col-md-2"><button type="submit" class="btn btn-sm btn-primary w-100">Evaluate Gate</button></div>
-        }
+    <section class="cms-solid-panel p-4 mb-3 cms-no-print">
+        <h2 class="h6 fw-bold cms-ink-primary mb-1">Evaluate Student Hall Ticket (Attendance + Fee Gate)</h2>
+        <p class="small cms-ink-muted mb-3">Verify 75% attendance eligibility and fee clearance or apply a recorded Principal override.</p>
+        <div class="cms-form-section">
+            @using (Html.BeginForm("EvaluateHallTicket", "Home", new { area = "Exams" }, FormMethod.Post, new { @class = "row g-3 align-items-end" }))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="ExamCycleId" value="@cidVal" />
+                <div class="col-md-4">
+                    <label class="form-label" for="HallTicketStudentId">Student</label>
+                    <select id="HallTicketStudentId" name="StudentId" class="form-select" required>
+                        @foreach (var s in Model.Students) { <option value="@s.StudentId">@s.EnrolmentNo - @s.FullName</option> }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="IsPrincipalOverride">Gate Rule</label>
+                    <select id="IsPrincipalOverride" name="IsPrincipalOverride" class="form-select">
+                        <option value="false">Standard Gate</option>
+                        <option value="true">Principal Override</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="OverrideReason">Override Reason</label>
+                    <input id="OverrideReason" name="OverrideReason" class="form-control" placeholder="Override Reason (if any)" />
+                </div>
+                <div class="col-md-2"><button type="submit" class="btn btn-primary w-100">Evaluate Gate</button></div>
+            }
+        </div>
     </section>
 
     <section class="cms-solid-panel p-3">

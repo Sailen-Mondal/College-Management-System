@@ -5,6 +5,15 @@
     ViewBag.Breadcrumb = "Portal";
     var d = Model.Dashboard;
     var s = d.Student;
+    var pendingDemands = d.FeeDemands.FindAll(f => f.BalanceInr > 0);
+    decimal totalDueInr = 0m;
+    foreach (var f in pendingDemands) { totalDueInr += f.BalanceInr; }
+    var firstAtt = d.AttendanceSummary.Count > 0 ? d.AttendanceSummary[0] : null;
+    string attBadgeClass = "cms-status-badge--neutral";
+    if (firstAtt != null)
+    {
+        attBadgeClass = firstAtt.OverallPercent >= 75m ? "cms-status-badge--ready" : (firstAtt.OverallPercent >= 65m ? "cms-status-badge--warning" : "cms-status-badge--danger");
+    }
 }
 
 <section class="cms-glass-surface p-4 mb-4">
@@ -32,6 +41,14 @@
             }
             @if (Model.SelectedStudentId.HasValue && s != null)
             {
+                if (d.HallTickets.Count > 0)
+                {
+                    <a class="btn btn-sm btn-light border cms-ink-secondary" href="@Url.Action("DownloadHallTicket", "Home", new { area = "Portal", examCycleId = d.HallTickets[0].ExamCycleId, studentId = Model.SelectedStudentId.Value })">Hall Ticket PDF</a>
+                }
+                if (d.PublishedResults.Count > 0)
+                {
+                    <a class="btn btn-sm btn-light border cms-ink-secondary" href="@Url.Action("DownloadGradeCard", "Home", new { area = "Portal", examCycleId = d.PublishedResults[0].ExamCycleId, studentId = Model.SelectedStudentId.Value })">Grade Card PDF</a>
+                }
                 using (Html.BeginForm("DownloadBonafide", "Home", new { area = "Portal", studentId = Model.SelectedStudentId.Value }, FormMethod.Post, new { @class = "d-inline" }))
                 {
                     @Html.AntiForgeryToken()
@@ -55,82 +72,237 @@
     <div class="alert alert-warning border shadow-sm mb-3" role="alert">@Model.ErrorMessage</div>
 }
 
-<div class="row g-3 mb-3">
-    <div class="col-md-3">
-        <div class="cms-solid-panel p-3">
-            <div class="small fw-semibold cms-ink-secondary">Attendance Eligibility</div>
-            <div class="h5 fw-bold cms-ink-primary mb-0">@(d.AttendanceSummary.Count > 0 ? string.Format(CultureInfo.InvariantCulture, "{0:N2}% ({1})", d.AttendanceSummary[0].OverallPercent, d.AttendanceSummary[0].EligibilityStatus) : "No sessions")</div>
+<div class="cms-apple-kpi-grid mb-3">
+    <div class="cms-apple-kpi-tile">
+        <div class="cms-apple-eyebrow mb-1">Attendance Eligibility</div>
+        @if (firstAtt != null)
+        {
+            <div class="h4 fw-bold cms-ink-primary cms-tabular-nums mb-1">@firstAtt.OverallPercent.ToString("N2", CultureInfo.InvariantCulture)%</div>
+            <div class="d-flex align-items-center justify-content-between gap-2">
+                <span class="cms-status-badge @attBadgeClass">@firstAtt.EligibilityStatus</span>
+                <span class="small cms-ink-muted">Min 75% req.</span>
+            </div>
+        }
+        else
+        {
+            <div class="h5 fw-bold cms-ink-muted mb-1">No sessions</div>
+            <div class="small cms-ink-muted">Awaiting attendance data</div>
+        }
+    </div>
+    <div class="cms-apple-kpi-tile">
+        <div class="cms-apple-eyebrow mb-1">Pending Fee Dues</div>
+        <div class="h4 fw-bold cms-ink-primary cms-tabular-nums mb-1">@totalDueInr.ToString("N2", CultureInfo.InvariantCulture) INR</div>
+        <div class="d-flex align-items-center justify-content-between gap-2">
+            <span class="cms-status-badge @(pendingDemands.Count > 0 ? "cms-status-badge--warning" : "cms-status-badge--ready")">
+                @(pendingDemands.Count > 0 ? pendingDemands.Count + " demand(s)" : "All Cleared")
+            </span>
+            <a href="#portal-fees" class="small text-decoration-none">View details</a>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="cms-solid-panel p-3">
-            <div class="small fw-semibold cms-ink-secondary">Pending Fee Dues (INR)</div>
-            <div class="h5 fw-bold cms-ink-primary mb-0">@d.FeeDemands.FindAll(f => f.BalanceInr > 0).Count demand(s)</div>
-        </div>
+    <div class="cms-apple-kpi-tile">
+        <div class="cms-apple-eyebrow mb-1">Published Results</div>
+        @if (d.PublishedResults.Count > 0)
+        {
+            <div class="h4 fw-bold cms-ink-primary cms-tabular-nums mb-1">SGPA @d.PublishedResults[0].Sgpa.ToString("N2", CultureInfo.InvariantCulture)</div>
+            <span class="cms-status-badge cms-status-badge--ready">@d.PublishedResults[0].ResultStatus</span>
+        }
+        else
+        {
+            <div class="h5 fw-bold cms-ink-muted mb-1">Awaiting</div>
+            <span class="cms-status-badge cms-status-badge--neutral">Not published yet</span>
+        }
     </div>
-    <div class="col-md-3">
-        <div class="cms-solid-panel p-3">
-            <div class="small fw-semibold cms-ink-secondary">Published Results</div>
-            <div class="h5 fw-bold cms-ink-primary mb-0">@(d.PublishedResults.Count > 0 ? string.Format(CultureInfo.InvariantCulture, "SGPA {0:N2} ({1})", d.PublishedResults[0].Sgpa, d.PublishedResults[0].ResultStatus) : "Awaiting")</div>
-        </div>
-    </div>
-    <div class="col-md-3">
-        <div class="cms-solid-panel p-3">
-            <div class="small fw-semibold cms-ink-secondary">Active Library Loans</div>
-            <div class="h5 fw-bold cms-ink-primary mb-0">@d.ActiveLibraryLoans.Count book(s)</div>
+    <div class="cms-apple-kpi-tile">
+        <div class="cms-apple-eyebrow mb-1">Active Library Loans</div>
+        <div class="h4 fw-bold cms-ink-primary cms-tabular-nums mb-1">@d.ActiveLibraryLoans.Count book(s)</div>
+        <div class="small cms-ink-muted">
+            <a href="@Url.Content("~/Library")" class="text-decoration-none">Browse OPAC</a>
         </div>
     </div>
 </div>
 
-<section class="cms-solid-panel p-3 mb-3">
-    <h2 class="h6 fw-bold cms-ink-primary mb-2">Today's Timetable &amp; Recent Notices</h2>
-    <div class="row g-3">
-        <div class="col-md-6">
+<div class="row g-3 mb-3">
+    <div class="col-12 col-lg-6">
+        <section class="cms-solid-panel p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="h6 fw-bold cms-ink-primary mb-0">Today's Class Schedule</h2>
+                <span class="cms-status-badge cms-status-badge--neutral">@d.TodayTimetable.Count period(s)</span>
+            </div>
             @if (d.TodayTimetable.Count == 0)
             {
-                <p class="small cms-ink-muted mb-0">No classes scheduled for today.</p>
+                <div class="cms-empty-state">
+                    <p class="fw-semibold cms-ink-primary mb-1">No classes scheduled today</p>
+                    <p class="small cms-ink-muted mb-0">Check full weekly schedule in Timetable if needed.</p>
+                </div>
             }
             else
             {
                 <ul class="list-group list-group-flush small">
                     @foreach (var tt in d.TodayTimetable)
                     {
-                        <li class="list-group-item px-0">@tt.SlotCode - @tt.CourseCode (@tt.CourseTitle) | @tt.RoomCode</li>
+                        <li class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2">
+                            <div>
+                                <div class="fw-semibold cms-ink-primary">@tt.CourseCode &mdash; @tt.CourseTitle</div>
+                                <div class="cms-ink-muted">
+                                    Slot @tt.SlotCode (@tt.StartTime.ToString(@"hh\:mm")&ndash;@tt.EndTime.ToString(@"hh\:mm")) &middot; Room @tt.RoomCode
+                                </div>
+                            </div>
+                            <span class="cms-status-badge @(tt.LabBatchCode == "ALL" ? "cms-status-badge--neutral" : "cms-status-badge--info")">@tt.LabBatchCode</span>
+                        </li>
                     }
                 </ul>
             }
-        </div>
-        <div class="col-md-6">
+        </section>
+    </div>
+    <div class="col-12 col-lg-6">
+        <section class="cms-solid-panel p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="h6 fw-bold cms-ink-primary mb-0">Recent Campus Notices</h2>
+                <a href="@Url.Content("~/Communication")" class="small text-decoration-none cms-no-print">All Notices</a>
+            </div>
             @if (d.RecentNotices.Count == 0)
             {
-                <p class="small cms-ink-muted mb-0">No recent notices published.</p>
+                <div class="cms-empty-state">
+                    <p class="fw-semibold cms-ink-primary mb-1">No recent notices</p>
+                    <p class="small cms-ink-muted mb-0">Announcements and circulars will appear here.</p>
+                </div>
             }
             else
             {
                 <ul class="list-group list-group-flush small">
                     @foreach (var n in d.RecentNotices)
                     {
-                        <li class="list-group-item px-0"><strong>@n.Title</strong> (@n.Category)</li>
+                        <li class="list-group-item px-0 d-flex justify-content-between align-items-start gap-2">
+                            <div>
+                                <div class="fw-semibold cms-ink-primary">@n.Title</div>
+                                <div class="cms-ink-muted">@n.PublishedAtUtc.GetValueOrDefault(n.CreatedAtUtc).ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</div>
+                            </div>
+                            <span class="cms-status-badge cms-status-badge--info">@n.Category</span>
+                        </li>
                     }
                 </ul>
             }
-        </div>
+        </section>
     </div>
+</div>
+
+<section id="portal-fees" class="cms-solid-panel p-3 mb-3">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h6 fw-bold cms-ink-primary mb-0">Fee Demands &amp; Due Summary</h2>
+        <span class="small cms-ink-muted cms-tabular-nums">@d.FeeDemands.Count total demand(s)</span>
+    </div>
+    @if (d.FeeDemands.Count == 0)
+    {
+        <div class="cms-empty-state">
+            <p class="fw-semibold cms-ink-primary mb-1">No fee demands generated yet</p>
+            <p class="small cms-ink-muted mb-0">Semester fee schedules will appear here once billed.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead>
+                    <tr><th>Demand #</th><th>Head</th><th>Due Date</th><th class="text-end">Total (INR)</th><th class="text-end">Balance (INR)</th><th>Status</th><th class="text-end cms-no-print">Action</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var fd in d.FeeDemands)
+                    {
+                        string fdBadge = fd.DemandStatus == "Paid" ? "cms-status-badge--ready" : (fd.BalanceInr > 0 ? "cms-status-badge--warning" : "cms-status-badge--neutral");
+                        <tr>
+                            <td class="font-monospace small">@fd.DemandNo</td>
+                            <td>@fd.FeeHeadCode (@fd.SourceModule)</td>
+                            <td>@fd.DueDate.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</td>
+                            <td class="text-end cms-tabular-nums">@fd.AmountInr.ToString("N2", CultureInfo.InvariantCulture)</td>
+                            <td class="text-end fw-semibold cms-tabular-nums">@fd.BalanceInr.ToString("N2", CultureInfo.InvariantCulture)</td>
+                            <td><span class="cms-status-badge @fdBadge">@fd.DemandStatus</span></td>
+                            <td class="text-end cms-no-print text-nowrap">
+                                @if (fd.BalanceInr > 0 && Model.SelectedStudentId.HasValue)
+                                {
+                                    using (Html.BeginForm("PayDemandOnline", "Home", new { area = "Portal", studentId = Model.SelectedStudentId.Value, demandId = fd.DemandId, amountInr = fd.BalanceInr }, FormMethod.Post, new { @class = "d-inline", data_cms_confirm = "Simulate online UPI payment of " + fd.BalanceInr.ToString("N2", CultureInfo.InvariantCulture) + " INR for " + fd.DemandNo + "?" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-primary">Pay Online</button>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="small cms-ink-muted">Settled</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    @if (d.FeePayments.Count > 0)
+    {
+        <hr class="my-3" />
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h3 class="h6 fw-bold cms-ink-primary mb-0">Paid Receipts (@d.FeePayments.Count)</h3>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead>
+                    <tr><th>Receipt #</th><th>Demand</th><th>Mode</th><th class="text-end">Amount (INR)</th><th>Clearance</th><th class="text-end cms-no-print">Receipt</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var fp in d.FeePayments)
+                    {
+                        <tr>
+                            <td class="font-monospace small">@fp.ReceiptNo</td>
+                            <td class="font-monospace small">@fp.DemandNo</td>
+                            <td>@fp.PaymentMode</td>
+                            <td class="text-end cms-tabular-nums">@fp.AmountInr.ToString("N2", CultureInfo.InvariantCulture)</td>
+                            <td><span class="cms-status-badge @(fp.ClearanceStatus == "Cleared" ? "cms-status-badge--ready" : "cms-status-badge--warning")">@fp.ClearanceStatus</span></td>
+                            <td class="text-end cms-no-print">
+                                <a class="btn btn-sm btn-outline-primary" href="@Url.Action("DownloadFeeReceipt", "Home", new { area = "Portal", paymentId = fp.PaymentId, studentId = Model.SelectedStudentId })">Receipt PDF</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
 </section>
 
-<section class="cms-solid-panel p-3 cms-no-print">
-    <h2 class="h6 fw-bold cms-ink-primary mb-2">Request Contact / Profile Correction</h2>
+<section class="cms-solid-panel p-4 cms-no-print">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-1 mb-3">
+        <div>
+            <h2 class="h6 fw-bold cms-ink-primary mb-0">Request Contact / Profile Correction</h2>
+            <p class="small cms-ink-muted mb-0">Changes require Registrar approval before updating official records.</p>
+        </div>
+        @if (s != null)
+        {
+            <span class="small cms-ink-muted">On file: <strong>@s.Mobile</strong> &middot; <strong>@s.Email</strong></span>
+        }
+    </div>
     @if (s != null)
     {
-        using (Html.BeginForm("SubmitProfileUpdate", "Home", new { area = "Portal" }, FormMethod.Post, new { @class = "row g-2" }))
-        {
-            @Html.AntiForgeryToken()
-            <input type="hidden" name="StudentId" value="@s.StudentId" />
-            <div class="col-md-3"><input name="RequestedMobile" class="form-control form-control-sm border-secondary" placeholder="New Mobile" /></div>
-            <div class="col-md-3"><input type="email" name="RequestedEmail" class="form-control form-control-sm border-secondary" placeholder="New Email" /></div>
-            <div class="col-md-4"><input name="Reason" class="form-control form-control-sm border-secondary" placeholder="Reason for change" required /></div>
-            <div class="col-md-2"><button type="submit" class="btn btn-sm btn-primary w-100">Submit Request</button></div>
-        }
+        <div class="cms-form-section">
+            @using (Html.BeginForm("SubmitProfileUpdate", "Home", new { area = "Portal" }, FormMethod.Post, new { @class = "row g-3 align-items-end" }))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="StudentId" value="@s.StudentId" />
+                <div class="col-12 col-md-3">
+                    <label class="form-label" for="RequestedMobile">New Mobile</label>
+                    <input id="RequestedMobile" name="RequestedMobile" class="form-control" placeholder="e.g. +919830012345" />
+                </div>
+                <div class="col-12 col-md-3">
+                    <label class="form-label" for="RequestedEmail">New Email</label>
+                    <input id="RequestedEmail" type="email" name="RequestedEmail" class="form-control" placeholder="e.g. student@domain.edu.in" />
+                </div>
+                <div class="col-12 col-md-4">
+                    <label class="form-label" for="ProfileChangeReason">Reason for Change</label>
+                    <input id="ProfileChangeReason" name="Reason" class="form-control" placeholder="Required reason for registrar review" required />
+                </div>
+                <div class="col-12 col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">Submit Request</button>
+                </div>
+            }
+        </div>
     }
     else
     {

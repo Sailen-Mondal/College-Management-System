@@ -47,66 +47,156 @@
 
 @if (!isSignedIn)
 {
-    <div class="cms-apple-ribbon-band cms-no-print">
-        <span>
-            Admissions open for <strong>2026-27 Academic Session</strong>. B.Tech, M.Tech &amp; MCA applications underway.
-        </span>
-        <a href="@Url.Content("~/Admissions")" class="cms-link-chevron ms-2">
-            <span>Apply Online</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="9 18 15 12 9 6"></polyline>
-            </svg>
-        </a>
-    </div>
-
-    <section id="campus-hero" class="cms-apple-stage-hero cms-apple-stage-hero--light">
+    <section id="campus-hero" class="cms-editorial-hero">
         <img src="@Url.Content("~/Content/images/hero-campus-light.jpg")"
-             alt="Modern sunlit glass and white concrete architectural campus"
-             class="cms-apple-stage-bg" />
-        <div class="cms-apple-stage-scrim" aria-hidden="true"></div>
-        <div class="cms-apple-stage-content">
-            <p class="cms-apple-eyebrow mb-2">@Model.InstitutionName</p>
-            <h1 class="cms-apple-stage-title">Engineering Tomorrow.</h1>
-            <p class="cms-apple-stage-subhead">
-                Admissions open for 2026-27. Built for thinkers, builders, and leaders.
-            </p>
-            <div class="d-flex flex-wrap justify-content-center gap-3 cms-no-print">
-                <a href="@Url.Content("~/Admissions")" class="btn btn-primary cms-btn-apple-hero">Apply for Admission</a>
-                <a href="@Url.Content("~/Admissions?tab=track")" class="btn btn-outline-primary cms-btn-apple-hero">Track Application</a>
-            </div>
-        </div>
-    </section>
+             alt="Sunlit modern architectural campus quad at Vidyasagar Institute"
+             fetchpriority="high"
+             decoding="async"
+             class="cms-editorial-hero-bg" />
+        <div class="cms-editorial-hero-scrim" aria-hidden="true"></div>
 
-    <section id="innovation" class="cms-apple-stage-hero cms-apple-stage-hero--dark" data-cms-reveal>
-        <img src="@Url.Content("~/Content/images/hero-lab-dark.jpg")"
-             alt="Precision engineering and AI computing studio hardware"
-             class="cms-apple-stage-bg" />
-        <div class="cms-apple-stage-scrim" aria-hidden="true"></div>
-        <div class="cms-apple-stage-content">
-            <h2 class="cms-apple-stage-title">Learn. Build. Lead.</h2>
-            <p class="cms-apple-stage-subhead">
-                AI computing studios, outcome-based engineering, and dedicated mentorship.
-            </p>
-            <div class="d-flex flex-wrap justify-content-center gap-3 cms-no-print">
-                <a href="@Url.Action("Login", "Account", new { area = "Auth" })" class="btn btn-primary cms-btn-apple-hero">Sign In to Portal</a>
-                <a href="#programs" class="btn cms-btn-apple-dark-outline cms-btn-apple-hero">Explore Programs</a>
-            </div>
-        </div>
-    </section>
-
-    <section id="programs" class="cms-apple-stage-hero cms-apple-stage-hero--light" data-cms-reveal>
-        <img src="@Url.Content("~/Content/images/tile-academics.jpg")"
-             alt="Modern silver laptop, optical prism, and academic notebook"
-             class="cms-apple-stage-bg" />
-        <div class="cms-apple-stage-scrim" aria-hidden="true"></div>
-        <div class="cms-apple-stage-content">
-            <h2 class="cms-apple-stage-title">Schools &amp; Programs.</h2>
-            <p class="cms-apple-stage-subhead">
-                B.Tech in CSE, AI &amp; Data Science, ECE, Mechanical &amp; Civil. M.Tech and MCA.
+        <div class="cms-editorial-hero-inner">
+            <a href="@Url.Content("~/Admissions")" class="cms-heritage-pill text-decoration-none mb-3">
+                <span>Admissions Open 2026-27</span>
+                <span aria-hidden="true">&middot;</span>
+                <span>NAAC A+</span>
+                <span aria-hidden="true">&middot;</span>
+                <span>Est. 1998</span>
+            </a>
+            <h1 class="cms-apple-stage-title mb-3">Engineering Minds That Build Tomorrow.</h1>
+            <p class="cms-apple-stage-subhead mb-4">
+                @Model.InstitutionName unites rigorous engineering scholarship, AI &amp; robotics studios, and transparent digital campus governance.
             </p>
             <div class="d-flex flex-wrap justify-content-center gap-3 cms-no-print">
                 <a href="@Url.Content("~/Admissions")" class="btn btn-primary cms-btn-apple-hero">Apply for 2026-27</a>
-                <a href="#portals" class="btn btn-outline-primary cms-btn-apple-hero">Role Sign-In</a>
+                <a href="@Url.Content("~/Admissions?tab=track")" class="btn btn-outline-primary cms-btn-apple-hero bg-white">Track Application</a>
+            </div>
+        </div>
+
+        <div class="cms-editorial-stats-dock" aria-label="Institutional highlights">
+            <div class="cms-editorial-stat-item">
+                <div class="cms-editorial-stat-value cms-tabular-nums">94.2%</div>
+                <div class="cms-editorial-stat-label">Placement Record</div>
+            </div>
+            <div class="cms-editorial-stat-item">
+                <div class="cms-editorial-stat-value cms-tabular-nums">120+</div>
+                <div class="cms-editorial-stat-label">Research &amp; Makerspace Labs</div>
+            </div>
+            <div class="cms-editorial-stat-item">
+                <div class="cms-editorial-stat-value cms-tabular-nums">4,800+</div>
+                <div class="cms-editorial-stat-label">Active Scholars</div>
+            </div>
+            <div class="cms-editorial-stat-item">
+                <div class="cms-editorial-stat-value cms-tabular-nums">NBA</div>
+                <div class="cms-editorial-stat-label">Tier-1 Accredited Programs</div>
+            </div>
+        </div>
+    </section>
+
+    <section id="innovation" class="cms-split-showcase py-5" data-cms-reveal>
+        <div class="container" style="max-width: 1120px;">
+            <div class="row g-4 g-lg-5 align-items-center">
+                <div class="col-12 col-lg-6">
+                    <div class="cms-split-media-frame">
+                        <img src="@Url.Content("~/Content/images/hero-lab-dark.jpg")"
+                             alt="AI computing, robotics, and VLSI engineering studio"
+                             loading="lazy"
+                             decoding="async" />
+                    </div>
+                </div>
+                <div class="col-12 col-lg-6">
+                    <p class="cms-apple-eyebrow mb-2">Studio-First Engineering</p>
+                    <h2 class="h2 fw-bold cms-ink-primary mb-3" style="letter-spacing: -0.025em;">
+                        Where Theory Meets Silicon &amp; Steel.
+                    </h2>
+                    <p class="cms-ink-secondary mb-4">
+                        Every cohort pairs classroom foundations with hands-on capstone studios, live faculty mentorship, and industry-backed research fellowships.
+                    </p>
+                    <div class="d-grid gap-2 mb-4">
+                        <div class="cms-pillar-item">
+                            <div class="fw-semibold cms-ink-primary small">AI, Cloud &amp; VLSI Prototyping Labs</div>
+                            <div class="small cms-ink-muted">Dedicated GPU clusters, FPGA testbeds, and 24/7 digital IEEE library access.</div>
+                        </div>
+                        <div class="cms-pillar-item">
+                            <div class="fw-semibold cms-ink-primary small">Transparent Academic Self-Service</div>
+                            <div class="small cms-ink-muted">Real-time attendance tracking, instant fee receipts, hall tickets, and grade cards.</div>
+                        </div>
+                        <div class="cms-pillar-item">
+                            <div class="fw-semibold cms-ink-primary small">Open-First Merit Admissions</div>
+                            <div class="small cms-ink-muted">Unified online application, document upload, and transparent quota allocation.</div>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 cms-no-print">
+                        <a href="@Url.Action("Login", "Account", new { area = "Auth" })" class="btn btn-primary btn-sm px-3">Sign In to Campus Portal</a>
+                        <a href="#programs" class="btn btn-outline-primary btn-sm px-3">Browse Programs</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="programs" class="cms-programs-band py-5" data-cms-reveal>
+        <div class="container" style="max-width: 1120px;">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-2 mb-4">
+                <div>
+                    <p class="cms-apple-eyebrow mb-1">Academic Schools &amp; Intake 2026-27</p>
+                    <h2 class="h3 fw-bold cms-ink-primary mb-0" style="letter-spacing: -0.02em;">Programs Built for Depth</h2>
+                </div>
+                <a href="@Url.Content("~/Admissions")" class="small fw-semibold text-decoration-none cms-no-print">View Admissions Cycles &rarr;</a>
+            </div>
+            <div class="row g-3">
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <article class="cms-program-card">
+                        <div>
+                            <span class="cms-status-badge cms-status-badge--info mb-2">4 Years &middot; B.Tech</span>
+                            <h3 class="h6 fw-bold cms-ink-primary mb-1">Computer Science &amp; AI</h3>
+                            <p class="small cms-ink-secondary mb-3">Systems architecture, machine learning, cloud engineering, and cybersecurity.</p>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                            <span class="small cms-ink-muted cms-tabular-nums">180 Seats</span>
+                            <a href="@Url.Content("~/Admissions")" class="small fw-semibold text-decoration-none">Apply</a>
+                        </div>
+                    </article>
+                </div>
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <article class="cms-program-card">
+                        <div>
+                            <span class="cms-status-badge cms-status-badge--info mb-2">4 Years &middot; B.Tech</span>
+                            <h3 class="h6 fw-bold cms-ink-primary mb-1">Electronics &amp; VLSI</h3>
+                            <p class="small cms-ink-secondary mb-3">Semiconductor design, embedded IoT systems, RF signal processing, and robotics.</p>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                            <span class="small cms-ink-muted cms-tabular-nums">120 Seats</span>
+                            <a href="@Url.Content("~/Admissions")" class="small fw-semibold text-decoration-none">Apply</a>
+                        </div>
+                    </article>
+                </div>
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <article class="cms-program-card">
+                        <div>
+                            <span class="cms-status-badge cms-status-badge--ready mb-2">4 Years &middot; B.Tech</span>
+                            <h3 class="h6 fw-bold cms-ink-primary mb-1">Mechanical &amp; Civil</h3>
+                            <p class="small cms-ink-secondary mb-3">CAD/CAM manufacturing, mechatronics, smart infrastructure, and green energy.</p>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                            <span class="small cms-ink-muted cms-tabular-nums">120 Seats</span>
+                            <a href="@Url.Content("~/Admissions")" class="small fw-semibold text-decoration-none">Apply</a>
+                        </div>
+                    </article>
+                </div>
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <article class="cms-program-card">
+                        <div>
+                            <span class="cms-status-badge cms-status-badge--neutral mb-2">2 Years &middot; PG</span>
+                            <h3 class="h6 fw-bold cms-ink-primary mb-1">M.Tech &amp; MCA</h3>
+                            <p class="small cms-ink-secondary mb-3">Postgraduate research fellowships in Data Science, Structural Engg., and Enterprise IT.</p>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                            <span class="small cms-ink-muted cms-tabular-nums">90 Seats</span>
+                            <a href="@Url.Content("~/Admissions")" class="small fw-semibold text-decoration-none">Apply</a>
+                        </div>
+                    </article>
+                </div>
             </div>
         </div>
     </section>
@@ -115,10 +205,12 @@
         <article id="portals" class="cms-apple-photo-tile cms-apple-photo-tile--dark">
             <img src="@Url.Content("~/Content/images/tile-faculty-portal.jpg")"
                  alt="Dark anodized tablet and stylus for faculty workspace"
+                 loading="lazy"
+                 decoding="async"
                  class="cms-apple-photo-tile-bg" />
             <div class="cms-apple-photo-tile-scrim" aria-hidden="true"></div>
             <div class="cms-apple-photo-tile-content">
-                <p class="cms-apple-eyebrow text-light opacity-75 mb-1">Educators &amp; Mentors</p>
+                <p class="cms-apple-eyebrow cms-apple-eyebrow--on-dark mb-1">Educators &amp; Mentors</p>
                 <h2 class="cms-apple-photo-tile-title">Faculty Portal</h2>
                 <p class="cms-apple-photo-tile-subhead">
                     Dedicated sign-in for attendance, timetables, and student evaluations.
@@ -137,6 +229,8 @@
         <article id="student-access" class="cms-apple-photo-tile cms-apple-photo-tile--cyan">
             <img src="@Url.Content("~/Content/images/tile-student-campus.jpg")"
                  alt="Translucent glass campus smart pass and cards"
+                 loading="lazy"
+                 decoding="async"
                  class="cms-apple-photo-tile-bg" />
             <div class="cms-apple-photo-tile-scrim" aria-hidden="true"></div>
             <div class="cms-apple-photo-tile-content">
@@ -159,6 +253,8 @@
         <article id="campus-life" class="cms-apple-photo-tile cms-apple-photo-tile--light">
             <img src="@Url.Content("~/Content/images/tile-library.jpg")"
                  alt="Sunlit modern university central library atrium"
+                 loading="lazy"
+                 decoding="async"
                  class="cms-apple-photo-tile-bg" />
             <div class="cms-apple-photo-tile-scrim" aria-hidden="true"></div>
             <div class="cms-apple-photo-tile-content">
@@ -179,8 +275,10 @@
         </article>
 
         <article id="admin-access" class="cms-apple-photo-tile cms-apple-photo-tile--light">
-            <img src="@Url.Content("~/Content/images/tile-academics.jpg")"
-                 alt="Minimalist workstation for campus administration"
+            <img src="@Url.Content("~/Content/images/tile-admin-governance.jpg")"
+                 alt="Daylight-filled university senate and registrar atrium"
+                 loading="lazy"
+                 decoding="async"
                  class="cms-apple-photo-tile-bg" />
             <div class="cms-apple-photo-tile-scrim" aria-hidden="true"></div>
             <div class="cms-apple-photo-tile-content">
@@ -220,45 +318,45 @@
 
         <div class="cms-apple-gallery-track" data-cms-peek-track>
             <article class="cms-apple-gallery-card">
-                <img src="@Url.Content("~/Content/images/hero-campus-light.jpg")" alt="Campus architectural pavilion" class="cms-apple-gallery-img" />
+                <img src="@Url.Content("~/Content/images/hero-campus-light.jpg")" alt="Campus architectural pavilion" loading="lazy" decoding="async" class="cms-apple-gallery-img" />
                 <div class="cms-apple-gallery-scrim" aria-hidden="true"></div>
                 <div class="cms-apple-gallery-caption">
-                    <p class="cms-apple-eyebrow text-light opacity-75 mb-1">Admissions 2026-27</p>
+                    <p class="cms-apple-eyebrow cms-apple-eyebrow--on-dark mb-1">Admissions 2026-27</p>
                     <h3 class="h3 fw-bold mb-1">Start Your Engineering Journey</h3>
-                    <p class="small text-light opacity-90 mb-3">Transparent online application and instant merit status tracking.</p>
+                    <p class="small cms-apple-caption-sub mb-3">Transparent online application and instant merit status tracking.</p>
                     <a href="@Url.Content("~/Admissions")" class="btn btn-sm cms-btn-apple-dark-primary">Apply Now</a>
                 </div>
             </article>
 
             <article class="cms-apple-gallery-card">
-                <img src="@Url.Content("~/Content/images/hero-lab-dark.jpg")" alt="Research and computing studio" class="cms-apple-gallery-img" />
+                <img src="@Url.Content("~/Content/images/hero-lab-dark.jpg")" alt="Research and computing studio" loading="lazy" decoding="async" class="cms-apple-gallery-img" />
                 <div class="cms-apple-gallery-scrim" aria-hidden="true"></div>
                 <div class="cms-apple-gallery-caption">
-                    <p class="cms-apple-eyebrow text-light opacity-75 mb-1">Academic Excellence</p>
+                    <p class="cms-apple-eyebrow cms-apple-eyebrow--on-dark mb-1">Academic Excellence</p>
                     <h3 class="h3 fw-bold mb-1">Modern Labs &amp; Smart Classrooms</h3>
-                    <p class="small text-light opacity-90 mb-3">Dedicated faculty mentorship across undergraduate and postgraduate cohorts.</p>
+                    <p class="small cms-apple-caption-sub mb-3">Dedicated faculty mentorship across undergraduate and postgraduate cohorts.</p>
                     <a href="@Url.Action("Login", "Account", new { area = "Auth", returnUrl = Url.Content("~/Faculty") })" class="btn btn-sm cms-btn-apple-dark-primary">Faculty Sign In</a>
                 </div>
             </article>
 
             <article class="cms-apple-gallery-card">
-                <img src="@Url.Content("~/Content/images/tile-library.jpg")" alt="Modern central library atrium" class="cms-apple-gallery-img" />
+                <img src="@Url.Content("~/Content/images/tile-library.jpg")" alt="Modern central library atrium" loading="lazy" decoding="async" class="cms-apple-gallery-img" />
                 <div class="cms-apple-gallery-scrim" aria-hidden="true"></div>
                 <div class="cms-apple-gallery-caption">
-                    <p class="cms-apple-eyebrow text-light opacity-75 mb-1">Knowledge Commons</p>
+                    <p class="cms-apple-eyebrow cms-apple-eyebrow--on-dark mb-1">Knowledge Commons</p>
                     <h3 class="h3 fw-bold mb-1">Central Library &amp; Study Halls</h3>
-                    <p class="small text-light opacity-90 mb-3">Thousands of engineering volumes, IEEE access, and collaborative spaces.</p>
+                    <p class="small cms-apple-caption-sub mb-3">Thousands of engineering volumes, IEEE access, and collaborative spaces.</p>
                     <a href="@Url.Action("Login", "Account", new { area = "Auth", returnUrl = Url.Content("~/Portal") })" class="btn btn-sm cms-btn-apple-dark-primary">Student Sign In</a>
                 </div>
             </article>
 
             <article class="cms-apple-gallery-card">
-                <img src="@Url.Content("~/Content/images/tile-student-campus.jpg")" alt="Unified digital campus smart card" class="cms-apple-gallery-img" />
+                <img src="@Url.Content("~/Content/images/tile-student-campus.jpg")" alt="Unified digital campus smart card" loading="lazy" decoding="async" class="cms-apple-gallery-img" />
                 <div class="cms-apple-gallery-scrim" aria-hidden="true"></div>
                 <div class="cms-apple-gallery-caption">
-                    <p class="cms-apple-eyebrow text-light opacity-75 mb-1">Unified Self-Service</p>
+                    <p class="cms-apple-eyebrow cms-apple-eyebrow--on-dark mb-1">Unified Self-Service</p>
                     <h3 class="h3 fw-bold mb-1">One Smart Campus Identity</h3>
-                    <p class="small text-light opacity-90 mb-3">Track admission status online or sign in for results and fee receipts.</p>
+                    <p class="small cms-apple-caption-sub mb-3">Track admission status online or sign in for results and fee receipts.</p>
                     <a href="@Url.Content("~/Admissions?tab=track")" class="btn btn-sm cms-btn-apple-dark-primary">Track Status</a>
                 </div>
             </article>
@@ -279,11 +377,13 @@ else
     <section class="cms-glass-surface cms-apple-hero p-4 p-lg-5 mb-3">
         <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-start gap-3">
             <div>
-                <p class="cms-apple-eyebrow mb-1">Authenticated Workspace</p>
-                <h1 class="cms-apple-display h2 mb-1">@Model.InstitutionName</h1>
-                <p class="cms-apple-subhead mb-3">
-                    Session: <strong>@Model.AcademicSessionLabel</strong> &middot; Date: <strong class="cms-tabular-nums">@Model.DisplayDateFormatted</strong> &middot; Currency: <strong>@Model.CurrencyCode</strong>
-                </p>
+                <p class="cms-apple-eyebrow mb-1">Command Center</p>
+                <h1 class="cms-apple-display h2 mb-2">@Model.InstitutionName</h1>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <span class="cms-glass-pill">Session: <strong>@Model.AcademicSessionLabel</strong></span>
+                    <span class="cms-glass-pill cms-tabular-nums">Date: <strong>@Model.DisplayDateFormatted</strong></span>
+                    <span class="cms-glass-pill">Currency: <strong>@Model.CurrencyCode</strong></span>
+                </div>
                 <div class="d-flex flex-wrap gap-2 cms-no-print">
                     @if (isStudentOrParent)
                     {
@@ -322,6 +422,38 @@ else
         </div>
     </section>
 
+    <div class="cms-apple-kpi-grid mb-3">
+        <div class="cms-apple-kpi-tile">
+            <div class="cms-apple-eyebrow mb-1">Authorized Modules</div>
+            <div class="h4 fw-bold cms-ink-primary cms-tabular-nums mb-1">@authorizedModules.Count</div>
+            <div class="small cms-ink-muted">Granted to active role</div>
+        </div>
+        <div class="cms-apple-kpi-tile">
+            <div class="cms-apple-eyebrow mb-1">Academic Session</div>
+            <div class="h4 fw-bold cms-ink-primary cms-tabular-nums mb-1">@Model.AcademicSessionLabel</div>
+            <div class="small cms-ink-muted">Active institution calendar</div>
+        </div>
+        <div class="cms-apple-kpi-tile">
+            <div class="cms-apple-eyebrow mb-1">API Connectivity</div>
+            <div class="h4 fw-bold mb-1">
+                @if (Model.ApiConnected)
+                {
+                    <span class="cms-status-badge cms-status-badge--ready">Connected</span>
+                }
+                else
+                {
+                    <span class="cms-status-badge cms-status-badge--danger">Offline</span>
+                }
+            </div>
+            <div class="small cms-ink-muted">Backend /api/v1/ health</div>
+        </div>
+        <div class="cms-apple-kpi-tile">
+            <div class="cms-apple-eyebrow mb-1">Quick Navigation</div>
+            <div class="h4 fw-bold cms-ink-primary mb-1"><span class="cms-kbd-chip">Ctrl+K</span></div>
+            <div class="small cms-ink-muted">Search workspaces anytime</div>
+        </div>
+    </div>
+
     <section class="cms-solid-panel p-3 p-md-4">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
             <div>
@@ -330,13 +462,21 @@ else
                     Modules shown below reflect the workspaces granted to your account role.
                 </p>
             </div>
-            <button type="button" onclick="window.print()" class="btn btn-sm btn-outline-secondary cms-no-print">
-                Print Summary
-            </button>
+            <div class="d-flex flex-wrap align-items-center gap-2 cms-no-print">
+                <input type="search"
+                       class="form-control form-control-sm cms-input-solid"
+                       style="width: 220px;"
+                       placeholder="Filter workspaces..."
+                       aria-label="Filter workspaces"
+                       data-cms-table-filter="#cmsHomeWorkspacesTable" />
+                <button type="button" data-cms-action="print" class="btn btn-sm btn-outline-secondary">
+                    Print Summary
+                </button>
+            </div>
         </div>
 
         <div class="table-responsive">
-            <table class="table table-hover cms-solid-table mb-0" aria-label="Authorized Workspaces">
+            <table id="cmsHomeWorkspacesTable" class="table table-hover cms-solid-table mb-0" aria-label="Authorized Workspaces">
                 <thead>
                     <tr>
                         <th scope="col">Workspace</th>
@@ -361,6 +501,10 @@ else
                     }
                 </tbody>
             </table>
+        </div>
+        <div data-cms-filter-empty class="cms-empty-state mt-3 d-none">
+            <p class="fw-semibold cms-ink-primary mb-1">No matching workspaces</p>
+            <p class="small cms-ink-muted mb-0">Clear your filter text or press Ctrl+K to jump anywhere.</p>
         </div>
     </section>
 }

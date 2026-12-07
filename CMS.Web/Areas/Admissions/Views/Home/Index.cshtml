@@ -47,63 +47,206 @@
 
 @if (tab == "apply")
 {
-    <section class="cms-solid-panel p-3">
-        <h2 class="h6 fw-bold cms-ink-primary mb-3">Public Online Application Form</h2>
-        @using (Html.BeginForm("SubmitApplication", "Home", new { area = "Admissions" }, FormMethod.Post, new { @class = "row g-2" }))
+    <section class="cms-solid-panel p-3 p-md-5">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+            <div>
+                <h2 class="h5 fw-bold cms-ink-primary mb-1">Online Admission Application</h2>
+                <p class="small cms-ink-secondary mb-0">Complete your academic profile to generate an instant application tracking ID and merit index.</p>
+            </div>
+            <span class="cms-status-badge cms-status-badge--info align-self-start">Academic Session 2026-27</span>
+        </div>
+
+        @using (Html.BeginForm("SubmitApplication", "Home", new { area = "Admissions" }, FormMethod.Post, new { @class = "d-grid gap-4" }))
         {
             @Html.AntiForgeryToken()
-            <div class="col-md-4">
-                <label class="form-label small fw-semibold">Program Intake Cycle</label>
-                <select name="CycleId" class="form-select form-select-sm border-secondary" required>
-                    @foreach (var c in Model.Cycles) { <option value="@c.CycleId">@c.Title (@c.ProgramCode - Fee @c.ApplicationFeeInr.ToString("N0", CultureInfo.InvariantCulture) INR)</option> }
-                </select>
+
+            <div class="cms-form-section">
+                <div class="cms-form-section-header">
+                    <span class="cms-step-badge">1</span>
+                    <div>
+                        <h3 class="h6 fw-bold cms-ink-primary mb-0">Program &amp; Candidate Identity</h3>
+                        <p class="small cms-ink-muted mb-0">Select your intake cycle and enter details matching official certificates.</p>
+                    </div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-12 col-lg-6">
+                        <label class="form-label" for="CycleId">Program Intake Cycle</label>
+                        <select id="CycleId" name="CycleId" class="form-select" required>
+                            @foreach (var c in Model.Cycles) { <option value="@c.CycleId">@c.Title (@c.ApplicationFeeInr.ToString("N0", CultureInfo.InvariantCulture) INR)</option> }
+                        </select>
+                    </div>
+                    <div class="col-12 col-lg-6">
+                        <label class="form-label" for="FullName">Full Name (as per 10th / 12th Certificate)</label>
+                        <input id="FullName" name="FullName" class="form-control" placeholder="Applicant full name" required />
+                    </div>
+                    <div class="col-12 col-sm-6 col-lg-4">
+                        <label class="form-label" for="Category">Admission Category</label>
+                        <select id="Category" name="Category" class="form-select"><option>General</option><option>OBC-NCL</option><option>SC</option><option>ST</option><option>EWS</option></select>
+                    </div>
+                    <div class="col-12 col-sm-6 col-lg-4">
+                        <label class="form-label" for="DateOfBirth">Date of Birth</label>
+                        <input id="DateOfBirth" type="date" name="DateOfBirth" class="form-control" required />
+                    </div>
+                    <div class="col-12 col-lg-4">
+                        <label class="form-label" for="City">City / Town</label>
+                        <input id="City" name="City" class="form-control" placeholder="e.g. Kolkata" />
+                    </div>
+                </div>
             </div>
-            <div class="col-md-4"><label class="form-label small fw-semibold">Full Name</label><input name="FullName" class="form-control form-control-sm border-secondary" placeholder="Applicant full name" required /></div>
-            <div class="col-md-2"><label class="form-label small fw-semibold">Category</label><select name="Category" class="form-select form-select-sm border-secondary"><option>General</option><option>OBC-NCL</option><option>SC</option><option>ST</option><option>EWS</option></select></div>
-            <div class="col-md-2"><label class="form-label small fw-semibold">DOB</label><input type="date" name="DateOfBirth" class="form-control form-control-sm border-secondary" required /></div>
-            <div class="col-md-3"><label class="form-label small fw-semibold">Email</label><input type="email" name="Email" class="form-control form-control-sm border-secondary" placeholder="applicant@example.com" required /></div>
-            <div class="col-md-3"><label class="form-label small fw-semibold">Mobile</label><input name="Mobile" class="form-control form-control-sm border-secondary" placeholder="+91XXXXXXXXXX" required /></div>
-            <div class="col-md-2"><label class="form-label small fw-semibold">12th %</label><input type="number" step="0.01" min="0" max="100" name="TwelfthPercent" class="form-control form-control-sm border-secondary" placeholder="e.g. 88.50" required /></div>
-            <div class="col-md-2"><label class="form-label small fw-semibold">Entrance Score</label><input type="number" step="0.01" min="0" name="EntranceScore" class="form-control form-control-sm border-secondary" placeholder="e.g. 165.00" required /></div>
-            <div class="col-md-2"><label class="form-label small fw-semibold">City</label><input name="City" class="form-control form-control-sm border-secondary" placeholder="City" /></div>
-            <div class="col-md-12 mt-3"><button type="submit" class="btn btn-sm btn-primary">Submit Application</button></div>
+
+            <div class="cms-form-section">
+                <div class="cms-form-section-header">
+                    <span class="cms-step-badge">2</span>
+                    <div>
+                        <h3 class="h6 fw-bold cms-ink-primary mb-0">Contact &amp; Academic Merit</h3>
+                        <p class="small cms-ink-muted mb-0">Used for OTP verification, status alerts, and Open-First merit ranking.</p>
+                    </div>
+                </div>
+                <div class="row g-3">
+                    <div class="col-12 col-md-6 col-lg-3">
+                        <label class="form-label" for="Email">Email Address</label>
+                        <input id="Email" type="email" name="Email" class="form-control" placeholder="applicant@example.com" required />
+                    </div>
+                    <div class="col-12 col-md-6 col-lg-3">
+                        <label class="form-label" for="Mobile">Mobile Number</label>
+                        <input id="Mobile" name="Mobile" class="form-control" placeholder="+91XXXXXXXXXX" required />
+                    </div>
+                    <div class="col-6 col-lg-3">
+                        <label class="form-label" for="TwelfthPercent">12th Score (%)</label>
+                        <input id="TwelfthPercent" type="number" step="0.01" min="0" max="100" name="TwelfthPercent" class="form-control" placeholder="e.g. 88.50" required />
+                    </div>
+                    <div class="col-6 col-lg-3">
+                        <label class="form-label" for="EntranceScore">Entrance Score</label>
+                        <input id="EntranceScore" type="number" step="0.01" min="0" name="EntranceScore" class="form-control" placeholder="e.g. 165.00" required />
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pt-1">
+                <span class="small cms-ink-muted">You can upload marksheets and pay the application fee right after receiving your tracking number.</span>
+                <button type="submit" class="btn btn-primary px-4 fw-semibold">Submit Application</button>
+            </div>
         }
     </section>
 }
 else if (tab == "track")
 {
-    <section class="cms-solid-panel p-3 mb-3">
-        <form method="get" action="@Url.Action("Index")" class="row g-2 align-items-end">
+    <section class="cms-solid-panel p-4 mb-3">
+        <h2 class="h5 fw-bold cms-ink-primary mb-1">Track Application Status</h2>
+        <p class="small cms-ink-secondary mb-3">Enter your application number and registered mobile number to check verification status, upload documents, or pay the fee.</p>
+        <form method="get" action="@Url.Action("Index")" class="row g-3 align-items-end">
             <input type="hidden" name="tab" value="track" />
-            <div class="col-md-4"><input name="trackNo" value="@Model.TrackNo" class="form-control form-control-sm border-secondary" placeholder="Application No (e.g. ADM26-001-0001)" required /></div>
-            <div class="col-md-4"><input name="trackMobile" value="@Model.TrackMobile" class="form-control form-control-sm border-secondary" placeholder="Registered Mobile" required /></div>
-            <div class="col-md-2"><button type="submit" class="btn btn-sm btn-primary w-100">Check Status</button></div>
+            <div class="col-12 col-md-5">
+                <label class="form-label" for="trackNo">Application Number</label>
+                <input id="trackNo" name="trackNo" value="@Model.TrackNo" class="form-control" placeholder="e.g. ADM26-001-0001" required />
+            </div>
+            <div class="col-12 col-md-5">
+                <label class="form-label" for="trackMobile">Registered Mobile</label>
+                <input id="trackMobile" name="trackMobile" value="@Model.TrackMobile" class="form-control" placeholder="e.g. +919830011223" required />
+            </div>
+            <div class="col-12 col-md-2">
+                <button type="submit" class="btn btn-primary w-100">Check Status</button>
+            </div>
         </form>
         @if (Model.TrackedApplication != null)
         {
-            <div class="mt-3 p-3 border rounded bg-light">
-                <strong>@Model.TrackedApplication.ApplicationNo - @Model.TrackedApplication.FullName</strong> | Stage: <strong>@Model.TrackedApplication.ScrutinyStatus</strong> | Payment: @Model.TrackedApplication.PaymentStatus | Enrolment: @(Model.TrackedApplication.EnrolmentNo ?? "Pending")
+            string trackStageBadge = Model.TrackedApplication.ScrutinyStatus == "Admitted" ? "cms-status-badge--ready" : (Model.TrackedApplication.ScrutinyStatus == "Rejected" ? "cms-status-badge--danger" : "cms-status-badge--info");
+            <div class="cms-form-section mt-4">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                    <div>
+                        <strong class="cms-ink-primary">@Model.TrackedApplication.ApplicationNo &mdash; @Model.TrackedApplication.FullName</strong>
+                        <div class="small cms-ink-secondary mt-1">
+                            Payment: <strong>@Model.TrackedApplication.PaymentStatus</strong> &middot; Enrolment: <strong>@(Model.TrackedApplication.EnrolmentNo ?? "Pending")</strong>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="cms-status-badge @trackStageBadge">@Model.TrackedApplication.ScrutinyStatus</span>
+                        @if (Model.TrackedApplication.PaymentStatus != "Paid")
+                        {
+                            using (Html.BeginForm("PayApplicationFee", "Home", new { area = "Admissions", applicationId = Model.TrackedApplication.ApplicationId, trackNo = Model.TrackNo, trackMobile = Model.TrackMobile }, FormMethod.Post, new { @class = "d-inline", data_cms_confirm = "Complete application fee payment via online sandbox?" }))
+                            {
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-primary">Pay Application Fee</button>
+                            }
+                        }
+                    </div>
+                </div>
+
+                @using (Html.BeginForm("UploadDocument", "Home", new { area = "Admissions" }, FormMethod.Post, new { enctype = "multipart/form-data", @class = "row g-3 align-items-end pt-3 border-top cms-no-print" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="applicationId" value="@Model.TrackedApplication.ApplicationId" />
+                    <input type="hidden" name="trackNo" value="@Model.TrackNo" />
+                    <input type="hidden" name="trackMobile" value="@Model.TrackMobile" />
+                    <div class="col-12 col-md-4">
+                        <label class="form-label" for="documentType">Document Type</label>
+                        <select id="documentType" name="documentType" class="form-select">
+                            @foreach (var dt in CMS.Models.Admissions.AdmissionsConstants.DocumentTypes)
+                            {
+                                <option value="@dt">@dt</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-5">
+                        <label class="form-label" for="documentFile">Upload File (PDF / JPG / PNG &le; 2 MB)</label>
+                        <input id="documentFile" type="file" name="documentFile" accept=".pdf,.jpg,.jpeg,.png" class="form-control" required />
+                    </div>
+                    <div class="col-12 col-md-3">
+                        <button type="submit" class="btn btn-outline-primary w-100">Upload Document</button>
+                    </div>
+                }
             </div>
         }
     </section>
 }
 else
 {
-    <section class="cms-solid-panel p-3 mb-3 cms-no-print">
-        @if (Model.Cycles.Count > 0)
-        {
-            using (Html.BeginForm("GenerateMeritList", "Home", new { area = "Admissions", cycleId = Model.Cycles[0].CycleId }, FormMethod.Post, new { @class = "d-inline" }))
+    if (Model.Analytics.Count > 0)
+    {
+        <div class="cms-apple-kpi-grid mb-3">
+            @foreach (var item in Model.Analytics)
             {
-                @Html.AntiForgeryToken()
-                <button type="submit" class="btn btn-sm btn-primary">Run Open-First Quota Merit Allocation (@Model.Cycles[0].CycleCode)</button>
+                <div class="cms-apple-kpi-tile">
+                    <div class="cms-apple-eyebrow mb-1">@item.ProgramCode &middot; @item.CycleCode</div>
+                    <div class="h4 fw-bold cms-ink-primary cms-tabular-nums mb-1">@item.TotalApplications</div>
+                    <div class="small cms-ink-muted">Verified: @item.VerifiedCount &middot; Admitted: @item.AdmittedCount</div>
+                </div>
             }
-        }
+        </div>
+    }
+
+    <section class="cms-solid-panel p-3 mb-3 cms-no-print">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+            @if (Model.Cycles.Count > 0)
+            {
+                using (Html.BeginForm("GenerateMeritList", "Home", new { area = "Admissions", cycleId = Model.Cycles[0].CycleId }, FormMethod.Post, new { @class = "d-inline", data_cms_confirm = "Run Open-First quota merit allocation for cycle " + Model.Cycles[0].CycleCode + "?" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-sm btn-primary">Run Open-First Quota Merit Allocation (@Model.Cycles[0].CycleCode)</button>
+                }
+            }
+            <input type="search"
+                   class="form-control form-control-sm border-secondary"
+                   style="width: 240px;"
+                   placeholder="Search applicant or app #..."
+                   aria-label="Search applications queue"
+                   data-cms-table-filter="#cmsAdmissionsQueueTable" />
+        </div>
     </section>
 
     <section class="cms-solid-panel p-3">
-        <h2 class="h6 fw-bold cms-ink-primary mb-2">Applications Scrutiny Queue</h2>
+        <div class="cms-table-toolbar">
+            <h2 class="h6 fw-bold cms-ink-primary mb-0">Applications Scrutiny Queue</h2>
+            <div class="d-flex flex-wrap gap-1 cms-no-print">
+                <button type="button" class="cms-filter-chip is-active" data-cms-status-chip="all">All</button>
+                <button type="button" class="cms-filter-chip" data-cms-status-chip="submitted">Submitted</button>
+                <button type="button" class="cms-filter-chip" data-cms-status-chip="verified">Verified</button>
+                <button type="button" class="cms-filter-chip" data-cms-status-chip="shortlisted">Shortlisted</button>
+                <button type="button" class="cms-filter-chip" data-cms-status-chip="admitted">Admitted</button>
+            </div>
+        </div>
         <div class="table-responsive">
-            <table class="table table-sm table-hover align-middle mb-0">
+            <table id="cmsAdmissionsQueueTable" class="table table-sm table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
                         <th>App No</th>
@@ -120,16 +263,18 @@ else
                 <tbody>
                     @foreach (var a in Model.Applications)
                     {
-                        <tr>
-                            <td class="font-monospace small">@a.ApplicationNo</td>
+                        string payBadge = a.PaymentStatus == "Paid" ? "cms-status-badge--ready" : "cms-status-badge--warning";
+                        string stageBadge = a.ScrutinyStatus == "Admitted" ? "cms-status-badge--ready" : (a.ScrutinyStatus == "Rejected" ? "cms-status-badge--danger" : (a.ScrutinyStatus == "Verified" || a.ScrutinyStatus == "Shortlisted" ? "cms-status-badge--info" : "cms-status-badge--warning"));
+                        <tr data-status="@a.ScrutinyStatus.ToLowerInvariant()">
+                            <td class="font-monospace small text-nowrap">@a.ApplicationNo</td>
                             <td class="fw-semibold">@a.FullName</td>
                             <td>@a.Category</td>
-                            <td class="text-end">@a.MeritIndexScore.ToString("N2", CultureInfo.InvariantCulture)</td>
-                            <td>@a.PaymentStatus</td>
+                            <td class="text-end cms-tabular-nums">@a.MeritIndexScore.ToString("N2", CultureInfo.InvariantCulture)</td>
+                            <td><span class="cms-status-badge @payBadge">@a.PaymentStatus</span></td>
                             <td>@(a.MeritRank.HasValue ? string.Format(CultureInfo.InvariantCulture, "#{0} ({1})", a.MeritRank.Value, a.AllocatedCategory ?? "-") : "-")</td>
-                            <td>@a.ScrutinyStatus</td>
-                            <td class="font-monospace small">@(a.EnrolmentNo ?? "-")</td>
-                            <td class="text-end cms-no-print">
+                            <td><span class="cms-status-badge @stageBadge">@a.ScrutinyStatus</span></td>
+                            <td class="font-monospace small text-nowrap">@(a.EnrolmentNo ?? "-")</td>
+                            <td class="text-end cms-no-print text-nowrap">
                                 @if (a.ScrutinyStatus == "Submitted")
                                 {
                                     using (Html.BeginForm("TransitionStage", "Home", new { area = "Admissions", applicationId = a.ApplicationId, toStatus = "Verified" }, FormMethod.Post, new { @class = "d-inline" }))
@@ -140,7 +285,7 @@ else
                                 }
                                 else if (a.ScrutinyStatus == "Verified" || a.ScrutinyStatus == "Shortlisted")
                                 {
-                                    using (Html.BeginForm("TransitionStage", "Home", new { area = "Admissions", applicationId = a.ApplicationId, toStatus = "Admitted" }, FormMethod.Post, new { @class = "d-inline" }))
+                                    using (Html.BeginForm("TransitionStage", "Home", new { area = "Admissions", applicationId = a.ApplicationId, toStatus = "Admitted" }, FormMethod.Post, new { @class = "d-inline", data_cms_confirm = "Confirm admission and create SIS student record for " + a.FullName + "?" }))
                                     {
                                         @Html.AntiForgeryToken()
                                         <button type="submit" class="btn btn-sm btn-outline-success">Confirm Admission</button>
@@ -149,12 +294,19 @@ else
                             </td>
                         </tr>
                     }
-                    @if (Model.Applications.Count == 0)
-                    {
-                        <tr><td colspan="9" class="text-center cms-ink-muted py-3">No admission applications in queue.</td></tr>
-                    }
                 </tbody>
             </table>
+        </div>
+        @if (Model.Applications.Count == 0)
+        {
+            <div class="cms-empty-state mt-2">
+                <p class="fw-semibold cms-ink-primary mb-1">No admission applications in queue</p>
+                <p class="small cms-ink-muted mb-0">Submitted applications from open cycles will appear here for scrutiny.</p>
+            </div>
+        }
+        <div data-cms-filter-empty class="cms-empty-state mt-2 d-none">
+            <p class="fw-semibold cms-ink-primary mb-1">No applications match your filter</p>
+            <p class="small cms-ink-muted mb-0">Try another search term or select All stages.</p>
         </div>
     </section>
 }

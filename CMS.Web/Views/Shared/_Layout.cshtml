@@ -13,6 +13,19 @@
     var displayUserName = isSignedIn && !string.IsNullOrWhiteSpace(User.Identity.Name)
         ? User.Identity.Name
         : string.Empty;
+    var userInitials = "U";
+    if (!string.IsNullOrWhiteSpace(displayUserName))
+    {
+        var nameParts = displayUserName.Split(new[] { '.', ' ', '_', '@' }, StringSplitOptions.RemoveEmptyEntries);
+        if (nameParts.Length >= 2)
+        {
+            userInitials = (nameParts[0].Substring(0, 1) + nameParts[1].Substring(0, 1)).ToUpperInvariant();
+        }
+        else if (nameParts.Length == 1 && nameParts[0].Length >= 1)
+        {
+            userInitials = nameParts[0].Substring(0, Math.Min(2, nameParts[0].Length)).ToUpperInvariant();
+        }
+    }
 
     var sessionTimeoutMinutes = 30;
     int parsedTimeout;
@@ -138,7 +151,7 @@
     <link rel="stylesheet"
           href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           crossorigin="anonymous" />
-    <link rel="stylesheet" href="@Url.Content("~/Content/css/cms-liquid-glass.css?v=20261204e")" />
+    <link rel="stylesheet" href="@Url.Content("~/Content/css/cms-liquid-glass.css?v=20261207h")" />
     @RenderSection("styles", required: false)
 </head>
 <body class="@(isSignedIn ? "cms-body-shell" : "cms-body-public")"
@@ -188,7 +201,7 @@
                     </nav>
 
                     <div class="d-flex align-items-center gap-3">
-                        <a href="@Url.Content("~/Admissions")" class="d-none d-sm-inline text-decoration-none fw-medium" style="font-size: 12px; color: var(--cms-accent-link);">
+                        <a href="@Url.Content("~/Admissions")" class="d-none d-sm-inline cms-apple-nav-apply">
                             Apply Now
                         </a>
                         <a href="@Url.Action("Login", "Account", new { area = "Auth" })" class="btn btn-primary cms-apple-nav-signin">
@@ -332,6 +345,15 @@
                         <a class="cms-nav-link" href="@Url.Action("Login", "Account", new { area = "Auth", returnUrl = Url.Content("~/Auth") })">Administrator Sign In</a>
                     </div>
                 </div>
+                <div class="mt-auto pt-3 border-top cms-glass-divider d-flex flex-column gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary w-100" data-cms-toggle-solid aria-pressed="false">
+                        Toggle High-Contrast Solid Mode
+                    </button>
+                    <div class="d-flex gap-2">
+                        <a href="@Url.Content("~/Admissions")" class="btn btn-sm btn-outline-primary flex-fill">Apply Now</a>
+                        <a href="@Url.Action("Login", "Account", new { area = "Auth" })" class="btn btn-sm btn-primary flex-fill">Sign In</a>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -439,20 +461,32 @@
                         <span class="cms-kbd-chip d-none d-md-inline">Ctrl+K</span>
                     </button>
 
+                    <a href="@Url.Content("~/Communication")"
+                       class="btn btn-sm btn-light border d-inline-flex align-items-center justify-content-center cms-ink-secondary"
+                       title="Campus Notices &amp; Helpdesk"
+                       aria-label="Campus Notices and Helpdesk">
+                        <svg class="cms-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                        </svg>
+                    </a>
+
                     <button type="button"
                             id="cmsTransparencyToggle"
                             class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1 cms-ink-secondary text-nowrap"
                             aria-pressed="false"
+                            aria-label="Toggle solid high-contrast surfaces"
                             title="Toggle solid high-contrast surfaces">
-                        <svg class="cms-icon-svg d-none d-sm-inline" viewBox="0 0 24 24" aria-hidden="true">
+                        <svg class="cms-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
                             <circle cx="12" cy="12" r="9"></circle>
                             <path d="M12 3v18"></path>
                         </svg>
-                        <span data-role="toggle-label">Solid Mode</span>
+                        <span data-role="toggle-label" class="d-none d-sm-inline">Solid Mode</span>
                     </button>
 
-                    <span class="cms-glass-pill d-none d-sm-inline-flex text-truncate" style="max-width: 180px;" title="@displayUserName">
-                        @displayUserName
+                    <span class="cms-glass-pill d-none d-sm-inline-flex text-truncate" style="max-width: 190px;" title="@displayUserName">
+                        <span class="cms-avatar-initials" aria-hidden="true">@userInitials</span>
+                        <span class="text-truncate">@displayUserName</span>
                     </span>
 
                     <a href="@Url.Action("Logout", "Account", new { area = "Auth" })"
@@ -574,7 +608,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
-    @Scripts.Render("~/bundles/cms-shell")
+    <script src="@Url.Content("~/Scripts/cms-shell.js?v=20261207a")"></script>
     @RenderSection("scripts", required: false)
 </body>
 </html>

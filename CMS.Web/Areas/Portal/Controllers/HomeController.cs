@@ -9,6 +9,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Web.Mvc;
 using CMS.Models.Common;
+using CMS.Models.Fees;
 using CMS.Models.Portal;
 using CMS.Models.Students;
 using CMS.Web.Areas.Portal.Models;
@@ -88,6 +89,92 @@ namespace CMS.Web.Areas.Portal.Controllers
                     return RedirectToAction("Index", new { studentId });
                 }
                 return File(await resp.Content.ReadAsByteArrayAsync().ConfigureAwait(false), "application/pdf", string.Format(CultureInfo.InvariantCulture, "cms-bonafide-{0}.pdf", studentId));
+            }
+        }
+
+        [HttpGet]
+        public async Task<ActionResult> DownloadFeeReceipt(long paymentId, long? studentId = null)
+        {
+            return await ProxyPdfAsync(
+                string.Format(CultureInfo.InvariantCulture, "api/v1/fees/payments/{0}/receipt", paymentId),
+                string.Format(CultureInfo.InvariantCulture, "cms-fee-receipt-{0}.pdf", paymentId),
+                "Unable to download Fee Receipt PDF.",
+                studentId).ConfigureAwait(false);
+        }
+
+        [HttpGet]
+        public async Task<ActionResult> DownloadHallTicket(long examCycleId, long studentId)
+        {
+            return await ProxyPdfAsync(
+                string.Format(CultureInfo.InvariantCulture, "api/v1/exams/hall-tickets/{0}/{1}/pdf", examCycleId, studentId),
+                string.Format(CultureInfo.InvariantCulture, "cms-hall-ticket-{0}-{1}.pdf", examCycleId, studentId),
+                "Unable to download Hall Ticket PDF.",
+                studentId).ConfigureAwait(false);
+        }
+
+        [HttpGet]
+        public async Task<ActionResult> DownloadGradeCard(long examCycleId, long studentId)
+        {
+            return await ProxyPdfAsync(
+                string.Format(CultureInfo.InvariantCulture, "api/v1/exams/results/{0}/{1}/pdf", examCycleId, studentId),
+                string.Format(CultureInfo.InvariantCulture, "cms-grade-card-{0}-{1}.pdf", examCycleId, studentId),
+                "Unable to download Grade Card PDF.",
+                studentId).ConfigureAwait(false);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> PayDemandOnline(long studentId, long demandId, decimal amountInr)
+        {
+            try
+            {
+                string stamp = DateTime.UtcNow.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture);
+                RecordFeePaymentRequest payload = new RecordFeePaymentRequest
+                {
+                    DemandId = demandId,
+                    AmountInr = amountInr,
+                    PaymentMode = "UPI",
+                    GatewayOrderId = "RZP-ORD-" + stamp,
+                    GatewayPaymentId = "RZP-PAY-" + stamp,
+                    Remarks = "Online UPI payment via Student Portal"
+                };
+
+                string json = JsonConvert.SerializeObject(payload);
+                using (HttpRequestMessage req = new HttpRequestMessage(HttpMethod.Post, "api/v1/fees/payments"))
+                {
+                    req.Content = new StringContent(json, Encoding.UTF8, "application/json");
+                    HttpResponseMessage resp = await CmsApiClientFactory.Instance.SendAsync(req).ConfigureAwait(false);
+                    TempData[resp.IsSuccessStatusCode ? "StatusMessage" : "ErrorMessage"] = resp.IsSuccessStatusCode
+                        ? string.Format(CultureInfo.InvariantCulture, "Online payment of {0:N2} INR recorded. Receipt PDF is ready below.", amountInr)
+                        : "Unable to complete online payment (verify permissions or demand balance).";
+                }
+            }
+            catch (Exception ex)
+            {
+                TempData["ErrorMessage"] = "Payment error: " + ex.Message;
+            }
+
+            return RedirectToAction("Index", new { studentId });
+        }
+
+        private async Task<ActionResult> ProxyPdfAsync(string apiPath, string fileName, string errorText, long? studentId)
+        {
+            try
+            {
+                HttpResponseMessage resp = await CmsApiClientFactory.Instance.GetAsync(apiPath).ConfigureAwait(false);
+                if (!resp.IsSuccessStatusCode)
+                {
+                    TempData["ErrorMessage"] = errorText;
+                    return RedirectToAction("Index", new { studentId });
+                }
+
+                byte[] bytes = await resp.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
+                return File(bytes, "application/pdf", fileName);
+            }
+            catch (Exception ex)
+            {
+                TempData["ErrorMessage"] = errorText + " (" + ex.Message + ")";
+                return RedirectToAction("Index", new { studentId });
             }
         }
 

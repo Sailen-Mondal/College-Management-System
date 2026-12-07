@@ -150,6 +150,7 @@
         }
     }
 
+    var activeAction = ViewContext.RouteData.Values["action"] as string ?? string.Empty;
     var itemsToRender = (dynamicMenu != null && dynamicMenu.Any())
         ? dynamicMenu
         : defaultModules;
@@ -157,7 +158,7 @@
 }
 <nav aria-label="Primary module navigation" class="p-3 d-flex flex-column gap-1">
     <div class="px-2 pb-2 mb-1 border-bottom cms-glass-divider">
-        <span class="text-uppercase fw-semibold cms-ink-muted cms-nav-section-label">Workspace</span>
+        <span class="text-uppercase fw-semibold cms-ink-muted cms-nav-section-label">Overview</span>
     </div>
     <a href="@Url.Action("Index", "Home", new { area = "" })"
        class="cms-nav-link @(isHomeActive ? "active" : "")"
@@ -172,14 +173,17 @@
     </a>
 
     <div class="px-2 pt-3 pb-1">
-        <span class="text-uppercase fw-semibold cms-ink-muted cms-nav-section-label">Workspaces</span>
+        <span class="text-uppercase fw-semibold cms-ink-muted cms-nav-section-label">Modules</span>
     </div>
 
     @foreach (var item in itemsToRender)
     {
         var href = ResolveMenuHref(Url, item, string.Empty);
+        var isAccountRoute = string.Equals(activeArea, "Auth", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(activeController, "Account", StringComparison.OrdinalIgnoreCase);
         var isActive = !string.IsNullOrWhiteSpace(activeArea) &&
-            string.Equals(activeArea, item.AreaName, StringComparison.OrdinalIgnoreCase);
+            string.Equals(activeArea, item.AreaName, StringComparison.OrdinalIgnoreCase) &&
+            !(string.Equals(item.AreaName, "Auth", StringComparison.OrdinalIgnoreCase) && isAccountRoute);
         var iconKey = !string.IsNullOrWhiteSpace(item.IconSvgKey) ? item.IconSvgKey : item.ModuleCode;
 
         <a href="@href"
@@ -215,7 +219,8 @@
     @if (Request.IsAuthenticated)
     {
         var isChangePassword = string.Equals(activeArea, "Auth", StringComparison.OrdinalIgnoreCase) &&
-            string.Equals(activeController, "Account", StringComparison.OrdinalIgnoreCase);
+            string.Equals(activeController, "Account", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(activeAction, "ChangePassword", StringComparison.OrdinalIgnoreCase);
         <a href="@Url.Action("ChangePassword", "Account", new { area = "Auth" })"
            class="cms-nav-link @(isChangePassword ? "active" : "")"
            aria-current="@(isChangePassword ? "page" : null)">
