@@ -86,6 +86,25 @@
     <Build Include="Security\Roles\cms_log_writer.sql" />
     <Build Include="Storage\PF_AuditLog_Yearly.sql" />
     <Build Include="Storage\PS_AuditLog_Yearly.sql" />
+    <Folder Include="adm\" />
+    <Folder Include="adm\Tables\" />
+    <Folder Include="adm\StoredProcedures\" />
+    <Folder Include="sis\" />
+    <Folder Include="sis\Tables\" />
+    <Folder Include="sis\StoredProcedures\" />
+    <Folder Include="exam\" />
+    <Folder Include="exam\Tables\" />
+    <Folder Include="exam\StoredProcedures\" />
+    <Folder Include="fee\" />
+    <Folder Include="fee\Sequences\" />
+    <Folder Include="fee\Tables\" />
+    <Folder Include="fee\StoredProcedures\" />
+    <Folder Include="lib\" />
+    <Folder Include="lib\Tables\" />
+    <Folder Include="lib\StoredProcedures\" />
+    <Folder Include="ht\" />
+    <Folder Include="ht\Tables\" />
+    <Folder Include="ht\StoredProcedures\" />
   </ItemGroup>
   <!-- ======================================================================== -->
   <!-- 2. Schema: auth (Owner: Sailen)                                          -->
