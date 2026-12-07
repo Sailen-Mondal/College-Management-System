@@ -3,247 +3,283 @@
 @using CMS.Models.Communication
 @model CMS.Web.Areas.Communication.Models.CommunicationWorkspaceViewModel
 
-<div class="row g-3">
-    <div class="@(Model.CanManageCommunication ? "col-12 col-lg-8" : "col-12")">
-        <section class="cms-solid-panel p-3 mb-3">
-            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
-                <h2 class="h5 fw-bold cms-ink-primary mb-0">Notices and Official Circulars</h2>
-                @using (Html.BeginForm("Index", "Home", new { area = "Communication" }, FormMethod.Get, new { @class = "d-flex flex-wrap gap-2 cms-no-print" }))
-                {
-                    <input type="hidden" name="tab" value="notices" />
-                    <select name="category" class="form-select form-select-sm" style="width: auto;">
-                        <option value="">All Categories</option>
-                        @foreach (var cat in NoticeCategories.All)
-                        {
-                            <option value="@cat" @(Model.FilterCategory == cat ? "selected" : "")>@cat</option>
-                        }
-                    </select>
-                    <input type="text" name="search" value="@Model.SearchTerm" class="form-control form-control-sm" style="width: 180px;" placeholder="Search circular..." />
-                    <button type="submit" class="btn btn-sm btn-outline-primary">Filter</button>
-                }
+@if (Model.CanManageCommunication)
+{
+    <div class="collapse mb-3 cms-no-print" id="commNoticeFormPanel">
+        <section class="cms-solid-panel p-3 p-md-4">
+            <div class="d-flex justify-content-between align-items-center pb-2 mb-3 border-bottom">
+                <div>
+                    <h2 class="h6 fw-bold cms-ink-primary mb-0">Publish Targeted Notice / Circular</h2>
+                    <span class="small cms-ink-muted">Target campus-wide or specific role, department, program, and batch cohorts.</span>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#commNoticeFormPanel" aria-expanded="false" aria-controls="commNoticeFormPanel">Close</button>
             </div>
-
-            <div class="table-responsive">
-                <table class="table table-sm table-hover align-middle cms-solid-table mb-0">
-                    <thead>
-                        <tr>
-                            <th>Circular No</th>
-                            <th>Title and Summary</th>
-                            <th>Category / Priority</th>
-                            <th>Target Audience</th>
-                            <th>Status / Published</th>
-                            <th class="cms-no-print">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var n in Model.Notices)
-                        {
-                            var targetText = "All Campus";
-                            if (n.Targets != null && n.Targets.Count > 0)
-                            {
-                                var labels = new System.Collections.Generic.List<string>();
-                                foreach (var t in n.Targets)
-                                {
-                                    var roleStr = string.IsNullOrWhiteSpace(t.TargetRoleCode) ? "ALL" : t.TargetRoleCode;
-                                    var deptStr = !string.IsNullOrWhiteSpace(t.DepartmentCode) ? (" / " + t.DepartmentCode) : string.Empty;
-                                    var progStr = !string.IsNullOrWhiteSpace(t.ProgramCode) ? (" / " + t.ProgramCode) : string.Empty;
-                                    var batchStr = !string.IsNullOrWhiteSpace(t.BatchLabel) ? (" (" + t.BatchLabel + ")") : string.Empty;
-                                    labels.Add(roleStr + deptStr + progStr + batchStr);
-                                }
-                                targetText = string.Join("; ", labels.ToArray());
-                            }
-                            <tr>
-                                <td class="fw-semibold cms-ink-primary">
-                                    @n.NoticeNumber
-                                    @if (n.IsPinned)
+            @using (Html.BeginForm("SaveNotice", "Home", new { area = "Communication" }, FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <div class="row g-3">
+                    <div class="col-12 col-lg-6">
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="NoticeNumber">Circular No (Optional)</label>
+                                <input id="NoticeNumber" name="noticeNumber" class="form-control form-control-sm cms-input-solid" placeholder="Auto-generated" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="NoticeStatus">Status</label>
+                                <select id="NoticeStatus" name="status" class="form-select form-select-sm cms-input-solid">
+                                    <option value="Published">Published</option>
+                                    <option value="Draft">Draft</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="NoticeTitle">Title</label>
+                                <input id="NoticeTitle" name="title" class="form-control form-control-sm cms-input-solid" required />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="NoticeCategory">Category</label>
+                                <select id="NoticeCategory" name="category" class="form-select form-select-sm cms-input-solid">
+                                    @foreach (var c in NoticeCategories.All)
                                     {
-                                        <span class="badge bg-light text-dark border ms-1">Pinned</span>
+                                        <option value="@c">@c</option>
                                     }
-                                </td>
-                                <td>
-                                    <div class="fw-semibold cms-ink-primary">@n.Title</div>
-                                    <div class="small cms-ink-muted">@(!string.IsNullOrWhiteSpace(n.Summary) ? n.Summary : "-")</div>
-                                </td>
-                                <td>
-                                    <div>@n.Category</div>
-                                    <div class="small cms-ink-secondary">@n.Priority</div>
-                                </td>
-                                <td class="small cms-ink-secondary">@targetText</td>
-                                <td>
-                                    <span class="cms-status-badge">@n.Status</span>
-                                    <div class="small cms-ink-muted">
-                                        @(n.PublishedAtUtc.HasValue ? n.PublishedAtUtc.Value.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture) : "Unpublished")
-                                    </div>
-                                </td>
-                                <td class="cms-no-print">
-                                    <div class="d-flex flex-wrap gap-1">
-                                        <a href="@Url.Action("Index", new { tab = "notices", noticeId = n.NoticeId })" class="btn btn-sm btn-outline-secondary">View</a>
-                                        @if (Model.CanManageCommunication && n.Status != NoticeStatuses.Published)
-                                        {
-                                            using (Html.BeginForm("UpdateNoticeStatus", "Home", new { area = "Communication" }, FormMethod.Post))
-                                            {
-                                                @Html.AntiForgeryToken()
-                                                <input type="hidden" name="noticeId" value="@n.NoticeId" />
-                                                <input type="hidden" name="newStatus" value="@NoticeStatuses.Published" />
-                                                <button type="submit" class="btn btn-sm btn-outline-primary">Publish</button>
-                                            }
-                                        }
-                                        @if (Model.CanManageCommunication && n.Status == NoticeStatuses.Published)
-                                        {
-                                            using (Html.BeginForm("UpdateNoticeStatus", "Home", new { area = "Communication" }, FormMethod.Post))
-                                            {
-                                                @Html.AntiForgeryToken()
-                                                <input type="hidden" name="noticeId" value="@n.NoticeId" />
-                                                <input type="hidden" name="newStatus" value="@NoticeStatuses.Archived" />
-                                                <button type="submit" class="btn btn-sm btn-outline-secondary">Archive</button>
-                                            }
-                                        }
-                                    </div>
-                                </td>
-                            </tr>
-                        }
-                        @if (Model.Notices.Count == 0)
-                        {
-                            <tr><td colspan="6" class="text-center cms-ink-muted py-3">No circulars found for your scope.</td></tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
-        @if (Model.SelectedNotice != null)
-        {
-            <section class="cms-solid-panel p-3">
-                <div class="d-flex justify-content-between align-items-start mb-2">
-                    <div>
-                        <span class="small fw-semibold cms-ink-muted">@Model.SelectedNotice.NoticeNumber | @Model.SelectedNotice.Category | @Model.SelectedNotice.Priority</span>
-                        <h3 class="h5 fw-bold cms-ink-primary mb-0">@Model.SelectedNotice.Title</h3>
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="NoticePriority">Priority</label>
+                                <select id="NoticePriority" name="priority" class="form-select form-select-sm cms-input-solid">
+                                    @foreach (var p in NoticePriorities.All)
+                                    {
+                                        <option value="@p">@p</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="NoticeSummary">Short Summary</label>
+                                <input id="NoticeSummary" name="summary" class="form-control form-control-sm cms-input-solid" maxlength="400" />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="NoticeBody">Circular Content</label>
+                                <textarea id="NoticeBody" name="body" rows="3" class="form-control form-control-sm cms-input-solid" required></textarea>
+                            </div>
+                        </div>
                     </div>
-                    <span class="cms-status-badge">@Model.SelectedNotice.Status</span>
+
+                    <div class="col-12 col-lg-6">
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="TargetRoleCode">Target Role</label>
+                                <select id="TargetRoleCode" name="targetRoleCode" class="form-select form-select-sm cms-input-solid">
+                                    <option value="ALL">All Campus Roles</option>
+                                    @foreach (var r in SecurityConstants.Roles.All)
+                                    {
+                                        <option value="@r">@r</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="TargetDepartmentId">Department</label>
+                                <select id="TargetDepartmentId" name="targetDepartmentId" class="form-select form-select-sm cms-input-solid">
+                                    <option value="">All Departments</option>
+                                    @foreach (var d in Model.Departments)
+                                    {
+                                        <option value="@d.DepartmentId">@d.DepartmentCode - @d.DepartmentName</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="TargetProgramId">Program</label>
+                                <select id="TargetProgramId" name="targetProgramId" class="form-select form-select-sm cms-input-solid">
+                                    <option value="">All Programs</option>
+                                    @foreach (var prog in Model.Programs)
+                                    {
+                                        <option value="@prog.ProgramId">@prog.ProgramCode</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="TargetBatchLabel">Batch Label</label>
+                                <input id="TargetBatchLabel" name="targetBatchLabel" class="form-control form-control-sm cms-input-solid" placeholder="2026-2030" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="NoticeExpiresDate">Expiry Date (Optional)</label>
+                                <input id="NoticeExpiresDate" name="expiresDate" type="date" class="form-control form-control-sm cms-input-solid" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="EmailRecipientsCsv">Extra Email Recipients</label>
+                                <input id="EmailRecipientsCsv" name="emailRecipientsCsv" class="form-control form-control-sm cms-input-solid" placeholder="Comma-separated emails" />
+                            </div>
+                            <div class="col-12 pt-1">
+                                <div class="form-check mb-1">
+                                    <input id="IsPinned" name="isPinned" type="checkbox" value="true" class="form-check-input" />
+                                    <label class="form-check-label small cms-ink-secondary" for="IsPinned">Pin notice at top of board</label>
+                                </div>
+                                <div class="form-check mb-1">
+                                    <input id="DispatchInApp" name="dispatchInAppNotification" type="checkbox" value="true" class="form-check-input" checked />
+                                    <label class="form-check-label small cms-ink-secondary" for="DispatchInApp">Send In-App Notification Bell alert</label>
+                                </div>
+                                <div class="form-check mb-2">
+                                    <input id="DispatchEmail" name="dispatchEmailOutbox" type="checkbox" value="true" class="form-check-input" />
+                                    <label class="form-check-label small cms-ink-secondary" for="DispatchEmail">Queue Email notification via Outbox</label>
+                                </div>
+                            </div>
+                            <div class="col-12 d-flex justify-content-end pt-1">
+                                <button type="submit" class="btn btn-sm btn-primary fw-semibold px-4">Save and Publish Notice</button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-                <p class="cms-ink-secondary mb-2" style="white-space: pre-line;">@Model.SelectedNotice.Body</p>
-                <div class="small cms-ink-muted">
-                    Issued by: @(string.IsNullOrWhiteSpace(Model.SelectedNotice.CreatedByName) ? "Administration" : Model.SelectedNotice.CreatedByName) |
-                    Created: @Model.SelectedNotice.CreatedAtUtc.ToString("dd-MMM-yyyy HH:mm", CultureInfo.InvariantCulture) UTC
-                </div>
-            </section>
-        }
+            }
+        </section>
+    </div>
+}
+
+<section class="cms-solid-panel p-3 mb-3">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-2 mb-3">
+        <div>
+            <h2 class="h5 fw-bold cms-ink-primary mb-0">Notices and Official Circulars (@Model.Notices.Count)</h2>
+            <span class="small cms-ink-muted">Official announcements and role-targeted circulars</span>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2 cms-no-print">
+            @using (Html.BeginForm("Index", "Home", new { area = "Communication" }, FormMethod.Get, new { @class = "d-flex flex-nowrap align-items-center gap-2 m-0" }))
+            {
+                <input type="hidden" name="tab" value="notices" />
+                <select name="category" class="form-select form-select-sm cms-input-solid" style="width: auto;" aria-label="Filter category">
+                    <option value="">All Categories</option>
+                    @foreach (var cat in NoticeCategories.All)
+                    {
+                        <option value="@cat" @(Model.FilterCategory == cat ? "selected" : "")>@cat</option>
+                    }
+                </select>
+                <input type="text" name="search" value="@Model.SearchTerm" class="form-control form-control-sm cms-input-solid" style="width: 190px;" placeholder="Search circular..." aria-label="Search circular" />
+                <button type="submit" class="btn btn-sm btn-light border cms-ink-primary cms-comm-action-btn text-nowrap">Filter</button>
+            }
+            @if (Model.CanManageCommunication)
+            {
+                <button type="button" class="btn btn-sm btn-primary fw-semibold px-3 text-nowrap" data-bs-toggle="collapse" data-bs-target="#commNoticeFormPanel" aria-expanded="false" aria-controls="commNoticeFormPanel">
+                    + Publish Notice
+                </button>
+            }
+        </div>
     </div>
 
-    @if (Model.CanManageCommunication)
-    {
-        <div class="col-12 col-lg-4 cms-no-print">
-            <section class="cms-solid-panel p-3">
-                <h2 class="h6 fw-bold cms-ink-primary mb-3">Publish Targeted Notice / Circular</h2>
-                @using (Html.BeginForm("SaveNotice", "Home", new { area = "Communication" }, FormMethod.Post))
+    <div class="table-responsive">
+        <table class="table table-hover align-middle cms-solid-table cms-comm-table mb-0">
+            <thead>
+                <tr>
+                    <th scope="col" class="text-nowrap">Circular</th>
+                    <th scope="col">Title &amp; Summary</th>
+                    <th scope="col" class="text-nowrap">Category</th>
+                    <th scope="col">Audience</th>
+                    <th scope="col" class="text-nowrap">Status</th>
+                    <th scope="col" class="text-end text-nowrap cms-no-print">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var n in Model.Notices)
                 {
-                    @Html.AntiForgeryToken()
-                    <div class="row g-2 mb-2">
-                        <div class="col-6">
-                            <label class="form-label small fw-semibold cms-ink-secondary" for="NoticeNumber">Circular No (Optional)</label>
-                            <input id="NoticeNumber" name="noticeNumber" class="form-control form-control-sm" placeholder="Auto-generated" />
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label small fw-semibold cms-ink-secondary" for="NoticeStatus">Status</label>
-                            <select id="NoticeStatus" name="status" class="form-select form-select-sm">
-                                <option value="Published">Published</option>
-                                <option value="Draft">Draft</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold cms-ink-secondary" for="NoticeTitle">Title</label>
-                        <input id="NoticeTitle" name="title" class="form-control form-control-sm" required />
-                    </div>
-                    <div class="row g-2 mb-2">
-                        <div class="col-6">
-                            <label class="form-label small fw-semibold cms-ink-secondary" for="NoticeCategory">Category</label>
-                            <select id="NoticeCategory" name="category" class="form-select form-select-sm">
-                                @foreach (var c in NoticeCategories.All)
+                    var targetText = "All Campus";
+                    if (n.Targets != null && n.Targets.Count > 0)
+                    {
+                        var labels = new System.Collections.Generic.List<string>();
+                        foreach (var t in n.Targets)
+                        {
+                            var roleStr = string.IsNullOrWhiteSpace(t.TargetRoleCode) ? "ALL" : t.TargetRoleCode;
+                            var deptStr = !string.IsNullOrWhiteSpace(t.DepartmentCode) ? (" / " + t.DepartmentCode) : string.Empty;
+                            var progStr = !string.IsNullOrWhiteSpace(t.ProgramCode) ? (" / " + t.ProgramCode) : string.Empty;
+                            var batchStr = !string.IsNullOrWhiteSpace(t.BatchLabel) ? (" (" + t.BatchLabel + ")") : string.Empty;
+                            labels.Add(roleStr + deptStr + progStr + batchStr);
+                        }
+                        targetText = string.Join("; ", labels.ToArray());
+                    }
+                    string nDot = n.Status == NoticeStatuses.Published
+                        ? "cms-comm-status-dot--ready"
+                        : (n.Status == NoticeStatuses.Draft ? "cms-comm-status-dot--warning" : "cms-comm-status-dot--neutral");
+                    <tr>
+                        <td class="text-nowrap">
+                            <span class="cms-comm-tag font-monospace">@n.NoticeNumber</span>
+                            @if (n.IsPinned)
+                            {
+                                <span class="cms-comm-tag cms-comm-tag--accent ms-1">Pinned</span>
+                            }
+                        </td>
+                        <td>
+                            <div class="fw-semibold cms-ink-primary">@n.Title</div>
+                            <div class="small cms-ink-muted">@(!string.IsNullOrWhiteSpace(n.Summary) ? n.Summary : "-")</div>
+                        </td>
+                        <td class="text-nowrap">
+                            <span class="cms-comm-tag">@n.Category</span>
+                            @if (!string.Equals(n.Priority, "Normal", StringComparison.OrdinalIgnoreCase))
+                            {
+                                <span class="cms-comm-tag cms-comm-tag--warn ms-1">@n.Priority</span>
+                            }
+                        </td>
+                        <td class="small cms-ink-secondary">@targetText</td>
+                        <td class="text-nowrap">
+                            <span class="cms-comm-status-indicator">
+                                <span class="cms-comm-status-dot @nDot" aria-hidden="true"></span>
+                                <span>@n.Status</span>
+                            </span>
+                            <div class="small cms-ink-muted cms-tabular-nums">
+                                @(n.PublishedAtUtc.HasValue ? n.PublishedAtUtc.Value.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture) : "Unpublished")
+                            </div>
+                        </td>
+                        <td class="text-end text-nowrap cms-no-print">
+                            <div class="d-inline-flex align-items-center gap-1">
+                                <a href="@Url.Action("Index", new { tab = "notices", noticeId = n.NoticeId })" class="btn btn-sm btn-light border cms-ink-primary cms-comm-action-btn">View</a>
+                                @if (Model.CanManageCommunication && n.Status != NoticeStatuses.Published)
                                 {
-                                    <option value="@c">@c</option>
+                                    using (Html.BeginForm("UpdateNoticeStatus", "Home", new { area = "Communication" }, FormMethod.Post, new { @class = "d-inline m-0" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="noticeId" value="@n.NoticeId" />
+                                        <input type="hidden" name="newStatus" value="@NoticeStatuses.Published" />
+                                        <button type="submit" class="btn btn-sm btn-outline-primary cms-comm-action-btn">Publish</button>
+                                    }
                                 }
-                            </select>
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label small fw-semibold cms-ink-secondary" for="NoticePriority">Priority</label>
-                            <select id="NoticePriority" name="priority" class="form-select form-select-sm">
-                                @foreach (var p in NoticePriorities.All)
+                                @if (Model.CanManageCommunication && n.Status == NoticeStatuses.Published)
                                 {
-                                    <option value="@p">@p</option>
+                                    using (Html.BeginForm("UpdateNoticeStatus", "Home", new { area = "Communication" }, FormMethod.Post, new { @class = "d-inline m-0" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="noticeId" value="@n.NoticeId" />
+                                        <input type="hidden" name="newStatus" value="@NoticeStatuses.Archived" />
+                                        <button type="submit" class="btn btn-sm btn-light border cms-ink-secondary cms-comm-action-btn">Archive</button>
+                                    }
                                 }
-                            </select>
-                        </div>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold cms-ink-secondary" for="NoticeSummary">Short Summary</label>
-                        <input id="NoticeSummary" name="summary" class="form-control form-control-sm" maxlength="400" />
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold cms-ink-secondary" for="NoticeBody">Circular Content</label>
-                        <textarea id="NoticeBody" name="body" rows="3" class="form-control form-control-sm" required></textarea>
-                    </div>
-                    <div class="row g-2 mb-2">
-                        <div class="col-6">
-                            <label class="form-label small fw-semibold cms-ink-secondary" for="TargetRoleCode">Target Role</label>
-                            <select id="TargetRoleCode" name="targetRoleCode" class="form-select form-select-sm">
-                                <option value="ALL">All Campus Roles</option>
-                                @foreach (var r in SecurityConstants.Roles.All)
-                                {
-                                    <option value="@r">@r</option>
-                                }
-                            </select>
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label small fw-semibold cms-ink-secondary" for="TargetDepartmentId">Department</label>
-                            <select id="TargetDepartmentId" name="targetDepartmentId" class="form-select form-select-sm">
-                                <option value="">All Departments</option>
-                                @foreach (var d in Model.Departments)
-                                {
-                                    <option value="@d.DepartmentId">@d.DepartmentCode - @d.DepartmentName</option>
-                                }
-                            </select>
-                        </div>
-                    </div>
-                    <div class="row g-2 mb-2">
-                        <div class="col-6">
-                            <label class="form-label small fw-semibold cms-ink-secondary" for="TargetProgramId">Program</label>
-                            <select id="TargetProgramId" name="targetProgramId" class="form-select form-select-sm">
-                                <option value="">All Programs</option>
-                                @foreach (var prog in Model.Programs)
-                                {
-                                    <option value="@prog.ProgramId">@prog.ProgramCode</option>
-                                }
-                            </select>
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label small fw-semibold cms-ink-secondary" for="TargetBatchLabel">Batch Label</label>
-                            <input id="TargetBatchLabel" name="targetBatchLabel" class="form-control form-control-sm" placeholder="2026-2030" />
-                        </div>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold cms-ink-secondary" for="NoticeExpiresDate">Expiry Date (Optional)</label>
-                        <input id="NoticeExpiresDate" name="expiresDate" type="date" class="form-control form-control-sm" />
-                    </div>
-                    <div class="form-check mb-1">
-                        <input id="IsPinned" name="isPinned" type="checkbox" value="true" class="form-check-input" />
-                        <label class="form-check-label small cms-ink-secondary" for="IsPinned">Pin notice at top of board</label>
-                    </div>
-                    <div class="form-check mb-1">
-                        <input id="DispatchInApp" name="dispatchInAppNotification" type="checkbox" value="true" class="form-check-input" checked />
-                        <label class="form-check-label small cms-ink-secondary" for="DispatchInApp">Send In-App Notification Bell alert</label>
-                    </div>
-                    <div class="form-check mb-2">
-                        <input id="DispatchEmail" name="dispatchEmailOutbox" type="checkbox" value="true" class="form-check-input" />
-                        <label class="form-check-label small cms-ink-secondary" for="DispatchEmail">Queue Email notification via Outbox</label>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold cms-ink-secondary" for="EmailRecipientsCsv">Extra Email Recipients (Comma-separated)</label>
-                        <input id="EmailRecipientsCsv" name="emailRecipientsCsv" class="form-control form-control-sm" placeholder="hod.cse@vitmkolkata.edu.in" />
-                    </div>
-                    <button type="submit" class="btn btn-sm btn-primary w-100">Save and Publish Notice</button>
+                            </div>
+                        </td>
+                    </tr>
                 }
-            </section>
+                @if (Model.Notices.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-center cms-ink-muted py-4">No circulars found for your scope.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@if (Model.SelectedNotice != null)
+{
+    <section class="cms-solid-panel p-3 p-md-4">
+        <div class="d-flex justify-content-between align-items-start gap-2 pb-2 mb-3 border-bottom">
+            <div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                    <span class="cms-comm-tag font-monospace">@Model.SelectedNotice.NoticeNumber</span>
+                    <span class="cms-comm-tag">@Model.SelectedNotice.Category</span>
+                    <span class="cms-comm-tag cms-comm-tag--warn">@Model.SelectedNotice.Priority</span>
+                </div>
+                <h3 class="h5 fw-bold cms-ink-primary mb-0">@Model.SelectedNotice.Title</h3>
+            </div>
+            <span class="cms-comm-status-indicator text-nowrap">
+                <span class="cms-comm-status-dot @(Model.SelectedNotice.Status == NoticeStatuses.Published ? "cms-comm-status-dot--ready" : "cms-comm-status-dot--neutral")" aria-hidden="true"></span>
+                <span>@Model.SelectedNotice.Status</span>
+            </span>
         </div>
-    }
-</div>
+        <p class="cms-ink-secondary mb-3" style="white-space: pre-line;">@Model.SelectedNotice.Body</p>
+        <div class="small cms-ink-muted cms-tabular-nums">
+            Issued by: @(string.IsNullOrWhiteSpace(Model.SelectedNotice.CreatedByName) ? "Administration" : Model.SelectedNotice.CreatedByName) &middot;
+            Created: @Model.SelectedNotice.CreatedAtUtc.ToString("dd-MMM-yyyy HH:mm", CultureInfo.InvariantCulture) UTC
+        </div>
+    </section>
+}

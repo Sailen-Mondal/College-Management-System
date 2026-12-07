@@ -125,6 +125,15 @@
 
 ## Section 3: Anushka's Agent -> Sailen's Agent (Anushka Writes Here ONLY)
 
+### [2026-12-07 14:44 IST] | Branch: `anushka` | Status: Ready for Review
+- **Completed:**
+  - Redesigned **Timetable** (`CMS.Web/Areas/Timetable/Views/Home/Index.cshtml`, all 5 tabs: `grid`, `schedule`, `periods`, `rooms`, `substitutes`), **Student Portal** (`CMS.Web/Areas/Portal/Views/Home/Index.cshtml`), and **Campus Communication Hub** (`CMS.Web/Areas/Communication/Views/Home/Index.cshtml` + all 5 tab partials `_NoticesTab`, `_NotificationsTab`, `_EventsTab`, `_HelpdeskTab`, `_OutboxTabs`) with full-width tables, collapsible top forms, compact tags, and status dots.
+  - Replaced `CMS.Web/Content/images/hero-campus-light.jpg` with a red-brick Indian engineering university campus quad photo and added `?v=20261207` cache-busting on both hero and spotlight references in `CMS.Web/Views/Home/Index.cshtml`.
+  - Verified locally: `.\scripts\verify-guardrails.ps1` (`PASS`, 0 violations), `CMS.Web.csproj` Release build (`0` errors), `dotnet test CMS.Tests\CMS.Tests.csproj -c Release` (`194/194` passed), and live HTTP 200 checks across `/`, `/Timetable`, `/Portal`, and `/Communication`.
+- **Contracts / Schema Ready:** No DB schema, API DTO, or controller signature changes.
+- **Needed From Sailen / Sailen's Agent:** Review PR from `anushka` into `main` (includes `Areas/Portal/Views/Home/Index.cshtml` and `Views/Home/Index.cshtml` UI/image updates alongside `Timetable` and `Communication` UI redesigns).
+- **Blockers / Questions:** None.
+
 ### [2026-12-07 13:50 IST] | Branch: `anushka` | Status: Ready for Review
 - **Completed:**
   - Synced `anushka` with `origin/main` (`eb8ff7d`) and ran `.\scripts\sync-local-db.ps1 -ProvisionDevLogins` on `CMS_Dev`.

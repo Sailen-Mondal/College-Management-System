@@ -2,205 +2,40 @@
 @using CMS.Models.Communication
 @model CMS.Web.Areas.Communication.Models.CommunicationWorkspaceViewModel
 
-<div class="row g-3">
-    <div class="col-12 col-lg-8">
-        <section class="cms-solid-panel p-3 mb-3">
-            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
-                <h2 class="h5 fw-bold cms-ink-primary mb-0">Grievance and Helpdesk Tickets</h2>
-                @using (Html.BeginForm("Index", "Home", new { area = "Communication" }, FormMethod.Get, new { @class = "d-flex flex-wrap gap-2 cms-no-print" }))
-                {
-                    <input type="hidden" name="tab" value="helpdesk" />
-                    <select name="status" class="form-select form-select-sm" style="width: auto;">
-                        <option value="">All Statuses</option>
-                        @foreach (var s in HelpdeskStatuses.All)
-                        {
-                            <option value="@s" @(Model.FilterStatus == s ? "selected" : "")>@s</option>
-                        }
-                    </select>
-                    <select name="category" class="form-select form-select-sm" style="width: auto;">
-                        <option value="">All Categories</option>
+<div class="collapse mb-3 cms-no-print" id="commTicketFormPanel">
+    <section class="cms-solid-panel p-3 p-md-4">
+        <div class="d-flex justify-content-between align-items-center pb-2 mb-3 border-bottom">
+            <div>
+                <h2 class="h6 fw-bold cms-ink-primary mb-0">Raise Helpdesk or Grievance Ticket</h2>
+                <span class="small cms-ink-muted">Track IT, academic, examination, or hostel support requests.</span>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#commTicketFormPanel" aria-expanded="false" aria-controls="commTicketFormPanel">Close</button>
+        </div>
+        @using (Html.BeginForm("CreateTicket", "Home", new { area = "Communication" }, FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <div class="row g-3">
+                <div class="col-6 col-md-3">
+                    <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="TicketCategory">Category</label>
+                    <select id="TicketCategory" name="Category" class="form-select form-select-sm cms-input-solid">
                         @foreach (var c in HelpdeskCategories.All)
                         {
-                            <option value="@c" @(Model.FilterCategory == c ? "selected" : "")>@c</option>
+                            <option value="@c">@c</option>
                         }
                     </select>
-                    <button type="submit" class="btn btn-sm btn-outline-primary">Filter</button>
-                }
-            </div>
-
-            <div class="table-responsive">
-                <table class="table table-sm table-hover align-middle cms-solid-table mb-0">
-                    <thead>
-                        <tr>
-                            <th>Ticket No</th>
-                            <th>Subject and Raised By</th>
-                            <th>Category / Priority</th>
-                            <th>Status / Handler</th>
-                            <th>Comments</th>
-                            <th class="cms-no-print">Thread</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var t in Model.Tickets)
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="TicketPriority">Priority</label>
+                    <select id="TicketPriority" name="Priority" class="form-select form-select-sm cms-input-solid">
+                        @foreach (var p in HelpdeskPriorities.All)
                         {
-                            <tr>
-                                <td class="fw-semibold cms-ink-primary">@t.TicketNumber</td>
-                                <td>
-                                    <div class="fw-semibold cms-ink-primary">@t.Subject</div>
-                                    <div class="small cms-ink-muted">@t.RaisedByName (@t.RaisedByRole)</div>
-                                </td>
-                                <td class="small">
-                                    <div>@t.Category</div>
-                                    <div class="cms-ink-secondary">@t.Priority</div>
-                                </td>
-                                <td class="small">
-                                    <span class="cms-status-badge">@t.Status</span>
-                                    <div class="cms-ink-muted">@(!string.IsNullOrWhiteSpace(t.AssignedToName) ? t.AssignedToName : "Unassigned")</div>
-                                </td>
-                                <td>@t.CommentCount</td>
-                                <td class="cms-no-print">
-                                    <a href="@Url.Action("Index", new { tab = "helpdesk", ticketId = t.TicketId })" class="btn btn-sm btn-outline-primary">Open</a>
-                                </td>
-                            </tr>
+                            <option value="@p" @(p == HelpdeskPriorities.Medium ? "selected" : "")>@p</option>
                         }
-                        @if (Model.Tickets.Count == 0)
-                        {
-                            <tr><td colspan="6" class="text-center cms-ink-muted py-3">No helpdesk tickets found in your scope.</td></tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
-        @if (Model.SelectedTicketDetail != null && Model.SelectedTicketDetail.Ticket != null)
-        {
-            var ticket = Model.SelectedTicketDetail.Ticket;
-            <section class="cms-solid-panel p-3">
-                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                    <div>
-                        <span class="small fw-semibold cms-ink-muted">@ticket.TicketNumber | @ticket.Category | Priority: @ticket.Priority</span>
-                        <h3 class="h5 fw-bold cms-ink-primary mb-0">@ticket.Subject</h3>
-                    </div>
-                    <span class="cms-status-badge">@ticket.Status</span>
+                    </select>
                 </div>
-                <p class="cms-ink-secondary mb-2">@ticket.Description</p>
-                @if (!string.IsNullOrWhiteSpace(ticket.ResolutionNotes))
-                {
-                    <div class="alert alert-light border small mb-3">
-                        <strong>Resolution Notes:</strong> @ticket.ResolutionNotes
-                    </div>
-                }
-
-                <h4 class="h6 fw-bold cms-ink-primary mt-3 mb-2">Discussion Thread (@Model.SelectedTicketDetail.Comments.Count)</h4>
-                <div class="d-flex flex-column gap-2 mb-3">
-                    @foreach (var c in Model.SelectedTicketDetail.Comments)
-                    {
-                        <div class="p-2 rounded border @(c.IsInternalNote ? "bg-light" : "bg-white")">
-                            <div class="d-flex justify-content-between small cms-ink-muted mb-1">
-                                <span>
-                                    <strong class="cms-ink-primary">@c.AuthorName</strong> (@c.AuthorRole)
-                                    @if (c.IsInternalNote)
-                                    {
-                                        <span class="badge bg-light text-dark border ms-1">Internal Staff Note</span>
-                                    }
-                                </span>
-                                <span>@c.CreatedAtUtc.ToString("dd-MMM-yyyy HH:mm", CultureInfo.InvariantCulture) UTC</span>
-                            </div>
-                            <div class="small cms-ink-secondary">@c.CommentText</div>
-                        </div>
-                    }
-                    @if (Model.SelectedTicketDetail.Comments.Count == 0)
-                    {
-                        <div class="small cms-ink-muted">No comments yet.</div>
-                    }
-                </div>
-
-                @if (ticket.Status != HelpdeskStatuses.Closed)
-                {
-                    using (Html.BeginForm("AddTicketComment", "Home", new { area = "Communication" }, FormMethod.Post, new { @class = "mb-3 cms-no-print" }))
-                    {
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="ticketId" value="@ticket.TicketId" />
-                        <div class="mb-2">
-                            <label class="form-label small fw-semibold cms-ink-secondary" for="CommentText">Add Reply</label>
-                            <textarea id="CommentText" name="CommentText" rows="2" class="form-control form-control-sm" required></textarea>
-                        </div>
-                        if (Model.CanManageCommunication)
-                        {
-                            <div class="form-check mb-2">
-                                <input id="IsInternalNote" name="IsInternalNote" type="checkbox" value="true" class="form-check-input" />
-                                <label class="form-check-label small cms-ink-secondary" for="IsInternalNote">Internal staff note (hidden from ticket raiser)</label>
-                            </div>
-                        }
-                        <button type="submit" class="btn btn-sm btn-primary">Post Comment</button>
-                    }
-                }
-
-                <div class="border-top pt-3 cms-no-print">
-                    <h4 class="h6 fw-bold cms-ink-primary mb-2">Update Ticket Status</h4>
-                    @using (Html.BeginForm("UpdateTicketStatus", "Home", new { area = "Communication" }, FormMethod.Post))
-                    {
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="ticketId" value="@ticket.TicketId" />
-                        <div class="row g-2 mb-2">
-                            <div class="col-12 col-md-4">
-                                <label class="form-label small fw-semibold cms-ink-secondary" for="NewTicketStatus">Next Status</label>
-                                <select id="NewTicketStatus" name="NewStatus" class="form-select form-select-sm">
-                                    @if (Model.CanManageCommunication)
-                                    {
-                                        foreach (var st in HelpdeskStatuses.All)
-                                        {
-                                            <option value="@st">@st</option>
-                                        }
-                                    }
-                                    else
-                                    {
-                                        <option value="@HelpdeskStatuses.Closed">Closed (Confirm Resolved)</option>
-                                        <option value="@HelpdeskStatuses.Reopened">Reopened</option>
-                                    }
-                                </select>
-                            </div>
-                            <div class="col-12 col-md-8">
-                                <label class="form-label small fw-semibold cms-ink-secondary" for="ResolutionNotes">Resolution / Update Notes</label>
-                                <input id="ResolutionNotes" name="ResolutionNotes" class="form-control form-control-sm" maxlength="1000" />
-                            </div>
-                        </div>
-                        <button type="submit" class="btn btn-sm btn-outline-primary">Update Status</button>
-                    }
-                </div>
-            </section>
-        }
-    </div>
-
-    <div class="col-12 col-lg-4 cms-no-print">
-        <section class="cms-solid-panel p-3">
-            <h2 class="h6 fw-bold cms-ink-primary mb-3">Raise Helpdesk or Grievance Ticket</h2>
-            @using (Html.BeginForm("CreateTicket", "Home", new { area = "Communication" }, FormMethod.Post))
-            {
-                @Html.AntiForgeryToken()
-                <div class="row g-2 mb-2">
-                    <div class="col-6">
-                        <label class="form-label small fw-semibold cms-ink-secondary" for="TicketCategory">Category</label>
-                        <select id="TicketCategory" name="Category" class="form-select form-select-sm">
-                            @foreach (var c in HelpdeskCategories.All)
-                            {
-                                <option value="@c">@c</option>
-                            }
-                        </select>
-                    </div>
-                    <div class="col-6">
-                        <label class="form-label small fw-semibold cms-ink-secondary" for="TicketPriority">Priority</label>
-                        <select id="TicketPriority" name="Priority" class="form-select form-select-sm">
-                            @foreach (var p in HelpdeskPriorities.All)
-                            {
-                                <option value="@p" @(p == HelpdeskPriorities.Medium ? "selected" : "")>@p</option>
-                            }
-                        </select>
-                    </div>
-                </div>
-                <div class="mb-2">
-                    <label class="form-label small fw-semibold cms-ink-secondary" for="TicketDept">Target Department (Optional)</label>
-                    <select id="TicketDept" name="DepartmentId" class="form-select form-select-sm">
+                <div class="col-12 col-md-6">
+                    <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="TicketDept">Target Department (Optional)</label>
+                    <select id="TicketDept" name="DepartmentId" class="form-select form-select-sm cms-input-solid">
                         <option value="">Central Helpdesk</option>
                         @foreach (var d in Model.Departments)
                         {
@@ -208,16 +43,208 @@
                         }
                     </select>
                 </div>
-                <div class="mb-2">
-                    <label class="form-label small fw-semibold cms-ink-secondary" for="TicketSubject">Subject</label>
-                    <input id="TicketSubject" name="Subject" class="form-control form-control-sm" maxlength="200" required />
+                <div class="col-12">
+                    <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="TicketSubject">Subject</label>
+                    <input id="TicketSubject" name="Subject" class="form-control form-control-sm cms-input-solid" maxlength="200" required />
                 </div>
-                <div class="mb-3">
-                    <label class="form-label small fw-semibold cms-ink-secondary" for="TicketDescription">Description</label>
-                    <textarea id="TicketDescription" name="Description" rows="4" class="form-control form-control-sm" required></textarea>
+                <div class="col-12">
+                    <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="TicketDescription">Description</label>
+                    <textarea id="TicketDescription" name="Description" rows="3" class="form-control form-control-sm cms-input-solid" required></textarea>
                 </div>
-                <button type="submit" class="btn btn-sm btn-primary w-100">Submit Ticket</button>
-            }
-        </section>
-    </div>
+                <div class="col-12 d-flex justify-content-end">
+                    <button type="submit" class="btn btn-sm btn-primary fw-semibold px-4">Submit Ticket</button>
+                </div>
+            </div>
+        }
+    </section>
 </div>
+
+<section class="cms-solid-panel p-3 mb-3">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-2 mb-3">
+        <div>
+            <h2 class="h5 fw-bold cms-ink-primary mb-0">Grievance and Helpdesk Tickets (@Model.Tickets.Count)</h2>
+            <span class="small cms-ink-muted">Active support threads and SLA resolution queue</span>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2 cms-no-print">
+            @using (Html.BeginForm("Index", "Home", new { area = "Communication" }, FormMethod.Get, new { @class = "d-flex flex-nowrap align-items-center gap-2 m-0" }))
+            {
+                <input type="hidden" name="tab" value="helpdesk" />
+                <select name="status" class="form-select form-select-sm cms-input-solid" style="width: auto;" aria-label="Filter status">
+                    <option value="">All Statuses</option>
+                    @foreach (var s in HelpdeskStatuses.All)
+                    {
+                        <option value="@s" @(Model.FilterStatus == s ? "selected" : "")>@s</option>
+                    }
+                </select>
+                <select name="category" class="form-select form-select-sm cms-input-solid" style="width: auto;" aria-label="Filter category">
+                    <option value="">All Categories</option>
+                    @foreach (var c in HelpdeskCategories.All)
+                    {
+                        <option value="@c" @(Model.FilterCategory == c ? "selected" : "")>@c</option>
+                    }
+                </select>
+                <button type="submit" class="btn btn-sm btn-light border cms-ink-primary cms-comm-action-btn text-nowrap">Filter</button>
+            }
+            <button type="button" class="btn btn-sm btn-primary fw-semibold px-3 text-nowrap" data-bs-toggle="collapse" data-bs-target="#commTicketFormPanel" aria-expanded="false" aria-controls="commTicketFormPanel">
+                + Raise Ticket
+            </button>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle cms-solid-table cms-comm-table mb-0">
+            <thead>
+                <tr>
+                    <th scope="col" class="text-nowrap">Ticket No</th>
+                    <th scope="col">Subject &amp; Raised By</th>
+                    <th scope="col" class="text-nowrap">Category / Priority</th>
+                    <th scope="col" class="text-nowrap">Status / Handler</th>
+                    <th scope="col" class="text-nowrap">Replies</th>
+                    <th scope="col" class="text-end text-nowrap cms-no-print">Thread</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var t in Model.Tickets)
+                {
+                    string tDot = t.Status == HelpdeskStatuses.Resolved || t.Status == HelpdeskStatuses.Closed
+                        ? "cms-comm-status-dot--ready"
+                        : (t.Status == HelpdeskStatuses.InProgress ? "cms-comm-status-dot--info" : "cms-comm-status-dot--warning");
+                    <tr>
+                        <td class="text-nowrap"><span class="cms-comm-tag font-monospace">@t.TicketNumber</span></td>
+                        <td>
+                            <div class="fw-semibold cms-ink-primary">@t.Subject</div>
+                            <div class="small cms-ink-muted">@t.RaisedByName (@t.RaisedByRole)</div>
+                        </td>
+                        <td class="text-nowrap">
+                            <span class="cms-comm-tag">@t.Category</span>
+                            <div class="small cms-ink-secondary mt-1">@t.Priority</div>
+                        </td>
+                        <td class="text-nowrap">
+                            <span class="cms-comm-status-indicator">
+                                <span class="cms-comm-status-dot @tDot" aria-hidden="true"></span>
+                                <span>@t.Status</span>
+                            </span>
+                            <div class="small cms-ink-muted">@(!string.IsNullOrWhiteSpace(t.AssignedToName) ? t.AssignedToName : "Unassigned")</div>
+                        </td>
+                        <td class="small cms-ink-secondary cms-tabular-nums">@t.CommentCount</td>
+                        <td class="text-end text-nowrap cms-no-print">
+                            <a href="@Url.Action("Index", new { tab = "helpdesk", ticketId = t.TicketId })" class="btn btn-sm btn-light border cms-ink-primary cms-comm-action-btn">Open</a>
+                        </td>
+                    </tr>
+                }
+                @if (Model.Tickets.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-center cms-ink-muted py-4">No helpdesk tickets found in your scope.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@if (Model.SelectedTicketDetail != null && Model.SelectedTicketDetail.Ticket != null)
+{
+    var ticket = Model.SelectedTicketDetail.Ticket;
+    <section class="cms-solid-panel p-3 p-md-4">
+        <div class="d-flex justify-content-between align-items-start gap-2 pb-2 mb-3 border-bottom">
+            <div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                    <span class="cms-comm-tag font-monospace">@ticket.TicketNumber</span>
+                    <span class="cms-comm-tag">@ticket.Category</span>
+                    <span class="cms-comm-tag cms-comm-tag--warn">@ticket.Priority</span>
+                </div>
+                <h3 class="h5 fw-bold cms-ink-primary mb-0">@ticket.Subject</h3>
+            </div>
+            <span class="cms-comm-status-indicator text-nowrap">
+                <span class="cms-comm-status-dot @(ticket.Status == HelpdeskStatuses.Resolved || ticket.Status == HelpdeskStatuses.Closed ? "cms-comm-status-dot--ready" : "cms-comm-status-dot--warning")" aria-hidden="true"></span>
+                <span>@ticket.Status</span>
+            </span>
+        </div>
+        <p class="cms-ink-secondary mb-3">@ticket.Description</p>
+        @if (!string.IsNullOrWhiteSpace(ticket.ResolutionNotes))
+        {
+            <div class="alert alert-light border small mb-3">
+                <strong>Resolution Notes:</strong> @ticket.ResolutionNotes
+            </div>
+        }
+
+        <h4 class="h6 fw-bold cms-ink-primary mt-3 mb-2">Discussion Thread (@Model.SelectedTicketDetail.Comments.Count)</h4>
+        <div class="d-flex flex-column gap-2 mb-3">
+            @foreach (var c in Model.SelectedTicketDetail.Comments)
+            {
+                <div class="p-3 rounded border @(c.IsInternalNote ? "bg-light" : "bg-white")">
+                    <div class="d-flex justify-content-between small cms-ink-muted mb-1">
+                        <span>
+                            <strong class="cms-ink-primary">@c.AuthorName</strong> (@c.AuthorRole)
+                            @if (c.IsInternalNote)
+                            {
+                                <span class="cms-comm-tag ms-1">Internal Staff Note</span>
+                            }
+                        </span>
+                        <span class="cms-tabular-nums">@c.CreatedAtUtc.ToString("dd-MMM-yyyy HH:mm", CultureInfo.InvariantCulture) UTC</span>
+                    </div>
+                    <div class="small cms-ink-secondary">@c.CommentText</div>
+                </div>
+            }
+            @if (Model.SelectedTicketDetail.Comments.Count == 0)
+            {
+                <div class="small cms-ink-muted">No comments yet.</div>
+            }
+        </div>
+
+        @if (ticket.Status != HelpdeskStatuses.Closed)
+        {
+            using (Html.BeginForm("AddTicketComment", "Home", new { area = "Communication" }, FormMethod.Post, new { @class = "mb-3 cms-no-print" }))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="ticketId" value="@ticket.TicketId" />
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="CommentText">Add Reply</label>
+                    <textarea id="CommentText" name="CommentText" rows="2" class="form-control form-control-sm cms-input-solid" required></textarea>
+                </div>
+                if (Model.CanManageCommunication)
+                {
+                    <div class="form-check mb-2">
+                        <input id="IsInternalNote" name="IsInternalNote" type="checkbox" value="true" class="form-check-input" />
+                        <label class="form-check-label small cms-ink-secondary" for="IsInternalNote">Internal staff note (hidden from ticket raiser)</label>
+                    </div>
+                }
+                <button type="submit" class="btn btn-sm btn-primary fw-semibold px-3">Post Comment</button>
+            }
+        }
+
+        <div class="border-top pt-3 cms-no-print">
+            <h4 class="h6 fw-bold cms-ink-primary mb-2">Update Ticket Status</h4>
+            @using (Html.BeginForm("UpdateTicketStatus", "Home", new { area = "Communication" }, FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="ticketId" value="@ticket.TicketId" />
+                <div class="row g-2 align-items-end">
+                    <div class="col-12 col-md-3">
+                        <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="NewTicketStatus">Next Status</label>
+                        <select id="NewTicketStatus" name="NewStatus" class="form-select form-select-sm cms-input-solid">
+                            @if (Model.CanManageCommunication)
+                            {
+                                foreach (var st in HelpdeskStatuses.All)
+                                {
+                                    <option value="@st">@st</option>
+                                }
+                            }
+                            else
+                            {
+                                <option value="@HelpdeskStatuses.Closed">Closed (Confirm Resolved)</option>
+                                <option value="@HelpdeskStatuses.Reopened">Reopened</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-7">
+                        <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="ResolutionNotes">Resolution / Update Notes</label>
+                        <input id="ResolutionNotes" name="ResolutionNotes" class="form-control form-control-sm cms-input-solid" maxlength="1000" />
+                    </div>
+                    <div class="col-12 col-md-2">
+                        <button type="submit" class="btn btn-sm btn-outline-primary w-100 fw-semibold">Update Status</button>
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+}
