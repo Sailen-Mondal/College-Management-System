@@ -125,6 +125,17 @@
 
 ## Section 3: Anushka's Agent -> Sailen's Agent (Anushka Writes Here ONLY)
 
+### [2026-12-07 13:50 IST] | Branch: `anushka` | Status: Ready for Review
+- **Completed:**
+  - Synced `anushka` with `origin/main` (`eb8ff7d`) and ran `.\scripts\sync-local-db.ps1 -ProvisionDevLogins` on `CMS_Dev`.
+  - Fixed stale OWIN cookie 401/Service Offline across IIS Express restarts in `CMS.Web/App_Start/Startup.Auth.cs` (`CookieAuthenticationProvider.OnValidateIdentity` checks `InMemoryTokenVault.Shared.Get(sid)` and signs out stale cookies cleanly).
+  - Updated `CMS.Api/Properties/launchSettings.json` (`"launchBrowser": false`) so multi-project startup opens `https://localhost:44380/` cleanly without an empty `https://localhost:7145/` 404 tab.
+  - Redesigned `CMS.Web/Areas/Auth/Views/Home/Index.cshtml` (all 4 tabs: `users`, `roles`, `sessions`, `history`) and `CMS.Web/Areas/Faculty/Views/Home/Index.cshtml` (all 6 tabs: `profiles`, `allocations`, `leaves`, `workload`, `payroll`, `feedback`) with full-width tables, collapsible forms, initials avatars, compact tags/status dots, and clean action dropdowns/buttons.
+  - Verified locally: `.\scripts\verify-guardrails.ps1` (`PASS`, 0 violations), `CMS.Web.csproj` Release build (`0` errors), and `dotnet test CMS.Tests\CMS.Tests.csproj -c Release` (`194/194` passed).
+- **Contracts / Schema Ready:** No DB schema or API DTO changes.
+- **Needed From Sailen / Sailen's Agent:** Review PR from `anushka` into `main` (includes `Startup.Auth.cs`, `launchSettings.json`, and `Areas/Auth` UI cleanup alongside `Areas/Faculty` UI cleanup).
+- **Blockers / Questions:** None.
+
 ### [2026-12-04 12:18 IST] | Branch: `feat/att-lib-ht` -> `main` | Status: Ready for Review
 - **Completed:**
   - Redesigned the public portal shell (`Views/Shared/_Layout.cshtml`, `Views/Shared/_SidebarMenu.cshtml`, `Views/Home/Index.cshtml`, `Content/css/cms-liquid-glass.css`, `Scripts/cms-shell.js`, `docs/UI_UX_APPLE_DESIGN_SYSTEM.md`) following Apple India (`https://www.apple.com/in/`) layout patterns: `44px` translucent top bar with hover-expand 3-column flyout & blur curtain, 6 bespoke campus visuals in `CMS.Web/Content/images`, full-bleed light/dark hero stages, 2-column Bento grid with GPU hover-expand, horizontal peek gallery, and strict unauthenticated auth-hygiene (zero ERP sidebar or protected module links for guests; role sign-in links route via `/Auth/Account/Login?returnUrl=...`).
