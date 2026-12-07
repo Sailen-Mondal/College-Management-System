@@ -68,10 +68,10 @@
                     <tr>
                         <th>Enrolment</th>
                         <th>Name</th>
-                        <th>Program / Sem</th>
-                        <th>APAAR / ABC</th>
-                        <th>Aadhaar (Masked)</th>
-                        <th>Status</th>
+                        <th class="d-none d-md-table-cell">Program / Sem</th>
+                        <th class="d-none d-md-table-cell">APAAR / ABC</th>
+                        <th class="d-none d-md-table-cell">Aadhaar (Masked)</th>
+                        <th class="d-none d-md-table-cell">Status</th>
                         <th class="text-end cms-no-print">Inspect</th>
                     </tr>
                 </thead>
@@ -81,12 +81,12 @@
                         <tr>
                             <td class="font-monospace small">@s.EnrolmentNo</td>
                             <td class="fw-semibold">@s.FullName</td>
-                            <td>@s.ProgramCode (Sem @s.CurrentSemester)</td>
-                            <td class="font-monospace small">@(s.ApaarAbcId ?? "-")</td>
-                            <td class="font-monospace small">@(s.MaskedAadhaar ?? "-")</td>
-                            <td>@s.Status</td>
+                            <td class="d-none d-md-table-cell">@s.ProgramCode (Sem @s.CurrentSemester)</td>
+                            <td class="font-monospace small d-none d-md-table-cell">@(s.ApaarAbcId ?? "-")</td>
+                            <td class="font-monospace small d-none d-md-table-cell">@(s.MaskedAadhaar ?? "-")</td>
+                            <td class="d-none d-md-table-cell">@s.Status</td>
                             <td class="text-end cms-no-print">
-                                <a class="btn btn-sm btn-outline-primary" href="@Url.Action("Index", new { tab = "student360", studentId = s.StudentId })">Student 360</a>
+                                <a class="btn btn-sm btn-outline-primary text-nowrap" href="@Url.Action("Index", new { tab = "student360", studentId = s.StudentId })">Student 360</a>
                             </td>
                         </tr>
                     }

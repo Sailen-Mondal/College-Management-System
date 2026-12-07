@@ -197,6 +197,12 @@ else if (tab == "track")
                 }
             </div>
         }
+        else if (Model.ApiConnected && string.IsNullOrWhiteSpace(Model.ErrorMessage) && !string.IsNullOrWhiteSpace(Model.TrackNo) && !string.IsNullOrWhiteSpace(Model.TrackMobile))
+        {
+            <div class="alert alert-warning border small mt-3 mb-0" role="alert">
+                No application matched <strong>@Model.TrackNo</strong> with mobile <strong>@Model.TrackMobile</strong>. Verify both values and try again.
+            </div>
+        }
     </section>
 }
 else
@@ -207,42 +213,44 @@ else
             @foreach (var item in Model.Analytics)
             {
                 <div class="cms-apple-kpi-tile">
-                    <div class="cms-apple-eyebrow mb-1">@item.ProgramCode &middot; @item.CycleCode</div>
+                    <div class="cms-apple-eyebrow mb-1">@item.ProgramCode &middot; @item.Category</div>
                     <div class="h4 fw-bold cms-ink-primary cms-tabular-nums mb-1">@item.TotalApplications</div>
-                    <div class="small cms-ink-muted">Verified: @item.VerifiedCount &middot; Admitted: @item.AdmittedCount</div>
+                    <div class="small cms-ink-muted">@item.CycleCode &middot; Verified: @item.VerifiedCount &middot; Admitted: @item.AdmittedCount</div>
                 </div>
             }
         </div>
     }
 
-    <section class="cms-solid-panel p-3 mb-3 cms-no-print">
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-            @if (Model.Cycles.Count > 0)
-            {
-                using (Html.BeginForm("GenerateMeritList", "Home", new { area = "Admissions", cycleId = Model.Cycles[0].CycleId }, FormMethod.Post, new { @class = "d-inline", data_cms_confirm = "Run Open-First quota merit allocation for cycle " + Model.Cycles[0].CycleCode + "?" }))
+    if (Model.Cycles.Count > 0)
+    {
+        <section class="cms-solid-panel p-3 mb-3 cms-no-print">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                @using (Html.BeginForm("GenerateMeritList", "Home", new { area = "Admissions", cycleId = Model.Cycles[0].CycleId }, FormMethod.Post, new { @class = "d-inline", data_cms_confirm = "Run Open-First quota merit allocation for cycle " + Model.Cycles[0].CycleCode + "?" }))
                 {
                     @Html.AntiForgeryToken()
                     <button type="submit" class="btn btn-sm btn-primary">Run Open-First Quota Merit Allocation (@Model.Cycles[0].CycleCode)</button>
                 }
-            }
-            <input type="search"
-                   class="form-control form-control-sm border-secondary"
-                   style="width: 240px;"
-                   placeholder="Search applicant or app #..."
-                   aria-label="Search applications queue"
-                   data-cms-table-filter="#cmsAdmissionsQueueTable" />
-        </div>
-    </section>
+            </div>
+        </section>
+    }
 
     <section class="cms-solid-panel p-3">
         <div class="cms-table-toolbar">
             <h2 class="h6 fw-bold cms-ink-primary mb-0">Applications Scrutiny Queue</h2>
-            <div class="d-flex flex-wrap gap-1 cms-no-print">
-                <button type="button" class="cms-filter-chip is-active" data-cms-status-chip="all">All</button>
-                <button type="button" class="cms-filter-chip" data-cms-status-chip="submitted">Submitted</button>
-                <button type="button" class="cms-filter-chip" data-cms-status-chip="verified">Verified</button>
-                <button type="button" class="cms-filter-chip" data-cms-status-chip="shortlisted">Shortlisted</button>
-                <button type="button" class="cms-filter-chip" data-cms-status-chip="admitted">Admitted</button>
+            <div class="d-flex flex-wrap align-items-center gap-2 cms-no-print">
+                <input type="search"
+                       class="form-control form-control-sm border-secondary"
+                       style="width: min(100%, 240px);"
+                       placeholder="Search applicant or app #..."
+                       aria-label="Search applications queue"
+                       data-cms-table-filter="#cmsAdmissionsQueueTable" />
+                <div class="d-flex flex-wrap gap-1">
+                    <button type="button" class="cms-filter-chip is-active" data-cms-status-chip="all">All</button>
+                    <button type="button" class="cms-filter-chip" data-cms-status-chip="submitted">Submitted</button>
+                    <button type="button" class="cms-filter-chip" data-cms-status-chip="verified">Verified</button>
+                    <button type="button" class="cms-filter-chip" data-cms-status-chip="shortlisted">Shortlisted</button>
+                    <button type="button" class="cms-filter-chip" data-cms-status-chip="admitted">Admitted</button>
+                </div>
             </div>
         </div>
         <div class="table-responsive">
@@ -251,12 +259,12 @@ else
                     <tr>
                         <th>App No</th>
                         <th>Applicant</th>
-                        <th>Category</th>
-                        <th class="text-end">Merit Score</th>
-                        <th>Payment</th>
-                        <th>Rank / Quota</th>
+                        <th class="d-none d-md-table-cell">Category</th>
+                        <th class="text-end d-none d-md-table-cell">Merit Score</th>
+                        <th class="d-none d-md-table-cell">Payment</th>
+                        <th class="d-none d-md-table-cell">Rank / Quota</th>
                         <th>Stage</th>
-                        <th>Enrolment</th>
+                        <th class="d-none d-md-table-cell">Enrolment</th>
                         <th class="text-end cms-no-print">Actions</th>
                     </tr>
                 </thead>
@@ -268,12 +276,12 @@ else
                         <tr data-status="@a.ScrutinyStatus.ToLowerInvariant()">
                             <td class="font-monospace small text-nowrap">@a.ApplicationNo</td>
                             <td class="fw-semibold">@a.FullName</td>
-                            <td>@a.Category</td>
-                            <td class="text-end cms-tabular-nums">@a.MeritIndexScore.ToString("N2", CultureInfo.InvariantCulture)</td>
-                            <td><span class="cms-status-badge @payBadge">@a.PaymentStatus</span></td>
-                            <td>@(a.MeritRank.HasValue ? string.Format(CultureInfo.InvariantCulture, "#{0} ({1})", a.MeritRank.Value, a.AllocatedCategory ?? "-") : "-")</td>
+                            <td class="d-none d-md-table-cell">@a.Category</td>
+                            <td class="text-end cms-tabular-nums d-none d-md-table-cell">@a.MeritIndexScore.ToString("N2", CultureInfo.InvariantCulture)</td>
+                            <td class="d-none d-md-table-cell"><span class="cms-status-badge @payBadge">@a.PaymentStatus</span></td>
+                            <td class="d-none d-md-table-cell">@(a.MeritRank.HasValue ? string.Format(CultureInfo.InvariantCulture, "#{0} ({1})", a.MeritRank.Value, a.AllocatedCategory ?? "-") : "-")</td>
                             <td><span class="cms-status-badge @stageBadge">@a.ScrutinyStatus</span></td>
-                            <td class="font-monospace small text-nowrap">@(a.EnrolmentNo ?? "-")</td>
+                            <td class="font-monospace small text-nowrap d-none d-md-table-cell">@(a.EnrolmentNo ?? "-")</td>
                             <td class="text-end cms-no-print text-nowrap">
                                 @if (a.ScrutinyStatus == "Submitted")
                                 {

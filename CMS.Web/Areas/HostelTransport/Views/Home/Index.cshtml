@@ -120,10 +120,10 @@
                 <thead class="table-light">
                     <tr>
                         <th>Hostel / Room</th>
-                        <th>Enrolment</th>
+                        <th class="d-none d-md-table-cell">Enrolment</th>
                         <th>Student</th>
-                        <th>Mess</th>
-                        <th>Status</th>
+                        <th class="d-none d-md-table-cell">Mess</th>
+                        <th class="d-none d-md-table-cell">Status</th>
                         <th class="text-end cms-no-print">Action</th>
                     </tr>
                 </thead>
@@ -132,10 +132,10 @@
                     {
                         <tr>
                             <td>@a.HostelCode / @a.BlockName - @a.RoomNumber</td>
-                            <td class="font-monospace small">@a.EnrolmentNo</td>
+                            <td class="font-monospace small d-none d-md-table-cell">@a.EnrolmentNo</td>
                             <td>@a.StudentName</td>
-                            <td>@(a.IsMessOpted ? "Opted" : "No")</td>
-                            <td>@a.AllocationStatus</td>
+                            <td class="d-none d-md-table-cell">@(a.IsMessOpted ? "Opted" : "No")</td>
+                            <td class="d-none d-md-table-cell">@a.AllocationStatus</td>
                             <td class="text-end cms-no-print">
                                 @if (a.AllocationStatus == "Active")
                                 {
@@ -255,11 +255,11 @@ else
                 <thead class="table-light">
                     <tr>
                         <th>Pass #</th>
-                        <th>Route / Stop</th>
-                        <th>Vehicle</th>
+                        <th class="d-none d-md-table-cell">Route / Stop</th>
+                        <th class="d-none d-md-table-cell">Vehicle</th>
                         <th>Student</th>
-                        <th class="text-end">Term Fee (INR)</th>
-                        <th>Status</th>
+                        <th class="text-end d-none d-md-table-cell">Term Fee (INR)</th>
+                        <th class="d-none d-md-table-cell">Status</th>
                         <th class="text-end cms-no-print">Action</th>
                     </tr>
                 </thead>
@@ -268,11 +268,11 @@ else
                     {
                         <tr>
                             <td class="font-monospace small">@t.PassNumber</td>
-                            <td>@t.RouteCode / @t.StopName (@t.PickupTimeLabel)</td>
-                            <td>@t.VehicleRegistrationNo</td>
+                            <td class="d-none d-md-table-cell">@t.RouteCode / @t.StopName (@t.PickupTimeLabel)</td>
+                            <td class="d-none d-md-table-cell">@t.VehicleRegistrationNo</td>
                             <td>@t.EnrolmentNo - @t.StudentName</td>
-                            <td class="text-end">@t.TermFeeInr.ToString("N2", CultureInfo.InvariantCulture)</td>
-                            <td>@t.AllocationStatus</td>
+                            <td class="text-end d-none d-md-table-cell">@t.TermFeeInr.ToString("N2", CultureInfo.InvariantCulture)</td>
+                            <td class="d-none d-md-table-cell">@t.AllocationStatus</td>
                             <td class="text-end cms-no-print">
                                 @if (t.AllocationStatus == "Active")
                                 {

@@ -64,6 +64,53 @@ namespace CMS.Tests.Fees
             Assert.Contains("REMOTEID=\"REC-FY26-010001\"", xml);
             Assert.Contains("45000.00", xml);
         }
+
+        [Fact]
+        public async Task RecordPayment_AllowsStudentAndMultiWardParentOnlineOnlyForOwnDemands()
+        {
+            var repo = new Mock<IFeeRepository>();
+            repo.Setup(r => r.ListDemandsAsync(null, 1004, null, false, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[] { new StudentFeeDemandDto { DemandId = 11, StudentId = 1004, AmountInr = 2500m } });
+            repo.Setup(r => r.ListDemandsAsync(null, null, null, false, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[]
+                {
+                    new StudentFeeDemandDto { DemandId = 11, StudentId = 1004, AmountInr = 2500m },
+                    new StudentFeeDemandDto { DemandId = 22, StudentId = 1002, AmountInr = 4500m }
+                });
+            repo.Setup(r => r.RecordPaymentAsync(It.IsAny<RecordFeePaymentRequest>(), It.IsAny<long?>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new RecordFeePaymentResultDto { ResultCode = 0, PaymentId = 99, ReceiptNo = "REC-FY26-000099" });
+
+            var studentCtx = new Mock<ICurrentUserContext>();
+            studentCtx.SetupGet(c => c.IsAuthenticated).Returns(true);
+            studentCtx.SetupGet(c => c.UserId).Returns(40);
+            studentCtx.SetupGet(c => c.StudentId).Returns(1004);
+            studentCtx.SetupGet(c => c.WardStudentIds).Returns(Array.Empty<long>());
+            studentCtx.Setup(c => c.IsInRole(It.IsAny<string>())).Returns<string>(r => r == SecurityConstants.STUDENT);
+            studentCtx.Setup(c => c.HasAnyRole(It.IsAny<string[]>())).Returns<string[]>(roles => roles.Contains(SecurityConstants.STUDENT));
+
+            var studentService = new FeeService(repo.Object, new QuestPdfDocumentRenderer(), new ClosedXmlExcelExporter(), studentCtx.Object);
+            var ownOk = await studentService.RecordPaymentAsync(new RecordFeePaymentRequest { DemandId = 11, AmountInr = 2500m, PaymentMode = "Online" });
+            Assert.Equal("REC-FY26-000099", ownOk.ReceiptNo);
+
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+                studentService.RecordPaymentAsync(new RecordFeePaymentRequest { DemandId = 11, AmountInr = 2500m, PaymentMode = "Cash" }));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+                studentService.RecordPaymentAsync(new RecordFeePaymentRequest { DemandId = 22, AmountInr = 4500m, PaymentMode = "Online" }));
+
+            var parentCtx = new Mock<ICurrentUserContext>();
+            parentCtx.SetupGet(c => c.IsAuthenticated).Returns(true);
+            parentCtx.SetupGet(c => c.UserId).Returns(50);
+            parentCtx.SetupGet(c => c.WardStudentIds).Returns(new long[] { 1001, 1002 });
+            parentCtx.Setup(c => c.IsInRole(It.IsAny<string>())).Returns<string>(r => r == SecurityConstants.PARENT);
+            parentCtx.Setup(c => c.HasAnyRole(It.IsAny<string[]>())).Returns<string[]>(roles => roles.Contains(SecurityConstants.PARENT));
+
+            var parentService = new FeeService(repo.Object, new QuestPdfDocumentRenderer(), new ClosedXmlExcelExporter(), parentCtx.Object);
+            var secondWardOk = await parentService.RecordPaymentAsync(new RecordFeePaymentRequest { DemandId = 22, AmountInr = 4500m, PaymentMode = "Online" });
+            Assert.Equal("REC-FY26-000099", secondWardOk.ReceiptNo);
+
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+                parentService.RecordPaymentAsync(new RecordFeePaymentRequest { DemandId = 11, AmountInr = 2500m, PaymentMode = "Online" }));
+        }
     }
 
     public sealed class FeeApiAndIntegrationTests : IClassFixture<WebApplicationFactory<Program>>

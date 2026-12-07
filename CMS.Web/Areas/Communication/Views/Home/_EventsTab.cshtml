@@ -5,8 +5,8 @@
 
 @if (Model.CanManageCommunication)
 {
-    <div class="collapse mb-3 cms-no-print" id="commEventFormPanel">
-        <section class="cms-solid-panel p-3 p-md-4">
+    <div class="collapse cms-no-print" id="commEventFormPanel">
+        <section class="cms-solid-panel p-3 p-md-4 mb-3">
             <div class="d-flex justify-content-between align-items-center pb-2 mb-3 border-bottom">
                 <div>
                     <h2 class="h6 fw-bold cms-ink-primary mb-0">Schedule Academic Event</h2>
@@ -97,7 +97,7 @@
             <span class="small cms-ink-muted">Upcoming and scheduled campus events</span>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2 cms-no-print">
-            @using (Html.BeginForm("Index", "Home", new { area = "Communication" }, FormMethod.Get, new { @class = "d-flex flex-nowrap align-items-center gap-2 m-0" }))
+            @using (Html.BeginForm("Index", "Home", new { area = "Communication" }, FormMethod.Get, new { @class = "d-flex flex-wrap align-items-center gap-2 m-0" }))
             {
                 <input type="hidden" name="tab" value="events" />
                 <select name="category" class="form-select form-select-sm cms-input-solid" style="width: auto;" aria-label="Filter event type">
@@ -124,9 +124,9 @@
                 <tr>
                     <th scope="col" class="text-nowrap">Schedule (UTC)</th>
                     <th scope="col">Event Title &amp; Venue</th>
-                    <th scope="col" class="text-nowrap">Type / Dept</th>
-                    <th scope="col" class="text-nowrap">Audience</th>
-                    <th scope="col" class="text-nowrap">Status</th>
+                    <th scope="col" class="text-nowrap d-none d-md-table-cell">Type / Dept</th>
+                    <th scope="col" class="text-nowrap d-none d-md-table-cell">Audience</th>
+                    <th scope="col" class="text-nowrap d-none d-md-table-cell">Status</th>
                     @if (Model.CanManageCommunication)
                     {
                         <th scope="col" class="text-end text-nowrap cms-no-print">Action</th>
@@ -156,12 +156,12 @@
                                 <div class="small cms-ink-muted">@ev.Description</div>
                             }
                         </td>
-                        <td class="text-nowrap">
+                        <td class="text-nowrap d-none d-md-table-cell">
                             <span class="cms-comm-tag">@ev.EventType</span>
                             <div class="small cms-ink-muted mt-1">@(!string.IsNullOrWhiteSpace(ev.DepartmentCode) ? ev.DepartmentCode : "Institution")</div>
                         </td>
-                        <td class="small cms-ink-secondary text-nowrap">@(!string.IsNullOrWhiteSpace(ev.AudienceRoleCode) ? ev.AudienceRoleCode : "ALL")</td>
-                        <td class="text-nowrap">
+                        <td class="small cms-ink-secondary text-nowrap d-none d-md-table-cell">@(!string.IsNullOrWhiteSpace(ev.AudienceRoleCode) ? ev.AudienceRoleCode : "ALL")</td>
+                        <td class="text-nowrap d-none d-md-table-cell">
                             <span class="cms-comm-status-indicator">
                                 <span class="cms-comm-status-dot @evDot" aria-hidden="true"></span>
                                 <span>@ev.Status</span>

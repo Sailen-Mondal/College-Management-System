@@ -304,11 +304,11 @@
                 <thead>
                     <tr>
                         <th scope="col" class="text-nowrap">Day &amp; Slot</th>
-                        <th scope="col" class="text-nowrap">Section</th>
+                        <th scope="col" class="text-nowrap d-none d-md-table-cell">Section</th>
                         <th scope="col">Course</th>
-                        <th scope="col" class="text-nowrap">Type / Batch</th>
-                        <th scope="col">Faculty</th>
-                        <th scope="col" class="text-nowrap">Room</th>
+                        <th scope="col" class="text-nowrap d-none d-md-table-cell">Type / Batch</th>
+                        <th scope="col" class="d-none d-md-table-cell">Faculty</th>
+                        <th scope="col" class="text-nowrap d-none d-md-table-cell">Room</th>
                         <th scope="col" class="text-end text-nowrap">Action</th>
                     </tr>
                 </thead>
@@ -319,14 +319,14 @@
                             <td class="text-nowrap">
                                 <span class="fw-semibold cms-ink-primary">@TimetableEntityConstants.GetShortDayName(e.DayOfWeek)</span>
                                 <span class="cms-tt-tag ms-1">@e.SlotCode</span>
-                                <span class="small cms-ink-muted ms-1 cms-tabular-nums">@e.StartTime.ToString("hh\\:mm", CultureInfo.InvariantCulture)</span>
+                                <span class="small cms-ink-muted ms-1 cms-tabular-nums d-none d-sm-inline">@e.StartTime.ToString("hh\\:mm", CultureInfo.InvariantCulture)</span>
                             </td>
-                            <td class="small cms-ink-secondary text-nowrap">@e.ProgramCode-@e.SectionCode (Sem @e.SemesterNumber)</td>
+                            <td class="small cms-ink-secondary text-nowrap d-none d-md-table-cell">@e.ProgramCode-@e.SectionCode (Sem @e.SemesterNumber)</td>
                             <td>
                                 <span class="cms-tt-tag font-monospace me-1">@e.CourseCode</span>
-                                <span class="small cms-ink-primary">@e.CourseTitle</span>
+                                <span class="small cms-ink-primary d-none d-md-inline">@e.CourseTitle</span>
                             </td>
-                            <td class="small cms-ink-secondary text-nowrap">
+                            <td class="small cms-ink-secondary text-nowrap d-none d-md-table-cell">
                                 <span>@e.SessionType</span>
                                 @if (!string.Equals(e.LabBatchCode, "ALL", StringComparison.OrdinalIgnoreCase))
                                 {
@@ -337,8 +337,8 @@
                                     <span class="cms-tt-tag ms-1">@e.ElectiveGroupCode</span>
                                 }
                             </td>
-                            <td class="small fw-medium cms-ink-primary text-nowrap">@e.FacultyName</td>
-                            <td class="text-nowrap"><span class="cms-tt-tag">@e.RoomCode</span></td>
+                            <td class="small fw-medium cms-ink-primary text-nowrap d-none d-md-table-cell">@e.FacultyName</td>
+                            <td class="text-nowrap d-none d-md-table-cell"><span class="cms-tt-tag">@e.RoomCode</span></td>
                             <td class="text-end text-nowrap">
                                 @using (Html.BeginForm("ToggleEntryStatus", "Home", new { area = "Timetable" }, FormMethod.Post, new { @class = "d-inline m-0" }))
                                 {

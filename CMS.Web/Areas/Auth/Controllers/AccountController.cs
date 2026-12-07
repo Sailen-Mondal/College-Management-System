@@ -254,10 +254,8 @@ namespace CMS.Web.Areas.Auth.Controllers
 
         [HttpGet]
         [Authorize]
-        public async Task<ActionResult> ChangePassword(bool forced = false, string returnUrl = null)
+        public ActionResult ChangePassword(bool forced = false, string returnUrl = null)
         {
-            ViewBag.SidebarMenu = await AuthBffHelper.TryLoadSidebarMenuAsync();
-
             ChangePasswordViewModel model = new ChangePasswordViewModel
             {
                 IsForcedChange = forced,
@@ -281,7 +279,6 @@ namespace CMS.Web.Areas.Auth.Controllers
             if (!ModelState.IsValid)
             {
                 ClearChangePasswordSecrets(model);
-                ViewBag.SidebarMenu = await AuthBffHelper.TryLoadSidebarMenuAsync();
                 return View(model);
             }
 
@@ -300,7 +297,6 @@ namespace CMS.Web.Areas.Auth.Controllers
                 ClearChangePasswordSecrets(model);
                 model.ErrorMessage = result.ErrorMessage;
                 AuthBffHelper.ApplyErrorsToModelState(ModelState, result);
-                ViewBag.SidebarMenu = await AuthBffHelper.TryLoadSidebarMenuAsync();
                 return View(model);
             }
 
@@ -356,15 +352,31 @@ namespace CMS.Web.Areas.Auth.Controllers
 
         private ActionResult RedirectToLocal(string returnUrl, System.Collections.Generic.IEnumerable<string> roleCodes = null)
         {
+            bool isStudentOrParentOnly = IsStudentOrParentOnlyUser(roleCodes);
+
             if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
             {
-                return Redirect(returnUrl);
+                if (!(!isStudentOrParentOnly && IsPortalPath(returnUrl)))
+                {
+                    return Redirect(returnUrl);
+                }
             }
+
+            if (isStudentOrParentOnly)
+            {
+                return RedirectToAction("Index", "Home", new { area = "Portal" });
+            }
+
+            return RedirectToAction("Index", "Home", new { area = string.Empty });
+        }
+
+        private bool IsStudentOrParentOnlyUser(System.Collections.Generic.IEnumerable<string> roleCodes)
+        {
+            bool hasStudentOrParent = false;
+            bool hasStaffRole = false;
 
             if (roleCodes != null)
             {
-                bool hasStudentOrParent = false;
-                bool hasStaffRole = false;
                 foreach (string role in roleCodes)
                 {
                     if (string.Equals(role, CMS.Models.Common.SecurityConstants.STUDENT, StringComparison.OrdinalIgnoreCase)
@@ -378,13 +390,45 @@ namespace CMS.Web.Areas.Auth.Controllers
                     }
                 }
 
-                if (hasStudentOrParent && !hasStaffRole)
-                {
-                    return RedirectToAction("Index", "Home", new { area = "Portal" });
-                }
+                return hasStudentOrParent && !hasStaffRole;
             }
 
-            return RedirectToAction("Index", "Home", new { area = string.Empty });
+            if (User == null || User.Identity == null || !User.Identity.IsAuthenticated)
+            {
+                return false;
+            }
+
+            hasStudentOrParent = User.IsInRole(CMS.Models.Common.SecurityConstants.STUDENT)
+                || User.IsInRole(CMS.Models.Common.SecurityConstants.PARENT);
+            hasStaffRole = User.IsInRole(CMS.Models.Common.SecurityConstants.SUPER_ADMIN)
+                || User.IsInRole(CMS.Models.Common.SecurityConstants.PRINCIPAL)
+                || User.IsInRole(CMS.Models.Common.SecurityConstants.REGISTRAR)
+                || User.IsInRole(CMS.Models.Common.SecurityConstants.HOD)
+                || User.IsInRole(CMS.Models.Common.SecurityConstants.FACULTY)
+                || User.IsInRole(CMS.Models.Common.SecurityConstants.EXAM_CONTROLLER)
+                || User.IsInRole(CMS.Models.Common.SecurityConstants.ACCOUNTANT)
+                || User.IsInRole(CMS.Models.Common.SecurityConstants.LIBRARIAN)
+                || User.IsInRole(CMS.Models.Common.SecurityConstants.WARDEN);
+
+            return hasStudentOrParent && !hasStaffRole;
+        }
+
+        private static bool IsPortalPath(string returnUrl)
+        {
+            if (string.IsNullOrWhiteSpace(returnUrl))
+            {
+                return false;
+            }
+
+            string trimmed = returnUrl.Trim();
+            if (trimmed.StartsWith("~/", StringComparison.Ordinal))
+            {
+                trimmed = trimmed.Substring(1);
+            }
+
+            return trimmed.Equals("/Portal", StringComparison.OrdinalIgnoreCase)
+                || trimmed.StartsWith("/Portal/", StringComparison.OrdinalIgnoreCase)
+                || trimmed.StartsWith("/Portal?", StringComparison.OrdinalIgnoreCase);
         }
 
         private string BuildDeviceInfo()

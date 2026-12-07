@@ -18,7 +18,20 @@
                 Schedules: <strong>@Model.DateSheet.Count</strong> | Hall Tickets: <strong>@Model.HallTickets.Count</strong> | Marks Rows: <strong>@Model.Marks.Count</strong> | Results: <strong>@Model.Results.Count</strong>
             </p>
         </div>
-        <div class="d-flex flex-wrap gap-2 cms-no-print">
+        <div class="d-flex flex-wrap align-items-center gap-2 cms-no-print">
+            @if (Model.Cycles.Count > 0)
+            {
+                <form method="get" action="@Url.Action("Index")" class="d-inline-flex align-items-center gap-2">
+                    <input type="hidden" name="tab" value="@tab" />
+                    <label class="small fw-semibold cms-ink-secondary mb-0" for="ExamCycleSelector">Cycle</label>
+                    <select id="ExamCycleSelector" name="cycleId" class="form-select form-select-sm cms-input-solid" onchange="this.form.submit()">
+                        @foreach (var c in Model.Cycles)
+                        {
+                            <option value="@c.ExamCycleId" @(c.ExamCycleId == cidVal ? "selected" : "")>@c.CycleCode &middot; @c.CycleName</option>
+                        }
+                    </select>
+                </form>
+            }
             @if (!Model.ApiConnected)
             {
                 <span class="cms-glass-pill text-danger border-danger">Service Offline</span>

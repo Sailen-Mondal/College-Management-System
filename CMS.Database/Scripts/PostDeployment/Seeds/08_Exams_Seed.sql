@@ -63,14 +63,37 @@ BEGIN
 
         MERGE INTO [exam].[HallTickets] AS target
         USING (VALUES
-            (@CycleId, CAST(1001 AS BIGINT), N'VITM26CSE001', N'Rahul Sharma',    N'HT-1-VITM26CSE001', CAST(100.00 AS DECIMAL(5, 2)), N'Eligible', 1, 0, NULL, N'Issued'),
-            (@CycleId, CAST(1002 AS BIGINT), N'VITM26CSE002', N'Priya Banerjee',  N'HT-1-VITM26CSE002', CAST(75.00 AS DECIMAL(5, 2)),  N'Eligible', 1, 0, NULL, N'Issued'),
-            (@CycleId, CAST(1004 AS BIGINT), N'VITM26CSE004', N'Sneha Mukherjee', N'HT-1-VITM26CSE004', CAST(80.00 AS DECIMAL(5, 2)),  N'Eligible', 0, 1, N'Medical condonation approved', N'Issued')
+            (@CycleId, CAST(1001 AS BIGINT), N'VITM26CSE001', N'Rahul Sharma',    N'HT-1-VITM26CSE001', CAST(100.00 AS DECIMAL(5, 2)), N'Eligible', CAST(1 AS BIT), CAST(0 AS BIT), CAST(NULL AS NVARCHAR(300)), N'Issued'),
+            (@CycleId, CAST(1002 AS BIGINT), N'VITM26CSE002', N'Priya Banerjee',  N'HT-1-VITM26CSE002', CAST(75.00 AS DECIMAL(5, 2)),  N'Eligible', CAST(1 AS BIT), CAST(0 AS BIT), CAST(NULL AS NVARCHAR(300)), N'Issued'),
+            (@CycleId, CAST(1004 AS BIGINT), N'VITM26CSE004', N'Sneha Mukherjee', N'HT-1-VITM26CSE004', CAST(50.00 AS DECIMAL(5, 2)),  N'Detained', CAST(0 AS BIT), CAST(0 AS BIT), CAST(NULL AS NVARCHAR(300)), N'BlockedBoth')
         ) AS src ([ExamCycleId], [StudentId], [EnrolmentNo], [StudentName], [HallTicketNo], [AttendancePercent], [AttendanceStatus], [IsFeeCleared], [IsPrincipalOverride], [OverrideReason], [EligibilityStatus])
         ON target.[ExamCycleId] = src.[ExamCycleId] AND target.[StudentId] = src.[StudentId]
+        WHEN MATCHED AND target.[OverrideReason] = N'Medical condonation approved' THEN
+            UPDATE SET
+                target.[AttendancePercent]   = src.[AttendancePercent],
+                target.[AttendanceStatus]    = src.[AttendanceStatus],
+                target.[IsFeeCleared]        = src.[IsFeeCleared],
+                target.[IsPrincipalOverride] = src.[IsPrincipalOverride],
+                target.[OverrideReason]      = src.[OverrideReason],
+                target.[EligibilityStatus]   = src.[EligibilityStatus],
+                target.[IssuedAtUtc]         = SYSUTCDATETIME()
         WHEN NOT MATCHED THEN
             INSERT ([ExamCycleId], [StudentId], [EnrolmentNo], [StudentName], [HallTicketNo], [AttendancePercent], [AttendanceStatus], [IsFeeCleared], [IsPrincipalOverride], [OverrideReason], [EligibilityStatus])
             VALUES (src.[ExamCycleId], src.[StudentId], src.[EnrolmentNo], src.[StudentName], src.[HallTicketNo], src.[AttendancePercent], src.[AttendanceStatus], src.[IsFeeCleared], src.[IsPrincipalOverride], src.[OverrideReason], src.[EligibilityStatus]);
+
+        MERGE INTO [exam].[StudentCourseResults] AS target
+        USING (SELECT @CycleId AS [ExamCycleId], CAST(1001 AS BIGINT) AS [StudentId], @Cs101Id AS [CourseId]) AS src
+        ON target.[ExamCycleId] = src.[ExamCycleId] AND target.[StudentId] = src.[StudentId] AND target.[CourseId] = src.[CourseId]
+        WHEN NOT MATCHED THEN
+            INSERT ([ExamCycleId], [StudentId], [CourseId], [CourseCode], [CourseTitle], [Credits], [TotalWeightedMarks], [GradeLetter], [GradePoint], [IsPass], [IsBacklog], [IsUfmHold])
+            VALUES (@CycleId, 1001, @Cs101Id, N'CS101', N'Programming for Problem Solving', 4.0, 88.00, N'A+', 9.00, 1, 0, 0);
+
+        MERGE INTO [exam].[StudentSemesterResults] AS target
+        USING (SELECT @CycleId AS [ExamCycleId], CAST(1001 AS BIGINT) AS [StudentId]) AS src
+        ON target.[ExamCycleId] = src.[ExamCycleId] AND target.[StudentId] = src.[StudentId]
+        WHEN NOT MATCHED THEN
+            INSERT ([ExamCycleId], [AcademicYearId], [SemesterNumber], [StudentId], [EnrolmentNo], [StudentName], [TotalCreditsRegistered], [TotalCreditsEarned], [Sgpa], [Cgpa], [BacklogCount], [ResultStatus], [IsPublished])
+            VALUES (@CycleId, @ActiveYearId, 1, 1001, N'VITM26CSE001', N'Rahul Sharma', 4.0, 4.0, 9.00, 9.00, 0, N'Pass', 0);
     END
 END
 

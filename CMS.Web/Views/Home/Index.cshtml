@@ -100,8 +100,8 @@
             <div class="row g-4 g-lg-5 align-items-center">
                 <div class="col-12 col-lg-6">
                     <div class="cms-split-media-frame">
-                        <img src="@Url.Content("~/Content/images/hero-lab-dark.jpg")"
-                             alt="AI computing, robotics, and VLSI engineering studio"
+                        <img src="@Url.Content("~/Content/images/hero-lab-dark.jpg?v=20261207c")"
+                             alt="Close-up of VLSI silicon integrated circuit and FPGA prototyping hardware under warm amber and cool cyan studio lighting"
                              loading="lazy"
                              decoding="async" />
                     </div>
@@ -331,7 +331,7 @@
             </article>
 
             <article class="cms-apple-gallery-card">
-                <img src="@Url.Content("~/Content/images/hero-lab-dark.jpg")" alt="Research and computing studio" loading="lazy" decoding="async" style="object-position: center 15%;" class="cms-apple-gallery-img" />
+                <img src="@Url.Content("~/Content/images/hero-lab-dark.jpg?v=20261207c")" alt="VLSI silicon and FPGA hardware prototyping lab" loading="lazy" decoding="async" style="object-position: center center;" class="cms-apple-gallery-img" />
                 <div class="cms-apple-gallery-scrim" aria-hidden="true"></div>
                 <div class="cms-apple-gallery-caption">
                     <p class="cms-apple-eyebrow cms-apple-eyebrow--on-dark mb-1">Academic Excellence</p>
@@ -467,7 +467,7 @@ else
             <div class="d-flex flex-wrap align-items-center gap-2 cms-no-print">
                 <input type="search"
                        class="form-control form-control-sm cms-input-solid"
-                       style="width: 220px;"
+                       style="width: min(100%, 220px);"
                        placeholder="Filter workspaces..."
                        aria-label="Filter workspaces"
                        data-cms-table-filter="#cmsHomeWorkspacesTable" />

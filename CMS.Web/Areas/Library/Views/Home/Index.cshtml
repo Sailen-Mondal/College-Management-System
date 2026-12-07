@@ -100,62 +100,68 @@
         </div>
     </section>
 
-    <section class="cms-solid-panel p-3 mb-3 cms-no-print">
-        <h2 class="h6 fw-bold cms-ink-primary mb-2">Add / Update Catalogue Title</h2>
-        @using (Html.BeginForm("SaveBook", "Home", new { area = "Library" }, FormMethod.Post, new { @class = "row g-2" }))
-        {
-            @Html.AntiForgeryToken()
-            <div class="col-12 col-md-2">
-                <input name="ISBN13" class="form-control form-control-sm border-secondary" placeholder="ISBN13" required />
-            </div>
-            <div class="col-12 col-md-3">
-                <input name="Title" class="form-control form-control-sm border-secondary" placeholder="Book Title" required />
-            </div>
-            <div class="col-12 col-md-3">
-                <input name="Authors" class="form-control form-control-sm border-secondary" placeholder="Authors" required />
-            </div>
-            <div class="col-12 col-md-2">
-                <input name="Category" class="form-control form-control-sm border-secondary" value="Computer Science" required />
-            </div>
-            <div class="col-12 col-md-2">
-                <button type="submit" class="btn btn-sm btn-primary w-100">Save Book</button>
-            </div>
-        }
-    </section>
+    if (Model.CanManageLibrary)
+    {
+        <section class="cms-solid-panel p-3 mb-3 cms-no-print">
+            <h2 class="h6 fw-bold cms-ink-primary mb-2">Add / Update Catalogue Title</h2>
+            @using (Html.BeginForm("SaveBook", "Home", new { area = "Library" }, FormMethod.Post, new { @class = "row g-2" }))
+            {
+                @Html.AntiForgeryToken()
+                <div class="col-12 col-md-2">
+                    <input name="ISBN13" class="form-control form-control-sm border-secondary" placeholder="ISBN13" required />
+                </div>
+                <div class="col-12 col-md-3">
+                    <input name="Title" class="form-control form-control-sm border-secondary" placeholder="Book Title" required />
+                </div>
+                <div class="col-12 col-md-3">
+                    <input name="Authors" class="form-control form-control-sm border-secondary" placeholder="Authors" required />
+                </div>
+                <div class="col-12 col-md-2">
+                    <input name="Category" class="form-control form-control-sm border-secondary" value="Computer Science" required />
+                </div>
+                <div class="col-12 col-md-2">
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Save Book</button>
+                </div>
+            }
+        </section>
+    }
 }
 else if (tab == "circulation")
 {
-    <section class="cms-solid-panel p-3 mb-3 cms-no-print">
-        <h2 class="h6 fw-bold cms-ink-primary mb-2">Issue Copy by Member and Barcode</h2>
-        @using (Html.BeginForm("IssueLoan", "Home", new { area = "Library" }, FormMethod.Post, new { @class = "row g-2 align-items-end" }))
-        {
-            @Html.AntiForgeryToken()
-            <div class="col-12 col-md-4">
-                <label class="form-label small fw-semibold cms-ink-secondary">Member</label>
-                <select name="MemberId" class="form-select form-select-sm border-secondary" required>
-                    @foreach (var m in Model.Members)
-                    {
-                        <option value="@m.MemberId">@m.MemberCode - @m.FullName (@m.MemberType)</option>
-                    }
-                </select>
-            </div>
-            <div class="col-12 col-md-4">
-                <label class="form-label small fw-semibold cms-ink-secondary">Copy Barcode</label>
-                <select name="Barcode" class="form-select form-select-sm border-secondary" required>
-                    @foreach (var c in Model.Copies)
-                    {
-                        <option value="@c.Barcode">@c.Barcode - @c.BookTitle (@c.CopyStatus)</option>
-                    }
-                </select>
-            </div>
-            <div class="col-12 col-md-2">
-                <input name="Remarks" class="form-control form-control-sm border-secondary" placeholder="Remarks" />
-            </div>
-            <div class="col-12 col-md-2">
-                <button type="submit" class="btn btn-sm btn-primary w-100">Issue Book</button>
-            </div>
-        }
-    </section>
+    if (Model.CanManageLibrary)
+    {
+        <section class="cms-solid-panel p-3 mb-3 cms-no-print">
+            <h2 class="h6 fw-bold cms-ink-primary mb-2">Issue Copy by Member and Barcode</h2>
+            @using (Html.BeginForm("IssueLoan", "Home", new { area = "Library" }, FormMethod.Post, new { @class = "row g-2 align-items-end" }))
+            {
+                @Html.AntiForgeryToken()
+                <div class="col-12 col-md-4">
+                    <label class="form-label small fw-semibold cms-ink-secondary">Member</label>
+                    <select name="MemberId" class="form-select form-select-sm border-secondary" required>
+                        @foreach (var m in Model.Members)
+                        {
+                            <option value="@m.MemberId">@m.MemberCode - @m.FullName (@m.MemberType)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12 col-md-4">
+                    <label class="form-label small fw-semibold cms-ink-secondary">Copy Barcode</label>
+                    <select name="Barcode" class="form-select form-select-sm border-secondary" required>
+                        @foreach (var c in Model.Copies)
+                        {
+                            <option value="@c.Barcode">@c.Barcode - @c.BookTitle (@c.CopyStatus)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12 col-md-2">
+                    <input name="Remarks" class="form-control form-control-sm border-secondary" placeholder="Remarks" />
+                </div>
+                <div class="col-12 col-md-2">
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Issue Book</button>
+                </div>
+            }
+        </section>
+    }
 
     <section class="cms-solid-panel p-3">
         <h2 class="h6 fw-bold cms-ink-primary mb-2">Circulation Ledger</h2>
@@ -190,10 +196,13 @@ else if (tab == "circulation")
                                         @Html.AntiForgeryToken()
                                         <button type="submit" class="btn btn-xs btn-outline-primary btn-sm">Renew</button>
                                     }
-                                    using (Html.BeginForm("ReturnLoan", "Home", new { area = "Library", loanId = loan.LoanId }, FormMethod.Post, new { @class = "d-inline ms-1" }))
+                                    if (Model.CanManageLibrary)
                                     {
-                                        @Html.AntiForgeryToken()
-                                        <button type="submit" class="btn btn-xs btn-outline-success btn-sm">Return</button>
+                                        using (Html.BeginForm("ReturnLoan", "Home", new { area = "Library", loanId = loan.LoanId }, FormMethod.Post, new { @class = "d-inline ms-1" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-xs btn-outline-success btn-sm">Return</button>
+                                        }
                                     }
                                 }
                             </td>
@@ -211,7 +220,7 @@ else if (tab == "reservations")
         @using (Html.BeginForm("ReserveBook", "Home", new { area = "Library" }, FormMethod.Post, new { @class = "row g-2 align-items-end" }))
         {
             @Html.AntiForgeryToken()
-            <div class="col-12 col-md-5">
+            <div class="col-12 @(Model.CanManageLibrary ? "col-md-5" : "col-md-10")">
                 <select name="BookId" class="form-select form-select-sm border-secondary" required>
                     @foreach (var b in Model.Books)
                     {
@@ -219,15 +228,22 @@ else if (tab == "reservations")
                     }
                 </select>
             </div>
-            <div class="col-12 col-md-5">
-                <select name="MemberId" class="form-select form-select-sm border-secondary">
-                    <option value="0">(Self / Selected Member)</option>
-                    @foreach (var m in Model.Members)
-                    {
-                        <option value="@m.MemberId">@m.MemberCode - @m.FullName</option>
-                    }
-                </select>
-            </div>
+            if (Model.CanManageLibrary)
+            {
+                <div class="col-12 col-md-5">
+                    <select name="MemberId" class="form-select form-select-sm border-secondary">
+                        <option value="0">(Self / Selected Member)</option>
+                        @foreach (var m in Model.Members)
+                        {
+                            <option value="@m.MemberId">@m.MemberCode - @m.FullName</option>
+                        }
+                    </select>
+                </div>
+            }
+            else
+            {
+                <input type="hidden" name="MemberId" value="0" />
+            }
             <div class="col-12 col-md-2">
                 <button type="submit" class="btn btn-sm btn-primary w-100">Place Hold</button>
             </div>
@@ -286,7 +302,10 @@ else
                         <th class="text-end">Amount (INR)</th>
                         <th>Status</th>
                         <th>Fee Sync</th>
-                        <th class="text-end cms-no-print">Settle</th>
+                        @if (Model.CanManageLibrary)
+                        {
+                            <th class="text-end cms-no-print">Settle</th>
+                        }
                     </tr>
                 </thead>
                 <tbody>
@@ -299,16 +318,19 @@ else
                             <td class="text-end">@fine.FineAmountInr.ToString("N2", CultureInfo.InvariantCulture)</td>
                             <td>@fine.FineStatus</td>
                             <td>@fine.FeeSyncStatus</td>
-                            <td class="text-end cms-no-print">
-                                @if (fine.FineStatus == "Pending")
-                                {
-                                    using (Html.BeginForm("UpdateFineStatus", "Home", new { area = "Library", fineId = fine.FineId, fineStatus = "Paid" }, FormMethod.Post, new { @class = "d-inline" }))
+                            @if (Model.CanManageLibrary)
+                            {
+                                <td class="text-end cms-no-print">
+                                    @if (fine.FineStatus == "Pending")
                                     {
-                                        @Html.AntiForgeryToken()
-                                        <button type="submit" class="btn btn-sm btn-outline-success">Mark Paid</button>
+                                        using (Html.BeginForm("UpdateFineStatus", "Home", new { area = "Library", fineId = fine.FineId, fineStatus = "Paid" }, FormMethod.Post, new { @class = "d-inline" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-outline-success">Mark Paid</button>
+                                        }
                                     }
-                                }
-                            </td>
+                                </td>
+                            }
                         </tr>
                     }
                 </tbody>

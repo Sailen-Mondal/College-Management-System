@@ -25,11 +25,11 @@
                     <tr>
                         <th scope="col" class="text-nowrap">ID</th>
                         <th scope="col">Job Type</th>
-                        <th scope="col" class="text-nowrap">Channel</th>
+                        <th scope="col" class="text-nowrap d-none d-md-table-cell">Channel</th>
                         <th scope="col">Recipient</th>
                         <th scope="col" class="text-nowrap">Status</th>
-                        <th scope="col" class="text-nowrap">Attempts</th>
-                        <th scope="col" class="text-nowrap">Created (UTC)</th>
+                        <th scope="col" class="text-nowrap d-none d-md-table-cell">Attempts</th>
+                        <th scope="col" class="text-nowrap d-none d-md-table-cell">Created (UTC)</th>
                         <th scope="col" class="text-end text-nowrap cms-no-print">Action</th>
                     </tr>
                 </thead>
@@ -42,7 +42,7 @@
                         <tr>
                             <td class="small font-monospace fw-semibold cms-ink-primary">#@j.OutboxJobId</td>
                             <td class="small cms-ink-primary">@j.JobType</td>
-                            <td class="text-nowrap"><span class="cms-comm-tag">@j.Channel</span></td>
+                            <td class="text-nowrap d-none d-md-table-cell"><span class="cms-comm-tag">@j.Channel</span></td>
                             <td class="small cms-ink-secondary">@j.Recipient</td>
                             <td class="text-nowrap">
                                 <span class="cms-comm-status-indicator">
@@ -50,8 +50,8 @@
                                     <span>@j.Status</span>
                                 </span>
                             </td>
-                            <td class="small cms-ink-secondary cms-tabular-nums text-nowrap">@j.AttemptCount / @j.MaxAttempts</td>
-                            <td class="small cms-ink-muted cms-tabular-nums text-nowrap">@j.CreatedAtUtc.ToString("dd-MMM-yyyy HH:mm", CultureInfo.InvariantCulture)</td>
+                            <td class="small cms-ink-secondary cms-tabular-nums text-nowrap d-none d-md-table-cell">@j.AttemptCount / @j.MaxAttempts</td>
+                            <td class="small cms-ink-muted cms-tabular-nums text-nowrap d-none d-md-table-cell">@j.CreatedAtUtc.ToString("dd-MMM-yyyy HH:mm", CultureInfo.InvariantCulture)</td>
                             <td class="text-end text-nowrap cms-no-print">
                                 @if (j.Status == OutboxJobStatuses.Failed || j.Status == OutboxJobStatuses.DeadLetter)
                                 {
@@ -80,8 +80,8 @@
 }
 else if (tab == "templates")
 {
-    <div class="collapse mb-3 cms-no-print" id="commTemplateFormPanel">
-        <section class="cms-solid-panel p-3 p-md-4">
+    <div class="collapse cms-no-print" id="commTemplateFormPanel">
+        <section class="cms-solid-panel p-3 p-md-4 mb-3">
             <div class="d-flex justify-content-between align-items-center pb-2 mb-3 border-bottom">
                 <div>
                     <h2 class="h6 fw-bold cms-ink-primary mb-0">Add or Update Notification Template</h2>

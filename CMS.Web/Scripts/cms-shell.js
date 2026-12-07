@@ -971,6 +971,7 @@
         }
 
         var closeTimer = null;
+        var openedByClickKey = null;
 
         function cancelClose() {
             if (closeTimer) {
@@ -979,8 +980,13 @@
             }
         }
 
-        function openPanel(key) {
+        function openPanel(key, fromClick) {
             cancelClose();
+            if (fromClick) {
+                openedByClickKey = key;
+            } else if (openedByClickKey && openedByClickKey !== key) {
+                openedByClickKey = null;
+            }
             document.documentElement.classList.add("cms-flyout-open");
             for (var i = 0; i < triggers.length; i++) {
                 var isTriggerMatch = triggers[i].getAttribute("data-flyout-target") === key;
@@ -994,6 +1000,7 @@
 
         function closeFlyout() {
             cancelClose();
+            openedByClickKey = null;
             document.documentElement.classList.remove("cms-flyout-open");
             for (var i = 0; i < triggers.length; i++) {
                 triggers[i].setAttribute("aria-expanded", "false");
@@ -1004,6 +1011,9 @@
         }
 
         function scheduleClose() {
+            if (openedByClickKey !== null) {
+                return;
+            }
             cancelClose();
             closeTimer = window.setTimeout(closeFlyout, 110);
         }
@@ -1012,23 +1022,23 @@
             (function (btn) {
                 var key = btn.getAttribute("data-flyout-target");
                 btn.addEventListener("mouseenter", function () {
-                    openPanel(key);
+                    openPanel(key, false);
                 });
                 btn.addEventListener("focus", function () {
-                    openPanel(key);
+                    openPanel(key, false);
                 });
                 btn.addEventListener("click", function (event) {
                     event.preventDefault();
-                    if (btn.getAttribute("aria-expanded") === "true") {
+                    if (openedByClickKey === key && btn.getAttribute("aria-expanded") === "true") {
                         closeFlyout();
                     } else {
-                        openPanel(key);
+                        openPanel(key, true);
                     }
                 });
                 btn.addEventListener("keydown", function (event) {
                     if (event.key === "ArrowDown") {
                         event.preventDefault();
-                        openPanel(key);
+                        openPanel(key, true);
                         var activePanel = flyout.querySelector(".cms-apple-flyout-panel.is-active");
                         var firstLink = activePanel ? activePanel.querySelector("a[href], button") : null;
                         if (firstLink) {
@@ -1056,6 +1066,12 @@
             curtain.addEventListener("mouseenter", scheduleClose);
             curtain.addEventListener("click", closeFlyout);
         }
+
+        document.addEventListener("click", function (event) {
+            if (openedByClickKey !== null && !navShell.contains(event.target) && !flyout.contains(event.target)) {
+                closeFlyout();
+            }
+        });
 
         var flyoutLinks = flyout.querySelectorAll("a[href]");
         for (var l = 0; l < flyoutLinks.length; l++) {
@@ -1209,6 +1225,7 @@
             var togglePwd = event.target && event.target.closest ? event.target.closest("[data-cms-toggle-password]") : null;
             if (togglePwd) {
                 var targetId = togglePwd.getAttribute("data-cms-toggle-password");
+                targetId = targetId ? targetId.replace(/^#/, "") : "";
                 var input = targetId ? document.getElementById(targetId) : null;
                 if (input) {
                     var nextType = input.getAttribute("type") === "password" ? "text" : "password";
@@ -1227,10 +1244,16 @@
                 if (!table) {
                     return;
                 }
-                var scope = box.closest("section, .cms-solid-panel") || document;
-                var chips = scope.querySelectorAll("[data-cms-status-chip]");
+                var scope = box.closest("section, .cms-solid-panel");
+                var tableScope = table.closest("section, .cms-solid-panel");
+                var chips = scope ? scope.querySelectorAll("[data-cms-status-chip]") : [];
+                if ((!chips || chips.length === 0) && tableScope) {
+                    chips = tableScope.querySelectorAll("[data-cms-status-chip]");
+                }
                 var activeStatus = "all";
-                var emptyNotice = scope.querySelector("[data-cms-filter-empty]");
+                var emptyNotice = (scope && scope.querySelector("[data-cms-filter-empty]"))
+                    || (tableScope && tableScope.querySelector("[data-cms-filter-empty]"))
+                    || null;
 
                 function applyFilters() {
                     var q = (box.value || "").trim().toLowerCase();

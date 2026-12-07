@@ -14,6 +14,7 @@ namespace CMS.Web.Areas.Library.Models
         public string StatusMessage { get; set; } = string.Empty;
         public string ErrorMessage { get; set; } = string.Empty;
         public bool ApiConnected { get; set; }
+        public bool CanManageLibrary { get; set; }
         public List<BookCatalogDto> Books { get; set; } = new List<BookCatalogDto>();
         public List<BookCopyDto> Copies { get; set; } = new List<BookCopyDto>();
         public List<BorrowingPolicyDto> Policies { get; set; } = new List<BorrowingPolicyDto>();
