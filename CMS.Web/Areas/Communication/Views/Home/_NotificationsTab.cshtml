@@ -3,90 +3,24 @@
 @using CMS.Models.Communication
 @model CMS.Web.Areas.Communication.Models.CommunicationWorkspaceViewModel
 
-<div class="row g-3">
-    <div class="@(Model.CanManageCommunication ? "col-12 col-lg-8" : "col-12")">
-        <section class="cms-solid-panel p-3">
-            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+@if (Model.CanManageCommunication)
+{
+    <div class="collapse mb-3 cms-no-print" id="commBellFormPanel">
+        <section class="cms-solid-panel p-3 p-md-4">
+            <div class="d-flex justify-content-between align-items-center pb-2 mb-3 border-bottom">
                 <div>
-                    <h2 class="h5 fw-bold cms-ink-primary mb-0">In-App Notification Bell Feed</h2>
-                    <div class="small cms-ink-muted">Unread alerts: <strong>@Model.UnreadNotificationCount</strong></div>
+                    <h2 class="h6 fw-bold cms-ink-primary mb-0">Send In-App Alert</h2>
+                    <span class="small cms-ink-muted">Broadcast to a role or target a specific user ID.</span>
                 </div>
-                @if (Model.UnreadNotificationCount > 0)
-                {
-                    using (Html.BeginForm("MarkAllNotificationsRead", "Home", new { area = "Communication" }, FormMethod.Post, new { @class = "cms-no-print" }))
-                    {
-                        @Html.AntiForgeryToken()
-                        <button type="submit" class="btn btn-sm btn-outline-primary">Mark All as Read</button>
-                    }
-                }
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#commBellFormPanel" aria-expanded="false" aria-controls="commBellFormPanel">Close</button>
             </div>
-
-            <div class="table-responsive">
-                <table class="table table-sm table-hover align-middle cms-solid-table mb-0">
-                    <thead>
-                        <tr>
-                            <th>Status</th>
-                            <th>Category</th>
-                            <th>Title and Message</th>
-                            <th>Received (UTC)</th>
-                            <th class="cms-no-print">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var item in Model.Notifications)
-                        {
-                            <tr>
-                                <td>
-                                    <span class="cms-status-badge">@(item.IsRead ? "Read" : "Unread")</span>
-                                </td>
-                                <td class="small fw-semibold cms-ink-secondary">@item.Category</td>
-                                <td>
-                                    <div class="fw-semibold cms-ink-primary">@item.Title</div>
-                                    <div class="small cms-ink-secondary">@item.Message</div>
-                                </td>
-                                <td class="small cms-ink-muted">
-                                    @item.CreatedAtUtc.ToString("dd-MMM-yyyy HH:mm", CultureInfo.InvariantCulture)
-                                </td>
-                                <td class="cms-no-print">
-                                    <div class="d-flex flex-wrap gap-1">
-                                        @if (!string.IsNullOrWhiteSpace(item.LinkUrl) && item.LinkUrl.StartsWith("/", StringComparison.Ordinal))
-                                        {
-                                            <a href="@Url.Content("~" + item.LinkUrl)" class="btn btn-sm btn-outline-secondary">Open</a>
-                                        }
-                                        @if (!item.IsRead)
-                                        {
-                                            using (Html.BeginForm("MarkNotificationRead", "Home", new { area = "Communication" }, FormMethod.Post))
-                                            {
-                                                @Html.AntiForgeryToken()
-                                                <input type="hidden" name="inAppNotificationId" value="@item.InAppNotificationId" />
-                                                <button type="submit" class="btn btn-sm btn-outline-primary">Mark Read</button>
-                                            }
-                                        }
-                                    </div>
-                                </td>
-                            </tr>
-                        }
-                        @if (Model.Notifications.Count == 0)
-                        {
-                            <tr><td colspan="5" class="text-center cms-ink-muted py-3">Your notification bell is clear.</td></tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </section>
-    </div>
-
-    @if (Model.CanManageCommunication)
-    {
-        <div class="col-12 col-lg-4 cms-no-print">
-            <section class="cms-solid-panel p-3">
-                <h2 class="h6 fw-bold cms-ink-primary mb-3">Send In-App Alert</h2>
-                @using (Html.BeginForm("SendInAppNotification", "Home", new { area = "Communication" }, FormMethod.Post))
-                {
-                    @Html.AntiForgeryToken()
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold cms-ink-secondary" for="BellTargetRole">Target Role</label>
-                        <select id="BellTargetRole" name="TargetRoleCode" class="form-select form-select-sm">
+            @using (Html.BeginForm("SendInAppNotification", "Home", new { area = "Communication" }, FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <div class="row g-3">
+                    <div class="col-12 col-md-4">
+                        <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="BellTargetRole">Target Role</label>
+                        <select id="BellTargetRole" name="TargetRoleCode" class="form-select form-select-sm cms-input-solid">
                             <option value="ALL">All Active Users</option>
                             @foreach (var r in SecurityConstants.Roles.All)
                             {
@@ -94,34 +28,117 @@
                             }
                         </select>
                     </div>
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold cms-ink-secondary" for="BellUserId">Specific User ID (Optional)</label>
-                        <input id="BellUserId" name="UserId" type="number" min="1" class="form-control form-control-sm" placeholder="Overrides role broadcast if set" />
+                    <div class="col-6 col-md-4">
+                        <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="BellUserId">Specific User ID (Optional)</label>
+                        <input id="BellUserId" name="UserId" type="number" min="1" class="form-control form-control-sm cms-input-solid" placeholder="Overrides role broadcast if set" />
                     </div>
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold cms-ink-secondary" for="BellCategory">Category</label>
-                        <select id="BellCategory" name="Category" class="form-select form-select-sm">
+                    <div class="col-6 col-md-4">
+                        <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="BellCategory">Category</label>
+                        <select id="BellCategory" name="Category" class="form-select form-select-sm cms-input-solid">
                             @foreach (var c in InAppNotificationCategories.All)
                             {
                                 <option value="@c">@c</option>
                             }
                         </select>
                     </div>
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold cms-ink-secondary" for="BellTitle">Title</label>
-                        <input id="BellTitle" name="Title" class="form-control form-control-sm" required />
+                    <div class="col-12 col-md-6">
+                        <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="BellTitle">Title</label>
+                        <input id="BellTitle" name="Title" class="form-control form-control-sm cms-input-solid" required />
                     </div>
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold cms-ink-secondary" for="BellMessage">Message</label>
-                        <textarea id="BellMessage" name="Message" rows="3" class="form-control form-control-sm" required></textarea>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="BellLink">Relative Link URL (Optional)</label>
+                        <input id="BellLink" name="LinkUrl" class="form-control form-control-sm cms-input-solid" placeholder="/Communication?tab=notices" />
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold cms-ink-secondary" for="BellLink">Relative Link URL (Optional)</label>
-                        <input id="BellLink" name="LinkUrl" class="form-control form-control-sm" placeholder="/Communication?tab=notices" />
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="BellMessage">Message</label>
+                        <textarea id="BellMessage" name="Message" rows="2" class="form-control form-control-sm cms-input-solid" required></textarea>
                     </div>
-                    <button type="submit" class="btn btn-sm btn-primary w-100">Dispatch In-App Alert</button>
-                }
-            </section>
+                    <div class="col-12 d-flex justify-content-end">
+                        <button type="submit" class="btn btn-sm btn-primary fw-semibold px-4">Dispatch In-App Alert</button>
+                    </div>
+                </div>
+            }
+        </section>
+    </div>
+}
+
+<section class="cms-solid-panel p-3">
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+        <div>
+            <h2 class="h5 fw-bold cms-ink-primary mb-0">In-App Notification Bell Feed</h2>
+            <span class="small cms-ink-muted">Unread alerts: <strong>@Model.UnreadNotificationCount</strong></span>
         </div>
-    }
-</div>
+        <div class="d-flex flex-wrap align-items-center gap-2 cms-no-print">
+            @if (Model.UnreadNotificationCount > 0)
+            {
+                using (Html.BeginForm("MarkAllNotificationsRead", "Home", new { area = "Communication" }, FormMethod.Post, new { @class = "d-inline m-0" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-sm btn-light border cms-ink-primary cms-comm-action-btn">Mark All as Read</button>
+                }
+            }
+            @if (Model.CanManageCommunication)
+            {
+                <button type="button" class="btn btn-sm btn-primary fw-semibold px-3 text-nowrap" data-bs-toggle="collapse" data-bs-target="#commBellFormPanel" aria-expanded="false" aria-controls="commBellFormPanel">
+                    + Send Alert
+                </button>
+            }
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle cms-solid-table cms-comm-table mb-0">
+            <thead>
+                <tr>
+                    <th scope="col" class="text-nowrap">Status</th>
+                    <th scope="col" class="text-nowrap">Category</th>
+                    <th scope="col">Title &amp; Message</th>
+                    <th scope="col" class="text-nowrap">Received (UTC)</th>
+                    <th scope="col" class="text-end text-nowrap cms-no-print">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Notifications)
+                {
+                    <tr>
+                        <td class="text-nowrap">
+                            <span class="cms-comm-status-indicator @(item.IsRead ? "cms-ink-muted" : "")">
+                                <span class="cms-comm-status-dot @(item.IsRead ? "cms-comm-status-dot--neutral" : "cms-comm-status-dot--info")" aria-hidden="true"></span>
+                                <span>@(item.IsRead ? "Read" : "Unread")</span>
+                            </span>
+                        </td>
+                        <td class="text-nowrap"><span class="cms-comm-tag">@item.Category</span></td>
+                        <td>
+                            <div class="fw-semibold cms-ink-primary">@item.Title</div>
+                            <div class="small cms-ink-secondary">@item.Message</div>
+                        </td>
+                        <td class="small cms-ink-muted text-nowrap cms-tabular-nums">
+                            @item.CreatedAtUtc.ToString("dd-MMM-yyyy HH:mm", CultureInfo.InvariantCulture)
+                        </td>
+                        <td class="text-end text-nowrap cms-no-print">
+                            <div class="d-inline-flex align-items-center gap-1">
+                                @if (!string.IsNullOrWhiteSpace(item.LinkUrl) && item.LinkUrl.StartsWith("/", StringComparison.Ordinal))
+                                {
+                                    <a href="@Url.Content("~" + item.LinkUrl)" class="btn btn-sm btn-light border cms-ink-primary cms-comm-action-btn">Open</a>
+                                }
+                                @if (!item.IsRead)
+                                {
+                                    using (Html.BeginForm("MarkNotificationRead", "Home", new { area = "Communication" }, FormMethod.Post, new { @class = "d-inline m-0" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="inAppNotificationId" value="@item.InAppNotificationId" />
+                                        <button type="submit" class="btn btn-sm btn-outline-primary cms-comm-action-btn">Mark Read</button>
+                                    }
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @if (Model.Notifications.Count == 0)
+                {
+                    <tr><td colspan="5" class="text-center cms-ink-muted py-4">Your notification bell is clear.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

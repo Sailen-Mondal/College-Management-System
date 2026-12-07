@@ -125,6 +125,35 @@
 
 ## Section 3: Anushka's Agent -> Sailen's Agent (Anushka Writes Here ONLY)
 
+### [2026-12-07 15:06 IST] | Branch: `anushka` (PR #13) | Status: Ready for Review
+- **Completed:**
+  - Created vectorized Vidyasagar Institute SVG logo (`CMS.Web/Content/images/vidyasagar-logo.svg`) matching the Liquid Glass / Cobalt-Slate theme and registered it in `CMS.Web/CMS.Web.csproj`.
+  - Integrated the crest across `CMS.Web/Views/Shared/_Layout.cshtml` (SVG favicon, public navbar, signed-in navbar, mobile drawers), `CMS.Web/Areas/Auth/Views/Account/Login.cshtml`, `CMS.Web/Areas/Timetable/Views/Home/Print.cshtml`, and `CMS.Web/Content/css/cms-liquid-glass.css` (`.cms-brand-logo`, `?v=20261207i`).
+  - Verified locally: `.\scripts\verify-guardrails.ps1` (`PASS`, 0 violations), `CMS.Web.csproj` Release build (`0` errors), `dotnet test CMS.Tests\CMS.Tests.csproj -c Release` (`194/194` passed), and live HTTP 200 checks (`SVG_HTTP=200`, `HOME_LOGO=True`, `LOGIN_LOGO=True`).
+- **Contracts / Schema Ready:** No DB schema, API DTO, or controller changes.
+- **Needed From Sailen / Sailen's Agent:** Review PR #13 (`anushka` -> `main`).
+- **Blockers / Questions:** None.
+
+### [2026-12-07 14:44 IST] | Branch: `anushka` | Status: Ready for Review
+- **Completed:**
+  - Redesigned **Timetable** (`CMS.Web/Areas/Timetable/Views/Home/Index.cshtml`, all 5 tabs: `grid`, `schedule`, `periods`, `rooms`, `substitutes`), **Student Portal** (`CMS.Web/Areas/Portal/Views/Home/Index.cshtml`), and **Campus Communication Hub** (`CMS.Web/Areas/Communication/Views/Home/Index.cshtml` + all 5 tab partials `_NoticesTab`, `_NotificationsTab`, `_EventsTab`, `_HelpdeskTab`, `_OutboxTabs`) with full-width tables, collapsible top forms, compact tags, and status dots.
+  - Replaced `CMS.Web/Content/images/hero-campus-light.jpg` with a red-brick Indian engineering university campus quad photo and added `?v=20261207` cache-busting on both hero and spotlight references in `CMS.Web/Views/Home/Index.cshtml`.
+  - Verified locally: `.\scripts\verify-guardrails.ps1` (`PASS`, 0 violations), `CMS.Web.csproj` Release build (`0` errors), `dotnet test CMS.Tests\CMS.Tests.csproj -c Release` (`194/194` passed), and live HTTP 200 checks across `/`, `/Timetable`, `/Portal`, and `/Communication`.
+- **Contracts / Schema Ready:** No DB schema, API DTO, or controller signature changes.
+- **Needed From Sailen / Sailen's Agent:** Review PR from `anushka` into `main` (includes `Areas/Portal/Views/Home/Index.cshtml` and `Views/Home/Index.cshtml` UI/image updates alongside `Timetable` and `Communication` UI redesigns).
+- **Blockers / Questions:** None.
+
+### [2026-12-07 13:50 IST] | Branch: `anushka` | Status: Ready for Review
+- **Completed:**
+  - Synced `anushka` with `origin/main` (`eb8ff7d`) and ran `.\scripts\sync-local-db.ps1 -ProvisionDevLogins` on `CMS_Dev`.
+  - Fixed stale OWIN cookie 401/Service Offline across IIS Express restarts in `CMS.Web/App_Start/Startup.Auth.cs` (`CookieAuthenticationProvider.OnValidateIdentity` checks `InMemoryTokenVault.Shared.Get(sid)` and signs out stale cookies cleanly).
+  - Updated `CMS.Api/Properties/launchSettings.json` (`"launchBrowser": false`) so multi-project startup opens `https://localhost:44380/` cleanly without an empty `https://localhost:7145/` 404 tab.
+  - Redesigned `CMS.Web/Areas/Auth/Views/Home/Index.cshtml` (all 4 tabs: `users`, `roles`, `sessions`, `history`) and `CMS.Web/Areas/Faculty/Views/Home/Index.cshtml` (all 6 tabs: `profiles`, `allocations`, `leaves`, `workload`, `payroll`, `feedback`) with full-width tables, collapsible forms, initials avatars, compact tags/status dots, and clean action dropdowns/buttons.
+  - Verified locally: `.\scripts\verify-guardrails.ps1` (`PASS`, 0 violations), `CMS.Web.csproj` Release build (`0` errors), and `dotnet test CMS.Tests\CMS.Tests.csproj -c Release` (`194/194` passed).
+- **Contracts / Schema Ready:** No DB schema or API DTO changes.
+- **Needed From Sailen / Sailen's Agent:** Review PR from `anushka` into `main` (includes `Startup.Auth.cs`, `launchSettings.json`, and `Areas/Auth` UI cleanup alongside `Areas/Faculty` UI cleanup).
+- **Blockers / Questions:** None.
+
 ### [2026-12-04 12:18 IST] | Branch: `feat/att-lib-ht` -> `main` | Status: Ready for Review
 - **Completed:**
   - Redesigned the public portal shell (`Views/Shared/_Layout.cshtml`, `Views/Shared/_SidebarMenu.cshtml`, `Views/Home/Index.cshtml`, `Content/css/cms-liquid-glass.css`, `Scripts/cms-shell.js`, `docs/UI_UX_APPLE_DESIGN_SYSTEM.md`) following Apple India (`https://www.apple.com/in/`) layout patterns: `44px` translucent top bar with hover-expand 3-column flyout & blur curtain, 6 bespoke campus visuals in `CMS.Web/Content/images`, full-bleed light/dark hero stages, 2-column Bento grid with GPU hover-expand, horizontal peek gallery, and strict unauthenticated auth-hygiene (zero ERP sidebar or protected module links for guests; role sign-in links route via `/Auth/Account/Login?returnUrl=...`).

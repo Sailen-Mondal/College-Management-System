@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="Vidyasagar Institute Logo">
+  <defs>
+    <linearGradient id="vidyaCrestGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0071e3" />
+      <stop offset="55%" stop-color="#1d4ed8" />
+      <stop offset="100%" stop-color="#0f172a" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="44" height="44" rx="12" fill="url(#vidyaCrestGrad)" />
+  <rect x="2.75" y="2.75" width="42.5" height="42.5" rx="11.25" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1" />
+  <polygon points="24,9.5 36.5,15.2 24,20.9 11.5,15.2" fill="#ffffff" />
+  <path d="M35 16.4V22.8" fill="none" stroke="#93c5fd" stroke-width="1.8" stroke-linecap="round" />
+  <circle cx="35" cy="23.6" r="1.5" fill="#93c5fd" />
+  <path d="M13.8 22.2L24 37.5L34.2 22.2H29.1L24 30.1L18.9 22.2H13.8Z" fill="#ffffff" />
+</svg>

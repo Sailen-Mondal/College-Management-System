@@ -161,6 +161,7 @@
     <Content Include="Content\images\tile-faculty-portal.jpg" />
     <Content Include="Content\images\tile-library.jpg" />
     <Content Include="Content\images\tile-student-campus.jpg" />
+    <Content Include="Content\images\vidyasagar-logo.svg" />
     <Content Include="Global.asax" />
     <Content Include="Scripts\cms-shell.js" />
     <Content Include="Views\Error\Forbidden.cshtml" />

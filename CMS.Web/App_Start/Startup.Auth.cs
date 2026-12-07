@@ -4,6 +4,10 @@
 
 using System;
 using System.Configuration;
+using System.Security.Claims;
+using System.Threading.Tasks;
+using CMS.Models.Common;
+using CMS.Web.Infrastructure;
 using Microsoft.Owin;
 using Microsoft.Owin.Host.SystemWeb;
 using Microsoft.Owin.Security;
@@ -48,7 +52,25 @@ namespace CMS.Web
                 LoginPath = new PathString("/Auth/Account/Login"),
                 LogoutPath = new PathString("/Auth/Account/Logout"),
                 ExpireTimeSpan = TimeSpan.FromMinutes(timeoutMinutes),
-                SlidingExpiration = true
+                SlidingExpiration = true,
+                Provider = new CookieAuthenticationProvider
+                {
+                    OnValidateIdentity = context =>
+                    {
+                        Claim sidClaim = context.Identity != null
+                            ? context.Identity.FindFirst(SecurityConstants.OwinSessionIdClaim)
+                            : null;
+                        string sid = sidClaim != null ? sidClaim.Value : null;
+                        if (string.IsNullOrWhiteSpace(sid) || InMemoryTokenVault.Shared.Get(sid) == null)
+                        {
+                            // Reject stale OWIN cookies left across IIS Express / AppDomain restarts when the in-memory vault resets.
+                            context.RejectIdentity();
+                            context.OwinContext.Authentication.SignOut(CookieAuthenticationType);
+                        }
+
+                        return Task.FromResult(0);
+                    }
+                }
             });
         }
     }

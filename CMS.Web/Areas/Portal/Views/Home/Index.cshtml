@@ -9,11 +9,79 @@
     decimal totalDueInr = 0m;
     foreach (var f in pendingDemands) { totalDueInr += f.BalanceInr; }
     var firstAtt = d.AttendanceSummary.Count > 0 ? d.AttendanceSummary[0] : null;
-    string attBadgeClass = "cms-status-badge--neutral";
+    string attDotClass = "cms-portal-status-dot--neutral";
     if (firstAtt != null)
     {
-        attBadgeClass = firstAtt.OverallPercent >= 75m ? "cms-status-badge--ready" : (firstAtt.OverallPercent >= 65m ? "cms-status-badge--warning" : "cms-status-badge--danger");
+        attDotClass = firstAtt.OverallPercent >= 75m
+            ? "cms-portal-status-dot--ready"
+            : (firstAtt.OverallPercent >= 65m ? "cms-portal-status-dot--warning" : "cms-portal-status-dot--danger");
     }
+}
+
+@section styles {
+    <style>
+        .cms-portal-table thead th {
+            padding: 0.7rem 1rem;
+            font-size: 0.72rem;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .cms-portal-table tbody td {
+            padding: 0.85rem 1rem;
+            border-color: #f1f5f9;
+        }
+
+        .cms-portal-tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.2rem 0.5rem;
+            border-radius: 6px;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            color: #334155;
+            font-size: 0.72rem;
+            font-weight: 600;
+            line-height: 1.2;
+        }
+
+        .cms-portal-tag--accent {
+            background-color: #eff6ff;
+            border-color: #bfdbfe;
+            color: #1d4ed8;
+        }
+
+        .cms-portal-status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            font-size: 0.82rem;
+            font-weight: 500;
+            color: #0f172a;
+        }
+
+        .cms-portal-status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
+        .cms-portal-status-dot--ready { background-color: #16a34a; }
+        .cms-portal-status-dot--warning { background-color: #d97706; }
+        .cms-portal-status-dot--danger { background-color: #dc2626; }
+        .cms-portal-status-dot--neutral { background-color: #94a3b8; }
+
+        .cms-portal-action-btn {
+            border-radius: 8px !important;
+            padding: 0.28rem 0.7rem;
+            font-size: 0.78rem;
+            font-weight: 500;
+            line-height: 1.25;
+        }
+    </style>
 }
 
 <section class="cms-glass-surface p-4 mb-4">
@@ -79,7 +147,10 @@
         {
             <div class="h4 fw-bold cms-ink-primary cms-tabular-nums mb-1">@firstAtt.OverallPercent.ToString("N2", CultureInfo.InvariantCulture)%</div>
             <div class="d-flex align-items-center justify-content-between gap-2">
-                <span class="cms-status-badge @attBadgeClass">@firstAtt.EligibilityStatus</span>
+                <span class="cms-portal-status-indicator">
+                    <span class="cms-portal-status-dot @attDotClass" aria-hidden="true"></span>
+                    <span>@firstAtt.EligibilityStatus</span>
+                </span>
                 <span class="small cms-ink-muted">Min 75% req.</span>
             </div>
         }
@@ -93,8 +164,9 @@
         <div class="cms-apple-eyebrow mb-1">Pending Fee Dues</div>
         <div class="h4 fw-bold cms-ink-primary cms-tabular-nums mb-1">@totalDueInr.ToString("N2", CultureInfo.InvariantCulture) INR</div>
         <div class="d-flex align-items-center justify-content-between gap-2">
-            <span class="cms-status-badge @(pendingDemands.Count > 0 ? "cms-status-badge--warning" : "cms-status-badge--ready")">
-                @(pendingDemands.Count > 0 ? pendingDemands.Count + " demand(s)" : "All Cleared")
+            <span class="cms-portal-status-indicator">
+                <span class="cms-portal-status-dot @(pendingDemands.Count > 0 ? "cms-portal-status-dot--warning" : "cms-portal-status-dot--ready")" aria-hidden="true"></span>
+                <span>@(pendingDemands.Count > 0 ? pendingDemands.Count + " demand(s)" : "All Cleared")</span>
             </span>
             <a href="#portal-fees" class="small text-decoration-none">View details</a>
         </div>
@@ -104,12 +176,18 @@
         @if (d.PublishedResults.Count > 0)
         {
             <div class="h4 fw-bold cms-ink-primary cms-tabular-nums mb-1">SGPA @d.PublishedResults[0].Sgpa.ToString("N2", CultureInfo.InvariantCulture)</div>
-            <span class="cms-status-badge cms-status-badge--ready">@d.PublishedResults[0].ResultStatus</span>
+            <span class="cms-portal-status-indicator">
+                <span class="cms-portal-status-dot cms-portal-status-dot--ready" aria-hidden="true"></span>
+                <span>@d.PublishedResults[0].ResultStatus</span>
+            </span>
         }
         else
         {
             <div class="h5 fw-bold cms-ink-muted mb-1">Awaiting</div>
-            <span class="cms-status-badge cms-status-badge--neutral">Not published yet</span>
+            <span class="cms-portal-status-indicator cms-ink-muted">
+                <span class="cms-portal-status-dot cms-portal-status-dot--neutral" aria-hidden="true"></span>
+                <span>Not published yet</span>
+            </span>
         }
     </div>
     <div class="cms-apple-kpi-tile">
@@ -123,10 +201,10 @@
 
 <div class="row g-3 mb-3">
     <div class="col-12 col-lg-6">
-        <section class="cms-solid-panel p-3 h-100">
-            <div class="d-flex justify-content-between align-items-center mb-2">
+        <section class="cms-solid-panel p-3 p-md-4 h-100">
+            <div class="d-flex justify-content-between align-items-center pb-2 mb-2 border-bottom">
                 <h2 class="h6 fw-bold cms-ink-primary mb-0">Today's Class Schedule</h2>
-                <span class="cms-status-badge cms-status-badge--neutral">@d.TodayTimetable.Count period(s)</span>
+                <span class="cms-portal-tag cms-tabular-nums">@d.TodayTimetable.Count period(s)</span>
             </div>
             @if (d.TodayTimetable.Count == 0)
             {
@@ -140,14 +218,19 @@
                 <ul class="list-group list-group-flush small">
                     @foreach (var tt in d.TodayTimetable)
                     {
-                        <li class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2">
-                            <div>
-                                <div class="fw-semibold cms-ink-primary">@tt.CourseCode &mdash; @tt.CourseTitle</div>
-                                <div class="cms-ink-muted">
-                                    Slot @tt.SlotCode (@tt.StartTime.ToString(@"hh\:mm")&ndash;@tt.EndTime.ToString(@"hh\:mm")) &middot; Room @tt.RoomCode
+                        <li class="list-group-item px-0 py-2 d-flex justify-content-between align-items-center gap-3 border-light-subtle">
+                            <div class="min-w-0">
+                                <div class="fw-semibold cms-ink-primary">
+                                    <span class="cms-portal-tag font-monospace me-1">@tt.CourseCode</span>
+                                    <span>@tt.CourseTitle</span>
+                                </div>
+                                <div class="cms-ink-muted mt-1 cms-tabular-nums">
+                                    @tt.SlotCode (@tt.StartTime.ToString(@"hh\:mm")&ndash;@tt.EndTime.ToString(@"hh\:mm")) &middot; Room @tt.RoomCode
                                 </div>
                             </div>
-                            <span class="cms-status-badge @(tt.LabBatchCode == "ALL" ? "cms-status-badge--neutral" : "cms-status-badge--info")">@tt.LabBatchCode</span>
+                            <span class="cms-portal-tag @(tt.LabBatchCode == "ALL" ? "" : "cms-portal-tag--accent") text-nowrap">
+                                @(tt.LabBatchCode == "ALL" ? "All" : "Batch " + tt.LabBatchCode)
+                            </span>
                         </li>
                     }
                 </ul>
@@ -155,8 +238,8 @@
         </section>
     </div>
     <div class="col-12 col-lg-6">
-        <section class="cms-solid-panel p-3 h-100">
-            <div class="d-flex justify-content-between align-items-center mb-2">
+        <section class="cms-solid-panel p-3 p-md-4 h-100">
+            <div class="d-flex justify-content-between align-items-center pb-2 mb-2 border-bottom">
                 <h2 class="h6 fw-bold cms-ink-primary mb-0">Recent Campus Notices</h2>
                 <a href="@Url.Content("~/Communication")" class="small text-decoration-none cms-no-print">All Notices</a>
             </div>
@@ -172,12 +255,12 @@
                 <ul class="list-group list-group-flush small">
                     @foreach (var n in d.RecentNotices)
                     {
-                        <li class="list-group-item px-0 d-flex justify-content-between align-items-start gap-2">
-                            <div>
+                        <li class="list-group-item px-0 py-2 d-flex justify-content-between align-items-start gap-3 border-light-subtle">
+                            <div class="min-w-0">
                                 <div class="fw-semibold cms-ink-primary">@n.Title</div>
-                                <div class="cms-ink-muted">@n.PublishedAtUtc.GetValueOrDefault(n.CreatedAtUtc).ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</div>
+                                <div class="cms-ink-muted mt-1 cms-tabular-nums">@n.PublishedAtUtc.GetValueOrDefault(n.CreatedAtUtc).ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</div>
                             </div>
-                            <span class="cms-status-badge cms-status-badge--info">@n.Category</span>
+                            <span class="cms-portal-tag cms-portal-tag--accent text-nowrap">@n.Category</span>
                         </li>
                     }
                 </ul>
@@ -186,10 +269,13 @@
     </div>
 </div>
 
-<section id="portal-fees" class="cms-solid-panel p-3 mb-3">
-    <div class="d-flex justify-content-between align-items-center mb-2">
-        <h2 class="h6 fw-bold cms-ink-primary mb-0">Fee Demands &amp; Due Summary</h2>
-        <span class="small cms-ink-muted cms-tabular-nums">@d.FeeDemands.Count total demand(s)</span>
+<section id="portal-fees" class="cms-solid-panel p-3 p-md-4 mb-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2 class="h6 fw-bold cms-ink-primary mb-0">Fee Demands &amp; Due Summary</h2>
+            <span class="small cms-ink-muted">Tuition and module fee schedules</span>
+        </div>
+        <span class="cms-portal-tag cms-tabular-nums">@d.FeeDemands.Count total demand(s)</span>
     </div>
     @if (d.FeeDemands.Count == 0)
     {
@@ -201,28 +287,43 @@
     else
     {
         <div class="table-responsive">
-            <table class="table table-sm table-hover align-middle mb-0">
+            <table class="table table-hover align-middle cms-solid-table cms-portal-table mb-0">
                 <thead>
-                    <tr><th>Demand #</th><th>Head</th><th>Due Date</th><th class="text-end">Total (INR)</th><th class="text-end">Balance (INR)</th><th>Status</th><th class="text-end cms-no-print">Action</th></tr>
+                    <tr>
+                        <th scope="col" class="text-nowrap">Demand #</th>
+                        <th scope="col">Head</th>
+                        <th scope="col" class="text-nowrap">Due Date</th>
+                        <th scope="col" class="text-end text-nowrap">Total (INR)</th>
+                        <th scope="col" class="text-end text-nowrap">Balance (INR)</th>
+                        <th scope="col" class="text-nowrap">Status</th>
+                        <th scope="col" class="text-end text-nowrap cms-no-print">Action</th>
+                    </tr>
                 </thead>
                 <tbody>
                     @foreach (var fd in d.FeeDemands)
                     {
-                        string fdBadge = fd.DemandStatus == "Paid" ? "cms-status-badge--ready" : (fd.BalanceInr > 0 ? "cms-status-badge--warning" : "cms-status-badge--neutral");
+                        string fdDot = fd.DemandStatus == "Paid"
+                            ? "cms-portal-status-dot--ready"
+                            : (fd.BalanceInr > 0 ? "cms-portal-status-dot--warning" : "cms-portal-status-dot--neutral");
                         <tr>
-                            <td class="font-monospace small">@fd.DemandNo</td>
-                            <td>@fd.FeeHeadCode (@fd.SourceModule)</td>
-                            <td>@fd.DueDate.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</td>
-                            <td class="text-end cms-tabular-nums">@fd.AmountInr.ToString("N2", CultureInfo.InvariantCulture)</td>
-                            <td class="text-end fw-semibold cms-tabular-nums">@fd.BalanceInr.ToString("N2", CultureInfo.InvariantCulture)</td>
-                            <td><span class="cms-status-badge @fdBadge">@fd.DemandStatus</span></td>
+                            <td class="text-nowrap"><span class="cms-portal-tag font-monospace">@fd.DemandNo</span></td>
+                            <td class="small fw-medium cms-ink-primary">@fd.FeeHeadCode <span class="cms-ink-muted">(@fd.SourceModule)</span></td>
+                            <td class="small cms-ink-secondary cms-tabular-nums text-nowrap">@fd.DueDate.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</td>
+                            <td class="text-end small cms-ink-secondary cms-tabular-nums text-nowrap">@fd.AmountInr.ToString("N2", CultureInfo.InvariantCulture)</td>
+                            <td class="text-end fw-semibold cms-ink-primary cms-tabular-nums text-nowrap">@fd.BalanceInr.ToString("N2", CultureInfo.InvariantCulture)</td>
+                            <td class="text-nowrap">
+                                <span class="cms-portal-status-indicator">
+                                    <span class="cms-portal-status-dot @fdDot" aria-hidden="true"></span>
+                                    <span>@fd.DemandStatus</span>
+                                </span>
+                            </td>
                             <td class="text-end cms-no-print text-nowrap">
                                 @if (fd.BalanceInr > 0 && Model.SelectedStudentId.HasValue)
                                 {
-                                    using (Html.BeginForm("PayDemandOnline", "Home", new { area = "Portal", studentId = Model.SelectedStudentId.Value, demandId = fd.DemandId, amountInr = fd.BalanceInr }, FormMethod.Post, new { @class = "d-inline", data_cms_confirm = "Simulate online UPI payment of " + fd.BalanceInr.ToString("N2", CultureInfo.InvariantCulture) + " INR for " + fd.DemandNo + "?" }))
+                                    using (Html.BeginForm("PayDemandOnline", "Home", new { area = "Portal", studentId = Model.SelectedStudentId.Value, demandId = fd.DemandId, amountInr = fd.BalanceInr }, FormMethod.Post, new { @class = "d-inline m-0", data_cms_confirm = "Simulate online UPI payment of " + fd.BalanceInr.ToString("N2", CultureInfo.InvariantCulture) + " INR for " + fd.DemandNo + "?" }))
                                     {
                                         @Html.AntiForgeryToken()
-                                        <button type="submit" class="btn btn-sm btn-primary">Pay Online</button>
+                                        <button type="submit" class="btn btn-sm btn-primary cms-portal-action-btn">Pay Online</button>
                                     }
                                 }
                                 else
@@ -244,21 +345,33 @@
             <h3 class="h6 fw-bold cms-ink-primary mb-0">Paid Receipts (@d.FeePayments.Count)</h3>
         </div>
         <div class="table-responsive">
-            <table class="table table-sm table-hover align-middle mb-0">
+            <table class="table table-hover align-middle cms-solid-table cms-portal-table mb-0">
                 <thead>
-                    <tr><th>Receipt #</th><th>Demand</th><th>Mode</th><th class="text-end">Amount (INR)</th><th>Clearance</th><th class="text-end cms-no-print">Receipt</th></tr>
+                    <tr>
+                        <th scope="col" class="text-nowrap">Receipt #</th>
+                        <th scope="col" class="text-nowrap">Demand</th>
+                        <th scope="col" class="text-nowrap">Mode</th>
+                        <th scope="col" class="text-end text-nowrap">Amount (INR)</th>
+                        <th scope="col" class="text-nowrap">Clearance</th>
+                        <th scope="col" class="text-end text-nowrap cms-no-print">Receipt</th>
+                    </tr>
                 </thead>
                 <tbody>
                     @foreach (var fp in d.FeePayments)
                     {
                         <tr>
-                            <td class="font-monospace small">@fp.ReceiptNo</td>
-                            <td class="font-monospace small">@fp.DemandNo</td>
-                            <td>@fp.PaymentMode</td>
-                            <td class="text-end cms-tabular-nums">@fp.AmountInr.ToString("N2", CultureInfo.InvariantCulture)</td>
-                            <td><span class="cms-status-badge @(fp.ClearanceStatus == "Cleared" ? "cms-status-badge--ready" : "cms-status-badge--warning")">@fp.ClearanceStatus</span></td>
-                            <td class="text-end cms-no-print">
-                                <a class="btn btn-sm btn-outline-primary" href="@Url.Action("DownloadFeeReceipt", "Home", new { area = "Portal", paymentId = fp.PaymentId, studentId = Model.SelectedStudentId })">Receipt PDF</a>
+                            <td class="text-nowrap"><span class="cms-portal-tag font-monospace">@fp.ReceiptNo</span></td>
+                            <td class="font-monospace small cms-ink-secondary text-nowrap">@fp.DemandNo</td>
+                            <td class="small cms-ink-secondary text-nowrap">@fp.PaymentMode</td>
+                            <td class="text-end fw-semibold cms-ink-primary cms-tabular-nums text-nowrap">@fp.AmountInr.ToString("N2", CultureInfo.InvariantCulture)</td>
+                            <td class="text-nowrap">
+                                <span class="cms-portal-status-indicator">
+                                    <span class="cms-portal-status-dot @(fp.ClearanceStatus == "Cleared" ? "cms-portal-status-dot--ready" : "cms-portal-status-dot--warning")" aria-hidden="true"></span>
+                                    <span>@fp.ClearanceStatus</span>
+                                </span>
+                            </td>
+                            <td class="text-end cms-no-print text-nowrap">
+                                <a class="btn btn-sm btn-light border cms-ink-primary cms-portal-action-btn" href="@Url.Action("DownloadFeeReceipt", "Home", new { area = "Portal", paymentId = fp.PaymentId, studentId = Model.SelectedStudentId })">Receipt PDF</a>
                             </td>
                         </tr>
                     }
@@ -268,7 +381,7 @@
     }
 </section>
 
-<section class="cms-solid-panel p-4 cms-no-print">
+<section class="cms-solid-panel p-3 p-md-4 cms-no-print">
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-1 mb-3">
         <div>
             <h2 class="h6 fw-bold cms-ink-primary mb-0">Request Contact / Profile Correction</h2>
@@ -287,19 +400,19 @@
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="StudentId" value="@s.StudentId" />
                 <div class="col-12 col-md-3">
-                    <label class="form-label" for="RequestedMobile">New Mobile</label>
-                    <input id="RequestedMobile" name="RequestedMobile" class="form-control" placeholder="e.g. +919830012345" />
+                    <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="RequestedMobile">New Mobile</label>
+                    <input id="RequestedMobile" name="RequestedMobile" class="form-control form-control-sm cms-input-solid" placeholder="e.g. +919830012345" />
                 </div>
                 <div class="col-12 col-md-3">
-                    <label class="form-label" for="RequestedEmail">New Email</label>
-                    <input id="RequestedEmail" type="email" name="RequestedEmail" class="form-control" placeholder="e.g. student@domain.edu.in" />
+                    <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="RequestedEmail">New Email</label>
+                    <input id="RequestedEmail" type="email" name="RequestedEmail" class="form-control form-control-sm cms-input-solid" placeholder="e.g. student@domain.edu.in" />
                 </div>
                 <div class="col-12 col-md-4">
-                    <label class="form-label" for="ProfileChangeReason">Reason for Change</label>
-                    <input id="ProfileChangeReason" name="Reason" class="form-control" placeholder="Required reason for registrar review" required />
+                    <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="ProfileChangeReason">Reason for Change</label>
+                    <input id="ProfileChangeReason" name="Reason" class="form-control form-control-sm cms-input-solid" placeholder="Required reason for registrar review" required />
                 </div>
                 <div class="col-12 col-md-2">
-                    <button type="submit" class="btn btn-primary w-100">Submit Request</button>
+                    <button type="submit" class="btn btn-sm btn-primary w-100 fw-semibold">Submit Request</button>
                 </div>
             }
         </div>

@@ -7,6 +7,90 @@
     var tab = string.IsNullOrWhiteSpace(Model.ActiveTab) ? "notices" : Model.ActiveTab;
 }
 
+@section styles {
+    <style>
+        .cms-comm-tabs {
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            overflow-y: hidden;
+            scrollbar-width: thin;
+        }
+
+        .cms-comm-tabs .nav-link {
+            white-space: nowrap;
+        }
+
+        .cms-comm-table thead th {
+            padding: 0.7rem 0.95rem;
+            font-size: 0.72rem;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .cms-comm-table tbody td {
+            padding: 0.85rem 0.95rem;
+            border-color: #f1f5f9;
+        }
+
+        .cms-comm-tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.2rem 0.5rem;
+            border-radius: 6px;
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            color: #334155;
+            font-size: 0.72rem;
+            font-weight: 600;
+            line-height: 1.2;
+        }
+
+        .cms-comm-tag--accent {
+            background-color: #eff6ff;
+            border-color: #bfdbfe;
+            color: #1d4ed8;
+        }
+
+        .cms-comm-tag--warn {
+            background-color: #fffbeb;
+            border-color: #fde68a;
+            color: #92400e;
+        }
+
+        .cms-comm-status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            font-size: 0.82rem;
+            font-weight: 500;
+            color: #0f172a;
+        }
+
+        .cms-comm-status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
+        .cms-comm-status-dot--ready { background-color: #16a34a; }
+        .cms-comm-status-dot--info { background-color: #2563eb; }
+        .cms-comm-status-dot--warning { background-color: #d97706; }
+        .cms-comm-status-dot--danger { background-color: #dc2626; }
+        .cms-comm-status-dot--neutral { background-color: #94a3b8; }
+
+        .cms-comm-action-btn {
+            border-radius: 8px !important;
+            padding: 0.28rem 0.65rem;
+            font-size: 0.78rem;
+            font-weight: 500;
+            line-height: 1.25;
+        }
+    </style>
+}
+
 <section class="cms-glass-surface p-4 mb-4">
     <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
         <div>
@@ -51,18 +135,18 @@
     <div class="alert alert-warning border shadow-sm mb-3" role="alert">@Model.ErrorMessage</div>
 }
 
-<ul class="nav nav-tabs mb-3 cms-no-print" role="tablist">
+<ul class="nav nav-tabs cms-comm-tabs mb-3 cms-no-print" role="tablist">
     <li class="nav-item">
-        <a class="nav-link @(tab == "notices" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "notices" })">Notices and Circulars</a>
+        <a class="nav-link @(tab == "notices" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "notices" })">Notices &amp; Circulars</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link @(tab == "notifications" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "notifications" })">Notification Bell (@Model.UnreadNotificationCount)</a>
+        <a class="nav-link @(tab == "notifications" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "notifications" })">Notifications (@Model.UnreadNotificationCount)</a>
     </li>
     <li class="nav-item">
         <a class="nav-link @(tab == "events" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "events" })">Academic Calendar</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link @(tab == "helpdesk" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "helpdesk" })">Helpdesk and Grievances</a>
+        <a class="nav-link @(tab == "helpdesk" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "helpdesk" })">Helpdesk</a>
     </li>
     @if (Model.CanViewOutboxAdmin || tab == "outbox" || tab == "templates" || tab == "sandbox")
     {
@@ -70,7 +154,7 @@
             <a class="nav-link @(tab == "outbox" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "outbox" })">Outbox Queue</a>
         </li>
         <li class="nav-item">
-            <a class="nav-link @(tab == "templates" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "templates" })">Notification Templates</a>
+            <a class="nav-link @(tab == "templates" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "templates" })">Templates</a>
         </li>
         <li class="nav-item">
             <a class="nav-link @(tab == "sandbox" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "sandbox" })">SMS Sandbox</a>

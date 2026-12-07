@@ -3,186 +3,205 @@
 @using CMS.Models.Communication
 @model CMS.Web.Areas.Communication.Models.CommunicationWorkspaceViewModel
 
-<div class="row g-3">
-    <div class="@(Model.CanManageCommunication ? "col-12 col-lg-8" : "col-12")">
-        <section class="cms-solid-panel p-3">
-            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
-                <h2 class="h5 fw-bold cms-ink-primary mb-0">Academic Events Calendar</h2>
-                @using (Html.BeginForm("Index", "Home", new { area = "Communication" }, FormMethod.Get, new { @class = "d-flex flex-wrap gap-2 cms-no-print" }))
-                {
-                    <input type="hidden" name="tab" value="events" />
-                    <select name="category" class="form-select form-select-sm" style="width: auto;">
-                        <option value="">All Event Types</option>
-                        @foreach (var et in AcademicEventTypes.All)
-                        {
-                            <option value="@et" @(Model.FilterCategory == et ? "selected" : "")>@et</option>
-                        }
-                    </select>
-                    <button type="submit" class="btn btn-sm btn-outline-primary">Filter</button>
-                }
+@if (Model.CanManageCommunication)
+{
+    <div class="collapse mb-3 cms-no-print" id="commEventFormPanel">
+        <section class="cms-solid-panel p-3 p-md-4">
+            <div class="d-flex justify-content-between align-items-center pb-2 mb-3 border-bottom">
+                <div>
+                    <h2 class="h6 fw-bold cms-ink-primary mb-0">Schedule Academic Event</h2>
+                    <span class="small cms-ink-muted">Add exams, seminars, holidays, or institutional milestones to the calendar.</span>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#commEventFormPanel" aria-expanded="false" aria-controls="commEventFormPanel">Close</button>
             </div>
-
-            <div class="table-responsive">
-                <table class="table table-sm table-hover align-middle cms-solid-table mb-0">
-                    <thead>
-                        <tr>
-                            <th>Schedule (UTC)</th>
-                            <th>Event Title and Venue</th>
-                            <th>Type / Dept</th>
-                            <th>Audience</th>
-                            <th>Status</th>
-                            @if (Model.CanManageCommunication)
+            @using (Html.BeginForm("SaveEvent", "Home", new { area = "Communication" }, FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <div class="row g-3">
+                    <div class="col-12 col-md-4">
+                        <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="EventTitle">Event Title</label>
+                        <input id="EventTitle" name="title" class="form-control form-control-sm cms-input-solid" required />
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="EventType">Event Type</label>
+                        <select id="EventType" name="eventType" class="form-select form-select-sm cms-input-solid">
+                            @foreach (var et in AcademicEventTypes.All)
                             {
-                                <th class="cms-no-print">Action</th>
+                                <option value="@et">@et</option>
                             }
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var ev in Model.Events)
-                        {
-                            <tr>
-                                <td class="small">
-                                    <div class="fw-semibold cms-ink-primary">@ev.StartDateTimeUtc.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</div>
-                                    <div class="cms-ink-muted">
-                                        @(ev.IsAllDay
-                                            ? "All Day"
-                                            : string.Format(CultureInfo.InvariantCulture, "{0:HH:mm} - {1:dd-MMM HH:mm}", ev.StartDateTimeUtc, ev.EndDateTimeUtc))
-                                    </div>
-                                </td>
-                                <td>
-                                    <div class="fw-semibold cms-ink-primary">@ev.Title</div>
-                                    <div class="small cms-ink-secondary">@(!string.IsNullOrWhiteSpace(ev.Venue) ? ev.Venue : "Campus")</div>
-                                    @if (!string.IsNullOrWhiteSpace(ev.Description))
-                                    {
-                                        <div class="small cms-ink-muted">@ev.Description</div>
-                                    }
-                                </td>
-                                <td class="small">
-                                    <div>@ev.EventType</div>
-                                    <div class="cms-ink-muted">@(!string.IsNullOrWhiteSpace(ev.DepartmentCode) ? ev.DepartmentCode : "Institution")</div>
-                                </td>
-                                <td class="small cms-ink-secondary">@(!string.IsNullOrWhiteSpace(ev.AudienceRoleCode) ? ev.AudienceRoleCode : "ALL")</td>
-                                <td><span class="cms-status-badge">@ev.Status</span></td>
-                                @if (Model.CanManageCommunication)
-                                {
-                                    <td class="cms-no-print">
-                                        @if (ev.Status == AcademicEventStatuses.Scheduled)
-                                        {
-                                            <div class="d-flex flex-wrap gap-1">
-                                                @using (Html.BeginForm("UpdateEventStatus", "Home", new { area = "Communication" }, FormMethod.Post))
-                                                {
-                                                    @Html.AntiForgeryToken()
-                                                    <input type="hidden" name="academicEventId" value="@ev.AcademicEventId" />
-                                                    <input type="hidden" name="newStatus" value="@AcademicEventStatuses.Completed" />
-                                                    <button type="submit" class="btn btn-sm btn-outline-primary">Complete</button>
-                                                }
-                                                @using (Html.BeginForm("UpdateEventStatus", "Home", new { area = "Communication" }, FormMethod.Post))
-                                                {
-                                                    @Html.AntiForgeryToken()
-                                                    <input type="hidden" name="academicEventId" value="@ev.AcademicEventId" />
-                                                    <input type="hidden" name="newStatus" value="@AcademicEventStatuses.Cancelled" />
-                                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Cancel</button>
-                                                }
-                                            </div>
-                                        }
-                                        else
-                                        {
-                                            <span class="cms-ink-muted">-</span>
-                                        }
-                                    </td>
-                                }
-                            </tr>
-                        }
-                        @if (Model.Events.Count == 0)
-                        {
-                            <tr><td colspan="@(Model.CanManageCommunication ? 6 : 5)" class="text-center cms-ink-muted py-3">No academic calendar events scheduled.</td></tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="EventYear">Academic Year</label>
+                        <select id="EventYear" name="academicYearId" class="form-select form-select-sm cms-input-solid">
+                            <option value="">Current / Unlinked</option>
+                            @foreach (var y in Model.AcademicYears)
+                            {
+                                <option value="@y.AcademicYearId">@y.YearCode</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="EventDept">Department</label>
+                        <select id="EventDept" name="departmentId" class="form-select form-select-sm cms-input-solid">
+                            <option value="">All Departments</option>
+                            @foreach (var d in Model.Departments)
+                            {
+                                <option value="@d.DepartmentId">@d.DepartmentCode</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="EventAudience">Audience</label>
+                        <select id="EventAudience" name="audienceRoleCode" class="form-select form-select-sm cms-input-solid">
+                            <option value="ALL">All Campus</option>
+                            @foreach (var r in SecurityConstants.Roles.All)
+                            {
+                                <option value="@r">@r</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="EventVenue">Venue</label>
+                        <input id="EventVenue" name="venue" class="form-control form-control-sm cms-input-solid" placeholder="Main Auditorium, Block A" />
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="EventStart">Start (UTC)</label>
+                        <input id="EventStart" name="startDateTime" type="datetime-local" class="form-control form-control-sm cms-input-solid" required />
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="EventEnd">End (UTC)</label>
+                        <input id="EventEnd" name="endDateTime" type="datetime-local" class="form-control form-control-sm cms-input-solid" required />
+                    </div>
+                    <div class="col-12 col-md-8">
+                        <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="EventDescription">Description</label>
+                        <input id="EventDescription" name="description" class="form-control form-control-sm cms-input-solid" placeholder="Optional event notes" />
+                    </div>
+                    <div class="col-12 col-md-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-end gap-2">
+                        <div class="form-check mb-1">
+                            <input id="EventAllDay" name="isAllDay" type="checkbox" value="true" class="form-check-input" />
+                            <label class="form-check-label small cms-ink-secondary" for="EventAllDay">All-day event</label>
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-primary fw-semibold px-4">Save Calendar Event</button>
+                    </div>
+                </div>
+            }
         </section>
     </div>
+}
 
-    @if (Model.CanManageCommunication)
-    {
-        <div class="col-12 col-lg-4 cms-no-print">
-            <section class="cms-solid-panel p-3">
-                <h2 class="h6 fw-bold cms-ink-primary mb-3">Schedule Academic Event</h2>
-                @using (Html.BeginForm("SaveEvent", "Home", new { area = "Communication" }, FormMethod.Post))
-                {
-                    @Html.AntiForgeryToken()
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold cms-ink-secondary" for="EventTitle">Event Title</label>
-                        <input id="EventTitle" name="title" class="form-control form-control-sm" required />
-                    </div>
-                    <div class="row g-2 mb-2">
-                        <div class="col-6">
-                            <label class="form-label small fw-semibold cms-ink-secondary" for="EventType">Event Type</label>
-                            <select id="EventType" name="eventType" class="form-select form-select-sm">
-                                @foreach (var et in AcademicEventTypes.All)
-                                {
-                                    <option value="@et">@et</option>
-                                }
-                            </select>
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label small fw-semibold cms-ink-secondary" for="EventYear">Academic Year</label>
-                            <select id="EventYear" name="academicYearId" class="form-select form-select-sm">
-                                <option value="">Current / Unlinked</option>
-                                @foreach (var y in Model.AcademicYears)
-                                {
-                                    <option value="@y.AcademicYearId">@y.YearCode</option>
-                                }
-                            </select>
-                        </div>
-                    </div>
-                    <div class="row g-2 mb-2">
-                        <div class="col-6">
-                            <label class="form-label small fw-semibold cms-ink-secondary" for="EventDept">Department</label>
-                            <select id="EventDept" name="departmentId" class="form-select form-select-sm">
-                                <option value="">All Departments</option>
-                                @foreach (var d in Model.Departments)
-                                {
-                                    <option value="@d.DepartmentId">@d.DepartmentCode</option>
-                                }
-                            </select>
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label small fw-semibold cms-ink-secondary" for="EventAudience">Audience</label>
-                            <select id="EventAudience" name="audienceRoleCode" class="form-select form-select-sm">
-                                <option value="ALL">All Campus</option>
-                                @foreach (var r in SecurityConstants.Roles.All)
-                                {
-                                    <option value="@r">@r</option>
-                                }
-                            </select>
-                        </div>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold cms-ink-secondary" for="EventVenue">Venue</label>
-                        <input id="EventVenue" name="venue" class="form-control form-control-sm" placeholder="Main Auditorium, Block A" />
-                    </div>
-                    <div class="row g-2 mb-2">
-                        <div class="col-6">
-                            <label class="form-label small fw-semibold cms-ink-secondary" for="EventStart">Start (UTC)</label>
-                            <input id="EventStart" name="startDateTime" type="datetime-local" class="form-control form-control-sm" required />
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label small fw-semibold cms-ink-secondary" for="EventEnd">End (UTC)</label>
-                            <input id="EventEnd" name="endDateTime" type="datetime-local" class="form-control form-control-sm" required />
-                        </div>
-                    </div>
-                    <div class="form-check mb-2">
-                        <input id="EventAllDay" name="isAllDay" type="checkbox" value="true" class="form-check-input" />
-                        <label class="form-check-label small cms-ink-secondary" for="EventAllDay">All-day event</label>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold cms-ink-secondary" for="EventDescription">Description</label>
-                        <textarea id="EventDescription" name="description" rows="2" class="form-control form-control-sm"></textarea>
-                    </div>
-                    <button type="submit" class="btn btn-sm btn-primary w-100">Save Calendar Event</button>
-                }
-            </section>
+<section class="cms-solid-panel p-3">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-2 mb-3">
+        <div>
+            <h2 class="h5 fw-bold cms-ink-primary mb-0">Academic Events Calendar (@Model.Events.Count)</h2>
+            <span class="small cms-ink-muted">Upcoming and scheduled campus events</span>
         </div>
-    }
-</div>
+        <div class="d-flex flex-wrap align-items-center gap-2 cms-no-print">
+            @using (Html.BeginForm("Index", "Home", new { area = "Communication" }, FormMethod.Get, new { @class = "d-flex flex-nowrap align-items-center gap-2 m-0" }))
+            {
+                <input type="hidden" name="tab" value="events" />
+                <select name="category" class="form-select form-select-sm cms-input-solid" style="width: auto;" aria-label="Filter event type">
+                    <option value="">All Event Types</option>
+                    @foreach (var et in AcademicEventTypes.All)
+                    {
+                        <option value="@et" @(Model.FilterCategory == et ? "selected" : "")>@et</option>
+                    }
+                </select>
+                <button type="submit" class="btn btn-sm btn-light border cms-ink-primary cms-comm-action-btn text-nowrap">Filter</button>
+            }
+            @if (Model.CanManageCommunication)
+            {
+                <button type="button" class="btn btn-sm btn-primary fw-semibold px-3 text-nowrap" data-bs-toggle="collapse" data-bs-target="#commEventFormPanel" aria-expanded="false" aria-controls="commEventFormPanel">
+                    + Schedule Event
+                </button>
+            }
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle cms-solid-table cms-comm-table mb-0">
+            <thead>
+                <tr>
+                    <th scope="col" class="text-nowrap">Schedule (UTC)</th>
+                    <th scope="col">Event Title &amp; Venue</th>
+                    <th scope="col" class="text-nowrap">Type / Dept</th>
+                    <th scope="col" class="text-nowrap">Audience</th>
+                    <th scope="col" class="text-nowrap">Status</th>
+                    @if (Model.CanManageCommunication)
+                    {
+                        <th scope="col" class="text-end text-nowrap cms-no-print">Action</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var ev in Model.Events)
+                {
+                    string evDot = ev.Status == AcademicEventStatuses.Completed
+                        ? "cms-comm-status-dot--ready"
+                        : (ev.Status == AcademicEventStatuses.Scheduled ? "cms-comm-status-dot--info" : "cms-comm-status-dot--neutral");
+                    <tr>
+                        <td class="small text-nowrap cms-tabular-nums">
+                            <div class="fw-semibold cms-ink-primary">@ev.StartDateTimeUtc.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</div>
+                            <div class="cms-ink-muted">
+                                @(ev.IsAllDay
+                                    ? "All Day"
+                                    : string.Format(CultureInfo.InvariantCulture, "{0:HH:mm} - {1:dd-MMM HH:mm}", ev.StartDateTimeUtc, ev.EndDateTimeUtc))
+                            </div>
+                        </td>
+                        <td>
+                            <div class="fw-semibold cms-ink-primary">@ev.Title</div>
+                            <div class="small cms-ink-secondary">@(!string.IsNullOrWhiteSpace(ev.Venue) ? ev.Venue : "Campus")</div>
+                            @if (!string.IsNullOrWhiteSpace(ev.Description))
+                            {
+                                <div class="small cms-ink-muted">@ev.Description</div>
+                            }
+                        </td>
+                        <td class="text-nowrap">
+                            <span class="cms-comm-tag">@ev.EventType</span>
+                            <div class="small cms-ink-muted mt-1">@(!string.IsNullOrWhiteSpace(ev.DepartmentCode) ? ev.DepartmentCode : "Institution")</div>
+                        </td>
+                        <td class="small cms-ink-secondary text-nowrap">@(!string.IsNullOrWhiteSpace(ev.AudienceRoleCode) ? ev.AudienceRoleCode : "ALL")</td>
+                        <td class="text-nowrap">
+                            <span class="cms-comm-status-indicator">
+                                <span class="cms-comm-status-dot @evDot" aria-hidden="true"></span>
+                                <span>@ev.Status</span>
+                            </span>
+                        </td>
+                        @if (Model.CanManageCommunication)
+                        {
+                            <td class="text-end text-nowrap cms-no-print">
+                                @if (ev.Status == AcademicEventStatuses.Scheduled)
+                                {
+                                    <div class="d-inline-flex align-items-center gap-1">
+                                        @using (Html.BeginForm("UpdateEventStatus", "Home", new { area = "Communication" }, FormMethod.Post, new { @class = "d-inline m-0" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="academicEventId" value="@ev.AcademicEventId" />
+                                            <input type="hidden" name="newStatus" value="@AcademicEventStatuses.Completed" />
+                                            <button type="submit" class="btn btn-sm btn-outline-primary cms-comm-action-btn">Complete</button>
+                                        }
+                                        @using (Html.BeginForm("UpdateEventStatus", "Home", new { area = "Communication" }, FormMethod.Post, new { @class = "d-inline m-0" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="academicEventId" value="@ev.AcademicEventId" />
+                                            <input type="hidden" name="newStatus" value="@AcademicEventStatuses.Cancelled" />
+                                            <button type="submit" class="btn btn-sm btn-light border cms-ink-secondary cms-comm-action-btn">Cancel</button>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="small cms-ink-muted">-</span>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+                @if (Model.Events.Count == 0)
+                {
+                    <tr><td colspan="@(Model.CanManageCommunication ? 6 : 5)" class="text-center cms-ink-muted py-4">No academic calendar events scheduled.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
