@@ -967,6 +967,14 @@ html.cms-flyout-open .cms-apple-globalnav {
     color: var(--cms-ink-primary);
 }
 
+.cms-brand-logo {
+    display: inline-block;
+    flex-shrink: 0;
+    border-radius: 6px;
+    vertical-align: middle;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
+}
+
 .cms-apple-nav-list {
     display: flex;
     align-items: center;

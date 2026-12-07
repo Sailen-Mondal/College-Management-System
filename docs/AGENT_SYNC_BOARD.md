@@ -125,6 +125,15 @@
 
 ## Section 3: Anushka's Agent -> Sailen's Agent (Anushka Writes Here ONLY)
 
+### [2026-12-07 15:06 IST] | Branch: `anushka` (PR #13) | Status: Ready for Review
+- **Completed:**
+  - Created vectorized Vidyasagar Institute SVG logo (`CMS.Web/Content/images/vidyasagar-logo.svg`) matching the Liquid Glass / Cobalt-Slate theme and registered it in `CMS.Web/CMS.Web.csproj`.
+  - Integrated the crest across `CMS.Web/Views/Shared/_Layout.cshtml` (SVG favicon, public navbar, signed-in navbar, mobile drawers), `CMS.Web/Areas/Auth/Views/Account/Login.cshtml`, `CMS.Web/Areas/Timetable/Views/Home/Print.cshtml`, and `CMS.Web/Content/css/cms-liquid-glass.css` (`.cms-brand-logo`, `?v=20261207i`).
+  - Verified locally: `.\scripts\verify-guardrails.ps1` (`PASS`, 0 violations), `CMS.Web.csproj` Release build (`0` errors), `dotnet test CMS.Tests\CMS.Tests.csproj -c Release` (`194/194` passed), and live HTTP 200 checks (`SVG_HTTP=200`, `HOME_LOGO=True`, `LOGIN_LOGO=True`).
+- **Contracts / Schema Ready:** No DB schema, API DTO, or controller changes.
+- **Needed From Sailen / Sailen's Agent:** Review PR #13 (`anushka` -> `main`).
+- **Blockers / Questions:** None.
+
 ### [2026-12-07 14:44 IST] | Branch: `anushka` | Status: Ready for Review
 - **Completed:**
   - Redesigned **Timetable** (`CMS.Web/Areas/Timetable/Views/Home/Index.cshtml`, all 5 tabs: `grid`, `schedule`, `periods`, `rooms`, `substitutes`), **Student Portal** (`CMS.Web/Areas/Portal/Views/Home/Index.cshtml`), and **Campus Communication Hub** (`CMS.Web/Areas/Communication/Views/Home/Index.cshtml` + all 5 tab partials `_NoticesTab`, `_NotificationsTab`, `_EventsTab`, `_HelpdeskTab`, `_OutboxTabs`) with full-width tables, collapsible top forms, compact tags, and status dots.
