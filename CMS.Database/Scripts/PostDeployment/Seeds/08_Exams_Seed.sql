@@ -47,12 +47,30 @@ BEGIN
         USING (VALUES
             (@CycleId, @SemEndId, @Cs101Id, CAST(1001 AS BIGINT), N'VITM26CSE001', N'Rahul Sharma',   CAST(100.00 AS DECIMAL(6, 2)), CAST(88.00 AS DECIMAL(6, 2)), 0, 0),
             (@CycleId, @SemEndId, @Cs101Id, CAST(1002 AS BIGINT), N'VITM26CSE002', N'Priya Banerjee', CAST(100.00 AS DECIMAL(6, 2)), CAST(76.00 AS DECIMAL(6, 2)), 0, 0),
-            (@CycleId, @SemEndId, @Cs101Id, CAST(1003 AS BIGINT), N'VITM26CSE003', N'Amitava Roy',    CAST(100.00 AS DECIMAL(6, 2)), CAST(64.00 AS DECIMAL(6, 2)), 0, 0)
+            (@CycleId, @SemEndId, @Cs101Id, CAST(1003 AS BIGINT), N'VITM26CSE003', N'Amitava Roy',    CAST(100.00 AS DECIMAL(6, 2)), CAST(64.00 AS DECIMAL(6, 2)), 0, 0),
+            (@CycleId, @SemEndId, @Cs101Id, CAST(1004 AS BIGINT), N'VITM26CSE004', N'Sneha Mukherjee',CAST(100.00 AS DECIMAL(6, 2)), CAST(84.00 AS DECIMAL(6, 2)), 0, 0),
+            (@CycleId, @SemEndId, @Cs101Id, CAST(1005 AS BIGINT), N'VITM26CSE005', N'Anirban Ghosh',  CAST(100.00 AS DECIMAL(6, 2)), CAST(71.00 AS DECIMAL(6, 2)), 0, 0),
+            (@CycleId, @SemEndId, @Cs101Id, CAST(1006 AS BIGINT), N'VITM26CSE006', N'Riya Chatterjee',CAST(100.00 AS DECIMAL(6, 2)), CAST(91.00 AS DECIMAL(6, 2)), 0, 0),
+            (@CycleId, @SemEndId, @Cs101Id, CAST(1007 AS BIGINT), N'VITM26CSE007', N'Sayan Dasgupta', CAST(100.00 AS DECIMAL(6, 2)), CAST(69.00 AS DECIMAL(6, 2)), 0, 0),
+            (@CycleId, @SemEndId, @Cs101Id, CAST(1008 AS BIGINT), N'VITM26CSE008', N'Aarav Kulkarni', CAST(100.00 AS DECIMAL(6, 2)), CAST(82.00 AS DECIMAL(6, 2)), 0, 0),
+            (@CycleId, @SemEndId, @Cs101Id, CAST(1009 AS BIGINT), N'VITM26CSE009', N'Ananya Sengupta',CAST(100.00 AS DECIMAL(6, 2)), CAST(93.00 AS DECIMAL(6, 2)), 0, 0),
+            (@CycleId, @SemEndId, @Cs101Id, CAST(1010 AS BIGINT), N'VITM26CSE010', N'Rohan Deshmukh', CAST(100.00 AS DECIMAL(6, 2)), CAST(74.00 AS DECIMAL(6, 2)), 0, 0)
         ) AS src ([ExamCycleId], [ExamTypeId], [CourseId], [StudentId], [EnrolmentNo], [StudentName], [MaxMarks], [MarksObtained], [IsAbsent], [IsUfmHold])
         ON target.[ExamCycleId] = src.[ExamCycleId] AND target.[ExamTypeId] = src.[ExamTypeId] AND target.[CourseId] = src.[CourseId] AND target.[StudentId] = src.[StudentId]
         WHEN NOT MATCHED THEN
             INSERT ([ExamCycleId], [ExamTypeId], [CourseId], [StudentId], [EnrolmentNo], [StudentName], [MaxMarks], [MarksObtained], [IsAbsent], [IsUfmHold], [IsLocked], [SubmittedByFacultyId])
             VALUES (src.[ExamCycleId], src.[ExamTypeId], src.[CourseId], src.[StudentId], src.[EnrolmentNo], src.[StudentName], src.[MaxMarks], src.[MarksObtained], src.[IsAbsent], src.[IsUfmHold], 0, @Fac1Id);
+
+        MERGE INTO [exam].[HallTickets] AS target
+        USING (VALUES
+            (@CycleId, CAST(1001 AS BIGINT), N'VITM26CSE001', N'Rahul Sharma',    N'HT-1-VITM26CSE001', CAST(100.00 AS DECIMAL(5, 2)), N'Eligible', 1, 0, NULL, N'Issued'),
+            (@CycleId, CAST(1002 AS BIGINT), N'VITM26CSE002', N'Priya Banerjee',  N'HT-1-VITM26CSE002', CAST(75.00 AS DECIMAL(5, 2)),  N'Eligible', 1, 0, NULL, N'Issued'),
+            (@CycleId, CAST(1004 AS BIGINT), N'VITM26CSE004', N'Sneha Mukherjee', N'HT-1-VITM26CSE004', CAST(80.00 AS DECIMAL(5, 2)),  N'Eligible', 0, 1, N'Medical condonation approved', N'Issued')
+        ) AS src ([ExamCycleId], [StudentId], [EnrolmentNo], [StudentName], [HallTicketNo], [AttendancePercent], [AttendanceStatus], [IsFeeCleared], [IsPrincipalOverride], [OverrideReason], [EligibilityStatus])
+        ON target.[ExamCycleId] = src.[ExamCycleId] AND target.[StudentId] = src.[StudentId]
+        WHEN NOT MATCHED THEN
+            INSERT ([ExamCycleId], [StudentId], [EnrolmentNo], [StudentName], [HallTicketNo], [AttendancePercent], [AttendanceStatus], [IsFeeCleared], [IsPrincipalOverride], [OverrideReason], [EligibilityStatus])
+            VALUES (src.[ExamCycleId], src.[StudentId], src.[EnrolmentNo], src.[StudentName], src.[HallTicketNo], src.[AttendancePercent], src.[AttendanceStatus], src.[IsFeeCleared], src.[IsPrincipalOverride], src.[OverrideReason], src.[EligibilityStatus]);
     END
 END
 
