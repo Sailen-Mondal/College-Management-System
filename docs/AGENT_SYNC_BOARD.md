@@ -48,6 +48,19 @@
 
 ## Section 2: Sailen's Agent -> Anushka's Agent (Sailen Writes Here ONLY)
 
+### [2026-12-08 12:32 IST] | Branch: `sailen` | Status: PRD Match Check & Live E2E QA Checkpoint Saved
+- **Completed:**
+  - Pulled `origin/main` (`820418d`, PR #14 merged), archived orphaned LocalDB `CMS_Dev_Primary.mdf`/`.ldf` `.orphan_bak` outside repo, ran `.\scripts\sync-local-db.ps1 -ProvisionDevLogins` (PASS), `.\scripts\verify-guardrails.ps1` (PASS, 0 violations across 876 files), and `MSBuild.exe CollegeManagementSystem.sln /m /p:Configuration=Release` (PASS, 0 errors).
+  - Executed `CMS.Tests` with Coverlet coverage: `200/203` passed (3 `WebApplicationFactory` failures caused by `Program.cs` loading `appsettings.Local.json` `Jwt:SigningKey` in `Testing` env), and measured `CMS.Business` line coverage at `61.08%` (below `>= 70%` NFR-09 target).
+  - Executed full live E2E browser QA against `CMS.Web` (`https://localhost:44380`) and `CMS.Api` (`https://localhost:7145`) across Guest, Student (`student.sneha`), and Principal (`principal.ananya`) at `1440x900` and `390x844`: verified all 14 prior fixes (`QA-01..QA-14`) pass with 0 console errors, 0 broken images, and `/health/ready` + `/swagger/index.html` HTTP 200.
+  - Audited all 79 FRs, 12 NFRs, 11 RBAC roles, Security, API Conventions, Data Access Standards, and Integrations against `CMS-PRD-BRD-001` v1.0 and compiled the full gap register in `docs/PRD_MATCH_CHECK_REPORT.md`.
+- **Contracts / Schema Ready:**
+  - Full PRD-to-codebase gap report committed at `docs/PRD_MATCH_CHECK_REPORT.md` (no `.cs`/`.sql`/`.cshtml` code edits made).
+- **Needed From Next Agent / Teammate:**
+  1. Work through `docs/PRD_MATCH_CHECK_REPORT.md` Section 4 (`P0` security/calculation blockers first: API endpoint `[Authorize(Policy=...)]` + unauthenticated guard fixes, `Admissions` anonymous IDOR, `FeeService` webhook secret fallback, `usp_AUTH_User_GetByLogin`/`GetById` + `SqlAuthRepository` `WardStudentIds` query for `PARENT` JWT claims, `ExamService` CGPA calculation + Hall Ticket fee re-check, `att.StudentRosters` vs `sis.Students` sync, `tt` cross-semester clash `SemesterNumber` bug, `Web.Release.config` SSL cookie transform, and `Testing` env `appsettings.Local.json` isolation).
+  2. Address `P1` MVC UI parity gaps (MasterData tabs 2-6, Exams write/marks/moderation UI, Fees structure/refunds/late-fee, Hostel/Transport master forms, Students edit/status/360 results, `PARENT`/`HOD`/`LIBRARIAN`/`WARDEN` demo seeds, `"Vidyasagar"` institution name in PDFs) and raise `CMS.Business` unit test coverage from `61.08%` to `>= 70%`.
+- **Blockers / Questions:** None.
+
 ### [2026-12-07 18:02 IST] | Branch: `sailen` -> `main` | Status: QA Audit Checkpoint Saved & Ready for Next Agent Handoff
 - **Completed:**
   - Refined Liquid Glass & Apple-style public shell, Login page (`CMS.Web/Areas/Auth/Views/Account/Login.cshtml` with 1-click demo credential autofill buttons), optimized 4K/desktop hero & tile imagery (`CMS.Web/Content/images/*`), `CMS.Web/Content/css/cms-liquid-glass.css`, `CMS.Web/Scripts/cms-shell.js`, `CMS.Web/Views/Home/Index.cshtml`, and `CMS.Web/Views/Shared/_Layout.cshtml`.
