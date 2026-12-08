@@ -349,6 +349,85 @@
         });
     }
 
+    function initBootstrapClientValidation() {
+        var forms = document.querySelectorAll("form[data-cms-validate='true']");
+        for (var i = 0; i < forms.length; i++) {
+            (function (form) {
+                function trimTextInputs() {
+                    var textFields = form.querySelectorAll("input[type='text'], input[type='email'], input[type='tel'], input[type='search'], input:not([type])");
+                    for (var t = 0; t < textFields.length; t++) {
+                        if (typeof textFields[t].value === "string") {
+                            textFields[t].value = textFields[t].value.trim();
+                        }
+                    }
+                }
+
+                function syncFieldState(field) {
+                    if (!field || !field.classList || typeof field.checkValidity !== "function") {
+                        return;
+                    }
+                    if (field.checkValidity()) {
+                        field.classList.remove("is-invalid");
+                    } else if (form.classList.contains("was-validated")) {
+                        field.classList.add("is-invalid");
+                    }
+                }
+
+                form.addEventListener("blur", function (event) {
+                    var target = event.target;
+                    if (!target) {
+                        return;
+                    }
+                    var type = (target.getAttribute("type") || "text").toLowerCase();
+                    if ((type === "text" || type === "email" || type === "tel" || type === "search") && typeof target.value === "string") {
+                        target.value = target.value.trim();
+                    }
+                    if (target.value !== "" || form.classList.contains("was-validated")) {
+                        if (typeof target.checkValidity === "function" && !target.checkValidity()) {
+                            target.classList.add("is-invalid");
+                        } else {
+                            target.classList.remove("is-invalid");
+                        }
+                    }
+                }, true);
+
+                form.addEventListener("input", function (event) {
+                    syncFieldState(event.target);
+                });
+
+                form.addEventListener("change", function (event) {
+                    syncFieldState(event.target);
+                });
+
+                form.addEventListener("submit", function (event) {
+                    trimTextInputs();
+                    form.classList.add("was-validated");
+
+                    if (!form.checkValidity()) {
+                        event.preventDefault();
+                        event.stopPropagation();
+
+                        var fields = form.querySelectorAll("input, select, textarea");
+                        var firstInvalid = null;
+                        for (var f = 0; f < fields.length; f++) {
+                            if (typeof fields[f].checkValidity === "function" && !fields[f].checkValidity()) {
+                                fields[f].classList.add("is-invalid");
+                                if (!firstInvalid) {
+                                    firstInvalid = fields[f];
+                                }
+                            } else {
+                                fields[f].classList.remove("is-invalid");
+                            }
+                        }
+                        if (firstInvalid && typeof firstInvalid.focus === "function") {
+                            firstInvalid.focus();
+                        }
+                    }
+                });
+            })(forms[i]);
+        }
+    }
+
     function initValidationDefaults() {
         if (!window.jQuery || !window.jQuery.validator) {
             return;
@@ -721,6 +800,9 @@
                 form.addEventListener("input", markDirty);
                 form.addEventListener("change", markDirty);
                 form.addEventListener("submit", function (event) {
+                    if (event.defaultPrevented) {
+                        return;
+                    }
                     if (window.jQuery && window.jQuery.fn && window.jQuery.fn.valid && !window.jQuery(form).valid()) {
                         return;
                     }
@@ -1324,6 +1406,7 @@
         initCommandPalette();
         initUtilityActions();
         initValidationDefaults();
+        initBootstrapClientValidation();
         initVerticalGridNav();
         initUnsavedFormProtection();
         initSessionCountdown();

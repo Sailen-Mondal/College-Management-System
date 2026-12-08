@@ -77,17 +77,17 @@ namespace CMS.Business.Admissions
                 throw new ArgumentException("Both ApplicationNo and Mobile are required to track status.");
             }
 
-            var app = await _repository.GetApplicationAsync(null, applicationNo.Trim().ToUpperInvariant(), mobile.Trim(), cancellationToken).ConfigureAwait(false);
+            string normalizedMobile = AdmissionsValidationRules.IsValidMobile(mobile)
+                ? AdmissionsValidationRules.NormalizeMobile(mobile)
+                : mobile.Trim();
+
+            var app = await _repository.GetApplicationAsync(null, applicationNo.Trim().ToUpperInvariant(), normalizedMobile, cancellationToken).ConfigureAwait(false);
             return app ?? throw new KeyNotFoundException("Matching application was not found.");
         }
 
         public async Task<SubmitApplicationResultDto> SubmitApplicationAsync(SubmitApplicationRequest request, CancellationToken cancellationToken = default)
         {
-            ArgumentNullException.ThrowIfNull(request);
-            if (!AdmissionsConstants.Categories.Contains(request.Category, StringComparer.OrdinalIgnoreCase))
-            {
-                throw new ArgumentException("Invalid admission category.", nameof(request));
-            }
+            AdmissionsValidationRules.NormalizeAndValidateSubmitRequest(request);
 
             var result = await _repository.SubmitApplicationAsync(request, cancellationToken).ConfigureAwait(false);
             if (result.ResultCode != 0)
