@@ -187,6 +187,7 @@ USING (
         (N'WARDEN', N'COMM.VIEW'),
 
         (N'STUDENT', N'POR.STUDENT.VIEW'),
+        (N'STUDENT', N'FAC.VIEW'),
         (N'STUDENT', N'TT.VIEW'),
         (N'STUDENT', N'ATT.VIEW'),
         (N'STUDENT', N'EXAM.VIEW'),
@@ -250,7 +251,11 @@ USING (VALUES
     (N'faculty.amit',      N'faculty.amit@vitmkolkata.edu.in',      N'Prof. Amit Kulkarni',  N'rLHfnCJW4wVNb52N0ZAbpkBuOfXp0F/tVAIUb9G9Xbs=', N'B6NEDqTMYrLX8uz28DkmqA==', CAST(0 AS BIT)),
     (N'accountant.vikram', N'accountant.vikram@vitmkolkata.edu.in', N'Vikram Bose',          N'roS1nv/FdEcJAWCsU7ykhXe8BDF4bTjM15hb27+rygg=', N'NEhWmb2tV7pRWxtpZlJqag==', CAST(1 AS BIT)),
     (N'exam.subhash',      N'exam.subhash@vitmkolkata.edu.in',      N'Subhash Roy',          N'KMvXg6Yhl9GYh+A/+csg6vmuP4ovs6Dck53kGbbtKss=', N'04Hrys1oSmBot6uHGofhOA==', CAST(1 AS BIT)),
-    (N'student.sneha',     N'student.sneha@vitmkolkata.edu.in',     N'Sneha Das',            N'XP7EONHORI851vfiNkqIDMn14rJEdqCgQLbWwOfKtQU=', N'oBaWtq6uI7y3fNU6W7BrGA==', CAST(0 AS BIT))
+    (N'student.sneha',     N'student.sneha@vitmkolkata.edu.in',     N'Sneha Das',            N'XP7EONHORI851vfiNkqIDMn14rJEdqCgQLbWwOfKtQU=', N'oBaWtq6uI7y3fNU6W7BrGA==', CAST(0 AS BIT)),
+    (N'hod.arindam',       N'hod.arindam@vitmkolkata.edu.in',       N'Dr. Arindam Chatterjee', N'uj17g1b6OyBeDITFpNMBsb3lagFNzZ9o9/JW6TxGUR8=', N'x8NBRROATE16bFxkTovDug==', CAST(0 AS BIT)),
+    (N'librarian.meera',   N'librarian.meera@vitmkolkata.edu.in',   N'Meera Sen',            N'uj17g1b6OyBeDITFpNMBsb3lagFNzZ9o9/JW6TxGUR8=', N'x8NBRROATE16bFxkTovDug==', CAST(0 AS BIT)),
+    (N'warden.sanjay',     N'warden.sanjay@vitmkolkata.edu.in',     N'Sanjay Bose',          N'uj17g1b6OyBeDITFpNMBsb3lagFNzZ9o9/JW6TxGUR8=', N'x8NBRROATE16bFxkTovDug==', CAST(0 AS BIT)),
+    (N'parent.sharma',     N'parent.sharma@vitmkolkata.edu.in',     N'Rajesh Sharma',        N'uj17g1b6OyBeDITFpNMBsb3lagFNzZ9o9/JW6TxGUR8=', N'x8NBRROATE16bFxkTovDug==', CAST(0 AS BIT))
 ) AS src ([Username], [Email], [FullName], [PasswordHash], [PasswordSalt], [IsTwoFactorEnabled])
 ON target.[Username] = src.[Username]
 WHEN NOT MATCHED THEN
@@ -268,7 +273,11 @@ USING (
         (N'faculty.amit',      N'FACULTY'),
         (N'accountant.vikram', N'ACCOUNTANT'),
         (N'exam.subhash',      N'EXAM_CONTROLLER'),
-        (N'student.sneha',     N'STUDENT')
+        (N'student.sneha',     N'STUDENT'),
+        (N'hod.arindam',       N'HOD'),
+        (N'librarian.meera',   N'LIBRARIAN'),
+        (N'warden.sanjay',     N'WARDEN'),
+        (N'parent.sharma',     N'PARENT')
     ) AS map ([Username], [RoleCode])
     INNER JOIN [auth].[Users] AS u ON u.[Username] = map.[Username]
     INNER JOIN [auth].[Roles] AS r ON r.[RoleCode] = map.[RoleCode]

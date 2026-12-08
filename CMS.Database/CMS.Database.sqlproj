@@ -426,6 +426,7 @@
     <Build Include="ht\StoredProcedures\usp_HT_HostelAllocation_Vacate.sql" />
     <Build Include="ht\StoredProcedures\usp_HT_HostelCharge_List.sql" />
     <Build Include="ht\StoredProcedures\usp_HT_HostelCharge_Generate.sql" />
+    <Build Include="ht\StoredProcedures\usp_HT_HostelCharge_MarkSynced.sql" />
     <Build Include="ht\StoredProcedures\usp_HT_TransportRoute_List.sql" />
     <Build Include="ht\StoredProcedures\usp_HT_TransportRoute_Upsert.sql" />
     <Build Include="ht\StoredProcedures\usp_HT_TransportStop_List.sql" />

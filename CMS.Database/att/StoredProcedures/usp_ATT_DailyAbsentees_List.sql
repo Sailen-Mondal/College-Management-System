@@ -26,13 +26,14 @@ BEGIN
         r.[StudentName],
         r.[Status],
         r.[Remarks],
-        sr.[ParentMobile]
+        COALESCE(sr.[ParentMobile], NULLIF(LTRIM(RTRIM(stu.[GuardianMobile])), N''), NULLIF(LTRIM(RTRIM(stu.[Mobile])), N'')) AS [ParentMobile]
     FROM [att].[AttendanceRecords] AS r
     INNER JOIN [att].[AttendanceSessions] AS s ON s.[SessionId] = r.[SessionId]
     INNER JOIN [mst].[Sections] AS sec ON sec.[SectionId] = s.[SectionId]
     INNER JOIN [mst].[Programs] AS p ON p.[ProgramId] = sec.[ProgramId]
     INNER JOIN [mst].[Courses] AS c ON c.[CourseId] = s.[CourseId]
     INNER JOIN [tt].[PeriodSlots] AS ps ON ps.[PeriodSlotId] = s.[PeriodSlotId]
+    LEFT JOIN [sis].[Students] AS stu ON stu.[StudentId] = r.[StudentId]
     LEFT JOIN [att].[StudentRosters] AS sr
         ON sr.[StudentId] = r.[StudentId]
        AND sr.[SectionId] = s.[SectionId]

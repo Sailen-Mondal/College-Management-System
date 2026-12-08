@@ -104,6 +104,34 @@ namespace CMS.Tests.Students
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.GetStudentByIdAsync(1002));
         }
 
+        [Fact]
+        public async Task Registrar_CanLoadStudent360PromoteUpdateStatusAndExportExcel()
+        {
+            var repo = new Mock<IStudentRepository>();
+            repo.Setup(r => r.GetStudentByIdAsync(1001, null, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new StudentProfileDto { StudentId = 1001, EnrolmentNo = "VITM26CSE001", FullName = "Rahul Sharma", ProgramCode = "BTECH-CSE", CurrentSemester = 1, AcademicYearId = 1, Status = "Active" });
+            repo.Setup(r => r.ListCertificatesAsync(1001, It.IsAny<CancellationToken>())).ReturnsAsync(Array.Empty<CertificateRecordDto>());
+            repo.Setup(r => r.BulkPromoteAsync(It.IsAny<BulkPromoteStudentsRequest>(), 10L, It.IsAny<CancellationToken>())).ReturnsAsync(25);
+            repo.Setup(r => r.UpdateStatusAsync(1001, "Transferred", It.IsAny<CancellationToken>())).ReturnsAsync(1);
+            repo.Setup(r => r.ListStudentsAsync(null, null, null, null, null, null, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[] { new StudentProfileDto { StudentId = 1001, EnrolmentNo = "VITM26CSE001", FullName = "Rahul Sharma", ProgramCode = "BTECH-CSE", CurrentSemester = 1, Status = "Active" } });
+
+            var registrar = CreateUser(10, SecurityConstants.REGISTRAR);
+            var service = new StudentService(repo.Object, new QuestPdfDocumentRenderer(), new ClosedXmlExcelExporter(), registrar.Object);
+
+            var s360 = await service.GetStudent360Async(1001);
+            Assert.Equal("VITM26CSE001", s360.Student.EnrolmentNo);
+
+            var promoted = await service.BulkPromoteAsync(new BulkPromoteStudentsRequest { AcademicYearId = 1, ProgramId = 1, FromSemester = 1, ToSemester = 2, Decision = "Promoted" });
+            Assert.Equal(25, promoted);
+
+            var updated = await service.UpdateStatusAsync(1001, new UpdateStudentStatusRequest { Status = "Transferred" });
+            Assert.Equal(1, updated);
+
+            var xlsx = await service.ExportStudentsExcelAsync();
+            Assert.Equal((byte)'P', xlsx[0]);
+        }
+
         private static Mock<ICurrentUserContext> CreateUser(long userId, string role, long? studentId = null)
         {
             var mock = new Mock<ICurrentUserContext>();

@@ -9,10 +9,14 @@ using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
+using System.Web;
 using System.Web.Mvc;
 using CMS.Models.Common;
 using CMS.Models.Exams;
+using CMS.Models.Faculty;
+using CMS.Models.MasterData;
 using CMS.Models.Students;
+using CMS.Models.Timetable;
 using CMS.Web.Areas.Exams.Models;
 using CMS.Web.Infrastructure;
 using Newtonsoft.Json;
@@ -46,6 +50,11 @@ namespace CMS.Web.Areas.Exams.Controllers
                 }
 
                 long cid = model.SelectedCycleId ?? 0;
+                Task<List<AcademicYearDto>> yearsTask = TryGetApiAsync<List<AcademicYearDto>>("api/v1/master-data/academic-years");
+                Task<List<RegulationDto>> regsTask = TryGetApiAsync<List<RegulationDto>>("api/v1/master-data/regulations");
+                Task<List<CourseDto>> coursesTask = TryGetApiAsync<List<CourseDto>>("api/v1/master-data/courses?activeOnly=true");
+                Task<List<RoomDto>> roomsTask = TryGetApiAsync<List<RoomDto>>("api/v1/timetable/rooms?activeOnly=true");
+                Task<List<FacultyDirectoryItemDto>> facTask = TryGetApiAsync<List<FacultyDirectoryItemDto>>("api/v1/faculty/directory");
                 Task<List<ExamTypeDto>> typesTask = GetApiAsync<List<ExamTypeDto>>(ExamsApi + "/types");
                 Task<List<ExamDateSheetItemDto>> dsTask = GetApiAsync<List<ExamDateSheetItemDto>>(ExamsApi + "/datesheets" + (cid > 0 ? "?examCycleId=" + cid : string.Empty));
                 Task<List<HallTicketDto>> htTask = TryGetApiAsync<List<HallTicketDto>>(ExamsApi + "/hall-tickets" + (cid > 0 ? "?examCycleId=" + cid : string.Empty));
@@ -53,8 +62,13 @@ namespace CMS.Web.Areas.Exams.Controllers
                 Task<List<StudentSemesterResultDto>> resTask = TryGetApiAsync<List<StudentSemesterResultDto>>(ExamsApi + "/results" + (cid > 0 ? "?examCycleId=" + cid : string.Empty));
                 Task<List<StudentProfileDto>> stuTask = TryGetApiAsync<List<StudentProfileDto>>(StudentsApi);
 
-                await Task.WhenAll(typesTask, dsTask, htTask, marksTask, resTask, stuTask).ConfigureAwait(false);
+                await Task.WhenAll(yearsTask, regsTask, coursesTask, roomsTask, facTask, typesTask, dsTask, htTask, marksTask, resTask, stuTask).ConfigureAwait(false);
 
+                model.AcademicYears = yearsTask.Result ?? new List<AcademicYearDto>();
+                model.Regulations = regsTask.Result ?? new List<RegulationDto>();
+                model.Courses = coursesTask.Result ?? new List<CourseDto>();
+                model.Rooms = roomsTask.Result ?? new List<RoomDto>();
+                model.FacultyDirectory = facTask.Result ?? new List<FacultyDirectoryItemDto>();
                 model.Types = typesTask.Result ?? new List<ExamTypeDto>();
                 model.DateSheet = dsTask.Result ?? new List<ExamDateSheetItemDto>();
                 model.HallTickets = htTask.Result ?? new List<HallTicketDto>();
@@ -78,6 +92,87 @@ namespace CMS.Web.Areas.Exams.Controllers
             }
 
             return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> SaveExamType(UpsertExamTypeRequest request, long? cycleId = null)
+        {
+            await PostActionAsync(ExamsApi + "/types", request, "Exam type saved.").ConfigureAwait(false);
+            return RedirectToAction("Index", new { tab = "datesheet", cycleId });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> SaveExamCycle(UpsertExamCycleRequest request)
+        {
+            await PostActionAsync(ExamsApi + "/cycles", request, "Exam cycle saved.").ConfigureAwait(false);
+            return RedirectToAction("Index", new { tab = "datesheet" });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> SaveDateSheet(UpsertExamDateSheetRequest request)
+        {
+            await PostActionAsync(ExamsApi + "/datesheets", request, "Date sheet slot scheduled.").ConfigureAwait(false);
+            return RedirectToAction("Index", new { tab = "datesheet", cycleId = request?.ExamCycleId });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> SaveMark(SaveExamMarkRequest request)
+        {
+            await PostActionAsync(ExamsApi + "/marks", request, "Exam mark saved.").ConfigureAwait(false);
+            return RedirectToAction("Index", new { tab = "marks", cycleId = request?.ExamCycleId });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> ImportMarksExcel(long examCycleId, long examTypeId, long courseId, HttpPostedFileBase file)
+        {
+            if (file == null || file.ContentLength <= 0)
+            {
+                TempData["ErrorMessage"] = "Select an Excel (.xlsx) workbook to import marks.";
+                return RedirectToAction("Index", new { tab = "marks", cycleId = examCycleId });
+            }
+
+            try
+            {
+                using (MultipartFormDataContent form = new MultipartFormDataContent())
+                {
+                    form.Add(new StreamContent(file.InputStream), "file", System.IO.Path.GetFileName(file.FileName));
+                    string url = string.Format(CultureInfo.InvariantCulture, "{0}/marks/import-excel?examCycleId={1}&examTypeId={2}&courseId={3}", ExamsApi, examCycleId, examTypeId, courseId);
+                    HttpResponseMessage resp = await CmsApiClientFactory.Instance.PostAsync(url, form).ConfigureAwait(false);
+                    string body = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    ApiEnvelope<int> env = JsonConvert.DeserializeObject<ApiEnvelope<int>>(body);
+                    TempData[resp.IsSuccessStatusCode && env != null && env.Success ? "StatusMessage" : "ErrorMessage"] =
+                        resp.IsSuccessStatusCode && env != null && env.Success
+                            ? string.Format(CultureInfo.InvariantCulture, "Imported {0} marks row(s) from Excel.", env.Data)
+                            : (env?.Error?.Detail ?? "Marks Excel import failed.");
+                }
+            }
+            catch (Exception ex)
+            {
+                TempData["ErrorMessage"] = "Import error: " + ex.Message;
+            }
+
+            return RedirectToAction("Index", new { tab = "marks", cycleId = examCycleId });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> LockMarks(LockExamMarksRequest request)
+        {
+            await PostActionAsync(ExamsApi + "/marks/lock", request, "Exam marks locked for moderation & processing.").ConfigureAwait(false);
+            return RedirectToAction("Index", new { tab = "marks", cycleId = request?.ExamCycleId });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> ModerateMark(long markId, long examCycleId, ModerateMarkRequest request)
+        {
+            await PostActionAsync(ExamsApi + "/marks/" + markId + "/moderate", request, "Mark moderation recorded.").ConfigureAwait(false);
+            return RedirectToAction("Index", new { tab = "marks", cycleId = examCycleId });
         }
 
         [HttpPost]

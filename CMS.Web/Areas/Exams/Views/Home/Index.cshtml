@@ -58,6 +58,83 @@
 
 @if (tab == "datesheet")
 {
+    <section class="cms-solid-panel p-3 mb-3 cms-no-print">
+        <div class="d-flex flex-wrap gap-3">
+            <details class="flex-fill">
+                <summary class="small fw-semibold cms-ink-primary" style="cursor: pointer;">+ Create / Update Exam Cycle</summary>
+                @using (Html.BeginForm("SaveExamCycle", "Home", new { area = "Exams" }, FormMethod.Post, new { @class = "row g-2 mt-2" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <div class="col-md-4"><input name="CycleCode" class="form-control form-control-sm border-secondary" placeholder="ENDSEM-2027" required /></div>
+                    <div class="col-md-8"><input name="CycleName" class="form-control form-control-sm border-secondary" placeholder="Exam Cycle Name" required /></div>
+                    <div class="col-md-4">
+                        <select name="AcademicYearId" class="form-select form-select-sm border-secondary" required>
+                            @foreach (var ay in Model.AcademicYears) { <option value="@ay.AcademicYearId">@ay.YearCode</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <select name="RegulationId" class="form-select form-select-sm border-secondary" required>
+                            @foreach (var reg in Model.Regulations) { <option value="@reg.RegulationId">@reg.RegulationCode</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-4"><input name="SemesterNumber" type="number" min="1" max="12" value="1" class="form-control form-control-sm border-secondary" placeholder="Sem" /></div>
+                    <div class="col-md-5"><input name="StartDate" type="date" class="form-control form-control-sm border-secondary" required /></div>
+                    <div class="col-md-5"><input name="EndDate" type="date" class="form-control form-control-sm border-secondary" required /></div>
+                    <div class="col-md-2"><button type="submit" class="btn btn-sm btn-primary w-100">Save</button></div>
+                }
+            </details>
+            <details class="flex-fill">
+                <summary class="small fw-semibold cms-ink-primary" style="cursor: pointer;">+ Create / Update Exam Type</summary>
+                @using (Html.BeginForm("SaveExamType", "Home", new { area = "Exams", cycleId = cidVal }, FormMethod.Post, new { @class = "row g-2 mt-2" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <div class="col-md-3"><input name="TypeCode" class="form-control form-control-sm border-secondary" placeholder="MID1" required /></div>
+                    <div class="col-md-5"><input name="TypeName" class="form-control form-control-sm border-secondary" placeholder="Mid Semester 1" required /></div>
+                    <div class="col-md-2"><input name="WeightagePercent" type="number" step="0.5" value="30" class="form-control form-control-sm border-secondary" title="Weightage %" required /></div>
+                    <div class="col-md-2"><input name="MaxMarks" type="number" step="0.5" value="100" class="form-control form-control-sm border-secondary" title="Max Marks" required /></div>
+                    <div class="col-md-4"><input name="PassingPercent" type="number" step="0.5" value="40" class="form-control form-control-sm border-secondary" title="Pass %" required /></div>
+                    <div class="col-md-8 text-end"><button type="submit" class="btn btn-sm btn-primary">Save Exam Type</button></div>
+                }
+            </details>
+        </div>
+        <details class="mt-2 pt-2 border-top">
+            <summary class="small fw-semibold cms-ink-primary" style="cursor: pointer;">+ Schedule Date Sheet Slot (Room &amp; Invigilator Clash Protected)</summary>
+            @using (Html.BeginForm("SaveDateSheet", "Home", new { area = "Exams" }, FormMethod.Post, new { @class = "row g-2 mt-2" }))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="ExamCycleId" value="@cidVal" />
+                <div class="col-md-2">
+                    <select name="ExamTypeId" class="form-select form-select-sm border-secondary" required>
+                        @foreach (var et in Model.Types) { <option value="@et.ExamTypeId">@et.TypeCode</option> }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select name="CourseId" class="form-select form-select-sm border-secondary" required>
+                        @foreach (var c in Model.Courses) { <option value="@c.CourseId">@c.CourseCode - @c.CourseTitle</option> }
+                    </select>
+                </div>
+                <div class="col-md-2"><input name="ExamDate" type="date" class="form-control form-control-sm border-secondary" required /></div>
+                <div class="col-md-1">
+                    <select name="SessionSlot" class="form-select form-select-sm border-secondary">
+                        <option value="FN">FN</option>
+                        <option value="AN">AN</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="RoomId" class="form-select form-select-sm border-secondary" required>
+                        @foreach (var rm in Model.Rooms) { <option value="@rm.RoomId">@rm.RoomCode</option> }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="InvigilatorFacultyId" class="form-select form-select-sm border-secondary" required>
+                        @foreach (var f in Model.FacultyDirectory) { <option value="@f.FacultyId">@f.FullName</option> }
+                    </select>
+                </div>
+                <div class="col-12 text-end"><button type="submit" class="btn btn-sm btn-primary">Schedule Exam Slot</button></div>
+            }
+        </details>
+    </section>
+
     <section class="cms-solid-panel p-3">
         <h2 class="h6 fw-bold cms-ink-primary mb-2">Examination Schedule</h2>
         <div class="table-responsive">
@@ -148,11 +225,85 @@ else if (tab == "halltickets")
 }
 else if (tab == "marks")
 {
+    <section class="cms-solid-panel p-3 mb-3 cms-no-print">
+        <div class="row g-3">
+            <div class="col-12 col-lg-7">
+                <h2 class="h6 fw-bold cms-ink-primary mb-2">Enter / Update Student Mark</h2>
+                @using (Html.BeginForm("SaveMark", "Home", new { area = "Exams" }, FormMethod.Post, new { @class = "row g-2 align-items-end" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="ExamCycleId" value="@cidVal" />
+                    <div class="col-md-3">
+                        <select name="ExamTypeId" class="form-select form-select-sm border-secondary" required>
+                            @foreach (var et in Model.Types) { <option value="@et.ExamTypeId">@et.TypeCode (@et.MaxMarks.ToString("0"))</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <select name="CourseId" class="form-select form-select-sm border-secondary" required>
+                            @foreach (var c in Model.Courses) { <option value="@c.CourseId">@c.CourseCode</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <select name="StudentId" class="form-select form-select-sm border-secondary" required>
+                            @foreach (var s in Model.Students) { <option value="@s.StudentId">@s.EnrolmentNo - @s.FullName</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-2"><input name="MarksObtained" type="number" step="0.01" min="0" max="500" class="form-control form-control-sm border-secondary" placeholder="Marks" required /></div>
+                    <div class="col-md-3 form-check ms-2">
+                        <input id="MarkAbsent" name="IsAbsent" type="checkbox" value="true" class="form-check-input" />
+                        <label class="form-check-label small" for="MarkAbsent">Absent</label>
+                    </div>
+                    <div class="col-md-3 form-check">
+                        <input id="MarkUfm" name="IsUfmHold" type="checkbox" value="true" class="form-check-input" />
+                        <label class="form-check-label small" for="MarkUfm">UFM Hold</label>
+                    </div>
+                    <div class="col-md-5 text-end"><button type="submit" class="btn btn-sm btn-primary">Save Mark</button></div>
+                }
+            </div>
+            <div class="col-12 col-lg-5 border-start">
+                <h2 class="h6 fw-bold cms-ink-primary mb-2">Bulk Excel Upload &amp; Lock</h2>
+                @using (Html.BeginForm("ImportMarksExcel", "Home", new { area = "Exams" }, FormMethod.Post, new { enctype = "multipart/form-data", @class = "row g-2 mb-2" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="examCycleId" value="@cidVal" />
+                    <div class="col-4">
+                        <select name="examTypeId" class="form-select form-select-sm border-secondary" required>
+                            @foreach (var et in Model.Types) { <option value="@et.ExamTypeId">@et.TypeCode</option> }
+                        </select>
+                    </div>
+                    <div class="col-4">
+                        <select name="courseId" class="form-select form-select-sm border-secondary" required>
+                            @foreach (var c in Model.Courses) { <option value="@c.CourseId">@c.CourseCode</option> }
+                        </select>
+                    </div>
+                    <div class="col-4"><input type="file" name="file" accept=".xlsx" class="form-control form-control-sm border-secondary" required /></div>
+                    <div class="col-12 text-end"><button type="submit" class="btn btn-sm btn-outline-primary">Upload Marks XLSX</button></div>
+                }
+                @using (Html.BeginForm("LockMarks", "Home", new { area = "Exams" }, FormMethod.Post, new { @class = "row g-2 pt-2 border-top", data_cms_confirm = "Lock all marks for the selected course & exam type?" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="ExamCycleId" value="@cidVal" />
+                    <div class="col-4">
+                        <select name="ExamTypeId" class="form-select form-select-sm border-secondary" required>
+                            @foreach (var et in Model.Types) { <option value="@et.ExamTypeId">@et.TypeCode</option> }
+                        </select>
+                    </div>
+                    <div class="col-4">
+                        <select name="CourseId" class="form-select form-select-sm border-secondary" required>
+                            @foreach (var c in Model.Courses) { <option value="@c.CourseId">@c.CourseCode</option> }
+                        </select>
+                    </div>
+                    <div class="col-4"><button type="submit" class="btn btn-sm btn-warning w-100">Lock Marks</button></div>
+                }
+            </div>
+        </div>
+    </section>
+
     <section class="cms-solid-panel p-3">
         <div class="table-responsive">
             <table class="table table-sm table-hover align-middle mb-0">
                 <thead class="table-light">
-                    <tr><th>Type</th><th>Course</th><th>Student</th><th class="text-end">Marks / Max</th><th>Status</th></tr>
+                    <tr><th>Type</th><th>Course</th><th>Student</th><th class="text-end">Marks / Max</th><th>Status</th><th class="text-end cms-no-print">Moderation</th></tr>
                 </thead>
                 <tbody>
                     @foreach (var m in Model.Marks)
@@ -163,6 +314,16 @@ else if (tab == "marks")
                             <td>@m.EnrolmentNo - @m.StudentName</td>
                             <td class="text-end">@m.MarksObtained.ToString("N2", CultureInfo.InvariantCulture) / @m.MaxMarks.ToString("N2", CultureInfo.InvariantCulture)</td>
                             <td>@(m.IsUfmHold ? "UFM Hold" : (m.IsLocked ? "Locked" : "Draft"))</td>
+                            <td class="text-end cms-no-print">
+                                @using (Html.BeginForm("ModerateMark", "Home", new { area = "Exams", markId = m.MarkId, examCycleId = m.ExamCycleId }, FormMethod.Post, new { @class = "d-inline-flex gap-1 align-items-center" }))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <input type="number" step="0.5" min="0" max="@m.MaxMarks" name="RevisedMarks" value="@m.MarksObtained.ToString("0.##", CultureInfo.InvariantCulture)" class="form-control form-control-sm border-secondary" style="width: 75px;" />
+                                    <input type="hidden" name="ModerationType" value="Moderation" />
+                                    <input type="text" name="Reason" value="Exam moderation" class="form-control form-control-sm border-secondary" style="width: 110px;" />
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">Moderate</button>
+                                }
+                            </td>
                         </tr>
                     }
                 </tbody>
@@ -216,4 +377,30 @@ else
             </table>
         </div>
     </section>
+
+    if (Model.Analytics != null && Model.Analytics.SubjectAnalytics.Count > 0)
+    {
+        <section class="cms-solid-panel p-3 mt-3">
+            <h2 class="h6 fw-bold cms-ink-primary mb-2">Subject-Wise Result Analytics</h2>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th>Course</th><th class="text-end">Appeared</th><th class="text-end">Passed</th><th class="text-end">Backlogs</th><th class="text-end">Pass %</th><th class="text-end">Avg Marks</th><th class="text-end">Highest</th></tr></thead>
+                    <tbody>
+                        @foreach (var sa in Model.Analytics.SubjectAnalytics)
+                        {
+                            <tr>
+                                <td><span class="font-monospace small fw-semibold">@sa.CourseCode</span> - @sa.CourseTitle</td>
+                                <td class="text-end">@sa.AppearedCount</td>
+                                <td class="text-end">@sa.PassedCount</td>
+                                <td class="text-end">@sa.BacklogCount</td>
+                                <td class="text-end fw-semibold">@sa.PassPercent.ToString("N2", CultureInfo.InvariantCulture)%</td>
+                                <td class="text-end">@sa.AverageWeightedMarks.ToString("N2", CultureInfo.InvariantCulture)</td>
+                                <td class="text-end">@sa.HighestWeightedMarks.ToString("N2", CultureInfo.InvariantCulture)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
 }

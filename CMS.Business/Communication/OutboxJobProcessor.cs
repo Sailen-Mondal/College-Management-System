@@ -54,7 +54,9 @@ namespace CMS.Business.Communication
             ArgumentNullException.ThrowIfNull(job);
 
             var payload = ParsePayload(job.PayloadJson);
-            var body = !string.IsNullOrWhiteSpace(payload.Body) ? payload.Body : job.PayloadJson;
+            var body = !string.IsNullOrWhiteSpace(payload.Body)
+                ? payload.Body
+                : FormatFallbackBody(job.Subject, job.JobType, job.PayloadJson);
             var channel = (job.Channel ?? NotificationChannels.Email).Trim().ToUpperInvariant();
 
             switch (channel)
@@ -153,6 +155,42 @@ namespace CMS.Business.Communication
             {
                 return new OutboxMessagePayload { Body = payloadJson };
             }
+        }
+
+        private static string FormatFallbackBody(string? subject, string? jobType, string? payloadJson)
+        {
+            if (string.IsNullOrWhiteSpace(payloadJson))
+            {
+                return subject ?? $"CMS Notification ({jobType})";
+            }
+
+            try
+            {
+                using var doc = JsonDocument.Parse(payloadJson);
+                if (doc.RootElement.ValueKind == JsonValueKind.Object)
+                {
+                    var parts = new List<string>();
+                    foreach (var prop in doc.RootElement.EnumerateObject())
+                    {
+                        if (prop.Value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
+                        {
+                            continue;
+                        }
+                        parts.Add($"{prop.Name}: {prop.Value}");
+                    }
+
+                    if (parts.Count > 0)
+                    {
+                        return $"{subject ?? jobType ?? "Notification"} - {string.Join(", ", parts)}";
+                    }
+                }
+            }
+            catch (JsonException)
+            {
+                // Return raw text if not JSON.
+            }
+
+            return payloadJson;
         }
     }
 

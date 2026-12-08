@@ -3,22 +3,28 @@
 // Purpose: Composition root for CMS.Api (.NET 10 Web API) wiring security, Serilog, Swagger, HealthChecks, and 14 modules.
 
 using System.Text;
+using System.Threading.RateLimiting;
 using CMS.Api.Health;
 using CMS.Api.Middleware;
 using CMS.Api.Modules;
 using CMS.Api.Security;
 using CMS.Business.Common;
+using CMS.DataAccess.Auth;
 using CMS.DataAccess.Core;
 using CMS.Models.Common;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
+if (!builder.Environment.IsEnvironment("Testing"))
+{
+    builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
+}
 
 builder.Host.UseSerilog((context, services, loggerConfiguration) =>
     loggerConfiguration
@@ -89,12 +95,83 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(effectiveKey)),
             ClockSkew = TimeSpan.FromSeconds(15)
         };
+
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var sid = context.Principal?.FindFirst(SecurityConstants.OwinSessionIdClaim)?.Value;
+                if (string.IsNullOrWhiteSpace(sid))
+                {
+                    return;
+                }
+
+                var authRepo = context.HttpContext.RequestServices.GetService<IAuthRepository>();
+                if (authRepo == null)
+                {
+                    return;
+                }
+
+                try
+                {
+                    var session = await authRepo.GetSessionByIdAsync(sid, context.HttpContext.RequestAborted)
+                        .ConfigureAwait(false);
+                    if (session != null && (session.IsRevoked || session.RevokedAtUtc.HasValue))
+                    {
+                        context.Fail("Session has been revoked.");
+                    }
+                    else if (session == null && builder.Environment.IsProduction())
+                    {
+                        context.Fail("Active session not found.");
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch
+                {
+                    if (builder.Environment.IsProduction())
+                    {
+                        context.Fail("Unable to verify active session state.");
+                    }
+                }
+            }
+        };
     });
 
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("RequireAdminStaff", policy =>
         policy.RequireRole(SecurityConstants.SUPER_ADMIN, SecurityConstants.PRINCIPAL, SecurityConstants.REGISTRAR));
+});
+
+var configuredCorsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
+    ?? new[] { "https://localhost:44380", "http://localhost:54380" };
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("CmsWebOrigin", policy =>
+        policy.WithOrigins(configuredCorsOrigins)
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials());
+});
+
+var authPermitLimit = builder.Environment.IsEnvironment("Testing") ? 500 : 20;
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("auth", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = authPermitLimit,
+                Window = TimeSpan.FromMinutes(1),
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0
+            }));
 });
 
 builder.Services.AddHealthChecks()
@@ -132,9 +209,12 @@ if (!app.Environment.IsProduction())
 
 if (app.Environment.IsProduction() || app.Environment.IsStaging())
 {
+    app.UseHsts();
     app.UseHttpsRedirection();
 }
 
+app.UseCors("CmsWebOrigin");
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 

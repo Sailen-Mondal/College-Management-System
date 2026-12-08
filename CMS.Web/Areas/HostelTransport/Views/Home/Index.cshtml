@@ -78,6 +78,53 @@
                 <button type="submit" class="btn btn-sm btn-primary w-100">Allocate Bed</button>
             </div>
         }
+        <hr class="my-3" />
+        <div class="row g-3">
+            <div class="col-md-6">
+                <details>
+                    <summary class="small fw-semibold cms-ink-primary" style="cursor: pointer;">+ Add / Update Hostel Building</summary>
+                    @using (Html.BeginForm("SaveHostel", "Home", new { area = "HostelTransport", academicYearId = yearVal }, FormMethod.Post, new { @class = "row g-2 mt-2" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <div class="col-4"><input name="HostelCode" class="form-control form-control-sm border-secondary" placeholder="HST-B2" required /></div>
+                        <div class="col-5"><input name="HostelName" class="form-control form-control-sm border-secondary" placeholder="Hostel Name" required /></div>
+                        <div class="col-3">
+                            <select name="HostelType" class="form-select form-select-sm border-secondary">
+                                @foreach (var ht in CMS.Models.HostelTransport.HostelTransportConstants.HostelTypes) { <option value="@ht">@ht</option> }
+                            </select>
+                        </div>
+                        <div class="col-4"><input name="WardenName" class="form-control form-control-sm border-secondary" placeholder="Warden Name" required /></div>
+                        <div class="col-4"><input name="ContactPhone" class="form-control form-control-sm border-secondary" placeholder="+919830011223" required /></div>
+                        <div class="col-2"><input name="MonthlyHostelFeeInr" type="number" step="100" value="4500" class="form-control form-control-sm border-secondary" title="Rent INR" /></div>
+                        <div class="col-2"><input name="MonthlyMessFeeInr" type="number" step="100" value="3200" class="form-control form-control-sm border-secondary" title="Mess INR" /></div>
+                        <div class="col-12 text-end"><button type="submit" class="btn btn-sm btn-outline-primary">Save Hostel</button></div>
+                    }
+                </details>
+            </div>
+            <div class="col-md-6">
+                <details>
+                    <summary class="small fw-semibold cms-ink-primary" style="cursor: pointer;">+ Add / Update Hostel Room</summary>
+                    @using (Html.BeginForm("SaveHostelRoom", "Home", new { area = "HostelTransport", academicYearId = yearVal }, FormMethod.Post, new { @class = "row g-2 mt-2" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <div class="col-4">
+                            <select name="HostelId" class="form-select form-select-sm border-secondary" required>
+                                @foreach (var h in Model.Hostels) { <option value="@h.HostelId">@h.HostelCode - @h.HostelName</option> }
+                            </select>
+                        </div>
+                        <div class="col-4"><input name="BlockName" class="form-control form-control-sm border-secondary" value="Block A" required /></div>
+                        <div class="col-4"><input name="RoomNumber" class="form-control form-control-sm border-secondary" placeholder="201" required /></div>
+                        <div class="col-4">
+                            <select name="RoomType" class="form-select form-select-sm border-secondary">
+                                @foreach (var rt in CMS.Models.HostelTransport.HostelTransportConstants.RoomTypes) { <option value="@rt">@rt</option> }
+                            </select>
+                        </div>
+                        <div class="col-4"><input name="BedCapacity" type="number" min="1" max="12" value="2" class="form-control form-control-sm border-secondary" title="Bed Capacity" /></div>
+                        <div class="col-4"><button type="submit" class="btn btn-sm btn-outline-primary w-100">Save Room</button></div>
+                    }
+                </details>
+            </div>
+        </div>
     </section>
 
     <section class="cms-solid-panel p-3 mb-3">
@@ -246,6 +293,60 @@ else
                 <button type="submit" class="btn btn-sm btn-primary w-100">Assign Pass</button>
             </div>
         }
+        <hr class="my-3" />
+        <div class="row g-3">
+            <div class="col-md-4">
+                <details>
+                    <summary class="small fw-semibold cms-ink-primary" style="cursor: pointer;">+ Add Transport Route</summary>
+                    @using (Html.BeginForm("SaveRoute", "Home", new { area = "HostelTransport", academicYearId = yearVal }, FormMethod.Post, new { @class = "row g-2 mt-2" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <div class="col-4"><input name="RouteCode" class="form-control form-control-sm border-secondary" placeholder="RT-04" required /></div>
+                        <div class="col-8"><input name="RouteName" class="form-control form-control-sm border-secondary" placeholder="Route Name" required /></div>
+                        <div class="col-6"><input name="StartPoint" class="form-control form-control-sm border-secondary" placeholder="Start Point" required /></div>
+                        <div class="col-6"><input name="DefaultTermFeeInr" type="number" value="12000" class="form-control form-control-sm border-secondary" title="Fee INR" /></div>
+                        <div class="col-12"><button type="submit" class="btn btn-sm btn-outline-primary w-100">Save Route</button></div>
+                    }
+                </details>
+            </div>
+            <div class="col-md-4">
+                <details>
+                    <summary class="small fw-semibold cms-ink-primary" style="cursor: pointer;">+ Add Route Stop</summary>
+                    @using (Html.BeginForm("SaveStop", "Home", new { area = "HostelTransport", academicYearId = yearVal }, FormMethod.Post, new { @class = "row g-2 mt-2" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <div class="col-6">
+                            <select name="RouteId" class="form-select form-select-sm border-secondary" required>
+                                @foreach (var r in Model.Routes) { <option value="@r.RouteId">@r.RouteCode</option> }
+                            </select>
+                        </div>
+                        <div class="col-6"><input name="StopName" class="form-control form-control-sm border-secondary" placeholder="Stop Name" required /></div>
+                        <div class="col-4"><input name="PickupTimeLabel" class="form-control form-control-sm border-secondary" value="08:00 AM" required /></div>
+                        <div class="col-4"><input name="TermFeeInr" type="number" value="10000" class="form-control form-control-sm border-secondary" title="Fee INR" /></div>
+                        <div class="col-4"><button type="submit" class="btn btn-sm btn-outline-primary w-100">Save</button></div>
+                    }
+                </details>
+            </div>
+            <div class="col-md-4">
+                <details>
+                    <summary class="small fw-semibold cms-ink-primary" style="cursor: pointer;">+ Add Transport Vehicle</summary>
+                    @using (Html.BeginForm("SaveVehicle", "Home", new { area = "HostelTransport", academicYearId = yearVal }, FormMethod.Post, new { @class = "row g-2 mt-2" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <div class="col-6">
+                            <select name="RouteId" class="form-select form-select-sm border-secondary" required>
+                                @foreach (var r in Model.Routes) { <option value="@r.RouteId">@r.RouteCode</option> }
+                            </select>
+                        </div>
+                        <div class="col-6"><input name="RegistrationNo" class="form-control form-control-sm border-secondary" placeholder="WB-02-AB-1234" required /></div>
+                        <div class="col-4"><input name="SeatCapacity" type="number" value="42" class="form-control form-control-sm border-secondary" title="Seats" /></div>
+                        <div class="col-4"><input name="DriverName" class="form-control form-control-sm border-secondary" placeholder="Driver Name" required /></div>
+                        <div class="col-4"><input name="DriverPhone" class="form-control form-control-sm border-secondary" placeholder="Phone" required /></div>
+                        <div class="col-12"><button type="submit" class="btn btn-sm btn-outline-primary w-100">Save Vehicle</button></div>
+                    }
+                </details>
+            </div>
+        </div>
     </section>
 
     <section class="cms-solid-panel p-3">

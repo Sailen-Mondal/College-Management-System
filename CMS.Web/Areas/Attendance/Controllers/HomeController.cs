@@ -33,14 +33,22 @@ namespace CMS.Web.Areas.Attendance.Controllers
             string tab = "rollcall",
             long? academicYearId = null,
             long? timetableEntryId = null,
-            DateTime? attendanceDate = null)
+            DateTime? attendanceDate = null,
+            int? yearNumber = null,
+            int? monthNumber = null)
         {
+            DateTime istNow = DateTime.UtcNow.AddMinutes(330);
+            int effYear = yearNumber.HasValue && yearNumber.Value >= 2000 && yearNumber.Value <= 2100 ? yearNumber.Value : istNow.Year;
+            int effMonth = monthNumber.HasValue && monthNumber.Value >= 1 && monthNumber.Value <= 12 ? monthNumber.Value : istNow.Month;
+
             AttendanceWorkspaceViewModel model = new AttendanceWorkspaceViewModel
             {
                 ActiveTab = string.IsNullOrWhiteSpace(tab) ? "rollcall" : tab.Trim().ToLowerInvariant(),
                 SelectedAcademicYearId = academicYearId,
                 SelectedTimetableEntryId = timetableEntryId,
-                SelectedDate = (attendanceDate ?? DateTime.UtcNow).Date,
+                SelectedDate = (attendanceDate ?? istNow).Date,
+                SelectedYear = effYear,
+                SelectedMonth = effMonth,
                 StatusMessage = TempData["StatusMessage"] as string ?? string.Empty,
                 ErrorMessage = TempData["ErrorMessage"] as string ?? string.Empty
             };
@@ -65,8 +73,11 @@ namespace CMS.Web.Areas.Attendance.Controllers
                     : Task.FromResult(new List<ExamAttendanceEligibilityDto>());
                 Task<List<CondonationRequestDto>> condTask = GetApiAsync<List<CondonationRequestDto>>(AttendanceApi + "/condonations?academicYearId=" + yearId);
                 Task<List<BiometricPunchLogDto>> bioTask = GetApiAsync<List<BiometricPunchLogDto>>(AttendanceApi + "/biometric/logs?maxRows=50");
+                Task<List<MonthlyRegisterEntryDto>> monthlyTask = yearId > 0
+                    ? GetApiAsync<List<MonthlyRegisterEntryDto>>(string.Format(CultureInfo.InvariantCulture, "{0}/monthly-register?academicYearId={1}&yearNumber={2}&monthNumber={3}", AttendanceApi, yearId, effYear, effMonth))
+                    : Task.FromResult(new List<MonthlyRegisterEntryDto>());
 
-                await Task.WhenAll(entriesTask, sessionsTask, shortageTask, absenteesTask, eligTask, condTask, bioTask).ConfigureAwait(false);
+                await Task.WhenAll(entriesTask, sessionsTask, shortageTask, absenteesTask, eligTask, condTask, bioTask, monthlyTask).ConfigureAwait(false);
 
                 model.TimetableEntries = entriesTask.Result ?? new List<TimetableEntryDto>();
                 model.Sessions = sessionsTask.Result ?? new List<AttendanceSessionSummaryDto>();
@@ -75,6 +86,7 @@ namespace CMS.Web.Areas.Attendance.Controllers
                 model.EligibilitySummary = eligTask.Result ?? new List<ExamAttendanceEligibilityDto>();
                 model.Condonations = condTask.Result ?? new List<CondonationRequestDto>();
                 model.BiometricLogs = bioTask.Result ?? new List<BiometricPunchLogDto>();
+                model.MonthlyRegister = monthlyTask.Result ?? new List<MonthlyRegisterEntryDto>();
 
                 if (!model.SelectedTimetableEntryId.HasValue && model.TimetableEntries.Count > 0)
                 {
@@ -89,6 +101,24 @@ namespace CMS.Web.Areas.Attendance.Controllers
                         model.Roster = await GetApiAsync<List<StudentRosterItemDto>>(
                             AttendanceApi + "/roster?academicYearId=" + yearId + "&sectionId=" + chosen.SectionId + "&labBatchCode=" + HttpUtility.UrlEncode(chosen.LabBatchCode))
                             .ConfigureAwait(false) ?? new List<StudentRosterItemDto>();
+                    }
+
+                    AttendanceSessionSummaryDto existingSession = model.Sessions.FirstOrDefault(s =>
+                        s.TimetableEntryId == model.SelectedTimetableEntryId.Value
+                        && s.AttendanceDate.Date == model.SelectedDate.Date);
+                    if (existingSession != null)
+                    {
+                        try
+                        {
+                            AttendanceSessionDetailDto detail = await GetApiAsync<AttendanceSessionDetailDto>(AttendanceApi + "/sessions/" + existingSession.SessionId).ConfigureAwait(false);
+                            if (detail != null && detail.Records != null)
+                            {
+                                model.SavedMarkings = detail.Records.ToDictionary(r => r.StudentId, r => r);
+                            }
+                        }
+                        catch
+                        {
+                        }
                     }
                 }
 
@@ -150,6 +180,32 @@ namespace CMS.Web.Areas.Attendance.Controllers
             }
 
             return RedirectToAction("Index", new { tab = "rollcall", academicYearId, timetableEntryId, attendanceDate = attendanceDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> SubmitCondonation(CreateCondonationRequest request)
+        {
+            try
+            {
+                string json = JsonConvert.SerializeObject(request);
+                using (HttpRequestMessage req = new HttpRequestMessage(HttpMethod.Post, AttendanceApi + "/condonations"))
+                {
+                    req.Content = new StringContent(json, Encoding.UTF8, "application/json");
+                    HttpResponseMessage resp = await CmsApiClientFactory.Instance.SendAsync(req).ConfigureAwait(false);
+                    string body = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    ApiEnvelope<long> env = JsonConvert.DeserializeObject<ApiEnvelope<long>>(body);
+                    TempData[resp.IsSuccessStatusCode ? "StatusMessage" : "ErrorMessage"] = resp.IsSuccessStatusCode
+                        ? "Condonation request submitted."
+                        : (env?.Error?.Detail ?? "Condonation request failed.");
+                }
+            }
+            catch (Exception ex)
+            {
+                TempData["ErrorMessage"] = "Condonation error: " + ex.Message;
+            }
+
+            return RedirectToAction("Index", new { tab = "eligibility", academicYearId = request?.AcademicYearId });
         }
 
         [HttpPost]

@@ -321,6 +321,71 @@ namespace CMS.Tests.Communication
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.UpdateEventStatusAsync(4, AcademicEventStatuses.Cancelled));
         }
 
+        [Fact]
+        public async Task CommunicationServices_NoticeListInAppAndHelpdeskAndFallbackEmail_WorkCorrectly()
+        {
+            var noticeRepo = new Mock<INoticeRepository>();
+            noticeRepo.Setup(r => r.ListNoticesAsync(It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<long?>(), It.IsAny<string?>(), It.IsAny<long?>(), It.IsAny<long?>(), It.IsAny<string?>(), It.IsAny<bool>(), It.IsAny<bool>(), It.IsAny<string?>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[] { new NoticeDto { NoticeId = 1, Title = "Circular 1", Status = NoticeStatuses.Published } });
+            var adminCtx = CreateUserContext(1, "admin", new[] { SecurityConstants.SUPER_ADMIN });
+            var noticeSvc = new NoticeService(noticeRepo.Object, currentUser: adminCtx.Object);
+            var list = await noticeSvc.ListNoticesAsync();
+            Assert.Single(list);
+
+            var inAppRepo = new Mock<IInAppNotificationRepository>();
+            inAppRepo.Setup(r => r.CreateForUserAsync(9, "Alert", "Body", InAppNotificationCategories.Fee, "/Fees", null, "corr-unit-test", It.IsAny<CancellationToken>())).ReturnsAsync(101L);
+            inAppRepo.Setup(r => r.BroadcastAsync("STUDENT", null, "Campus Alert", "Msg", InAppNotificationCategories.System, "/Portal", "corr-unit-test", It.IsAny<CancellationToken>())).ReturnsAsync(25);
+            inAppRepo.Setup(r => r.ListByUserAsync(1, null, null, 50, It.IsAny<CancellationToken>())).ReturnsAsync(new[] { new InAppNotificationDto { InAppNotificationId = 10, UserId = 1, Title = "Hi" } });
+            inAppRepo.Setup(r => r.GetUnreadCountAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(3);
+            inAppRepo.Setup(r => r.GetByIdAsync(10, It.IsAny<CancellationToken>())).ReturnsAsync(new InAppNotificationDto { InAppNotificationId = 10, UserId = 1 });
+            inAppRepo.Setup(r => r.MarkReadAsync(1, 10, It.IsAny<CancellationToken>())).ReturnsAsync(1);
+            inAppRepo.Setup(r => r.MarkReadAsync(1, null, It.IsAny<CancellationToken>())).ReturnsAsync(3);
+
+            var inAppSvc = new InAppNotificationService(inAppRepo.Object, adminCtx.Object);
+            Assert.Equal(1, await inAppSvc.CreateNotificationAsync(new CreateInAppNotificationRequest { UserId = 9, Title = "Alert", Message = "Body", Category = InAppNotificationCategories.Fee, LinkUrl = "/Fees" }));
+            Assert.Equal(25, await inAppSvc.CreateNotificationAsync(new CreateInAppNotificationRequest { TargetRoleCode = "STUDENT", Title = "Campus Alert", Message = "Msg", Category = InAppNotificationCategories.System, LinkUrl = "/Portal" }));
+            Assert.Single(await inAppSvc.ListMyNotificationsAsync());
+            Assert.Equal(3, await inAppSvc.GetMyUnreadCountAsync());
+            Assert.Equal(1, await inAppSvc.MarkAsReadAsync(10));
+            Assert.Equal(3, await inAppSvc.MarkAllAsReadAsync());
+
+            var helpRepo = new Mock<IHelpdeskRepository>();
+            helpRepo.Setup(r => r.CreateTicketAsync(1, "admin", SecurityConstants.SUPER_ADMIN, It.IsAny<CreateHelpdeskTicketRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(44L);
+            helpRepo.Setup(r => r.ListTicketsAsync(It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<long?>(), It.IsAny<long?>(), It.IsAny<long?>(), It.IsAny<long?>(), It.IsAny<long?>(), It.IsAny<long?>(), It.IsAny<string?>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[] { new HelpdeskTicketDto { TicketId = 44, Subject = "Fee Receipt Issue", Status = HelpdeskStatuses.Open, RaisedByUserId = 1 } });
+            helpRepo.Setup(r => r.GetTicketByIdAsync(44, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new HelpdeskTicketDto { TicketId = 44, Subject = "Fee Receipt Issue", Status = HelpdeskStatuses.Open, RaisedByUserId = 1 });
+            helpRepo.Setup(r => r.ListCommentsAsync(44, true, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(Array.Empty<HelpdeskTicketCommentDto>());
+            helpRepo.Setup(r => r.AddCommentAsync(44, 1, "admin", SecurityConstants.SUPER_ADMIN, "Checking ledger", false, It.IsAny<CancellationToken>())).ReturnsAsync(501L);
+            helpRepo.Setup(r => r.UpdateTicketStatusAsync(44, HelpdeskStatuses.Resolved, 1L, "admin", "Fixed", It.IsAny<CancellationToken>())).ReturnsAsync(1);
+
+            var helpSvc = new HelpdeskService(helpRepo.Object, inAppRepo.Object, adminCtx.Object);
+            Assert.Equal(44L, await helpSvc.CreateTicketAsync(new CreateHelpdeskTicketRequest { Subject = "Fee Receipt Issue", Description = "Receipt missing", Category = HelpdeskCategories.Fee, Priority = HelpdeskPriorities.High }));
+            Assert.Single(await helpSvc.ListTicketsAsync());
+            var detail = await helpSvc.GetTicketDetailAsync(44L);
+            Assert.Equal(44L, detail.Ticket.TicketId);
+            Assert.Equal(501L, await helpSvc.AddCommentAsync(44L, new AddHelpdeskCommentRequest { CommentText = "Checking ledger" }));
+            Assert.Equal(1, await helpSvc.UpdateTicketStatusAsync(44L, new UpdateHelpdeskTicketStatusRequest { NewStatus = HelpdeskStatuses.Resolved, AssignedToUserId = 1L, AssignedToName = "admin", ResolutionNotes = "Fixed" }));
+
+            var emailSender = new Mock<IEmailChannelSender>();
+            var processor = new OutboxJobProcessor(emailSender.Object, new Mock<ISmsChannelSender>().Object);
+            await processor.ProcessJobAsync(new OutboxJobDto
+            {
+                OutboxJobId = 99,
+                JobType = "FEE_RECEIPT",
+                Channel = NotificationChannels.Email,
+                Recipient = "rahul@vitmkolkata.edu.in",
+                Subject = "Fee Receipt",
+                PayloadJson = "{\"receiptNo\":\"REC-1\",\"amountInr\":5000}"
+            });
+            emailSender.Verify(e => e.SendAsync(
+                "rahul@vitmkolkata.edu.in",
+                "Fee Receipt",
+                It.Is<string>(s => s.Contains("receiptNo") && s.Contains("REC-1")),
+                It.IsAny<CancellationToken>()), Times.Once);
+        }
+
         private static Mock<ICurrentUserContext> CreateUserContext(long userId, string username, string[] roles, long? departmentId = null)
         {
             var mock = new Mock<ICurrentUserContext>();

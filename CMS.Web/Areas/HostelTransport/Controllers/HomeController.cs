@@ -81,6 +81,22 @@ namespace CMS.Web.Areas.HostelTransport.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        public async Task<ActionResult> SaveHostel(UpsertHostelRequest request, long? academicYearId)
+        {
+            await PostActionAsync(HtApi + "/hostels", request, "Hostel master saved.").ConfigureAwait(false);
+            return RedirectToAction("Index", new { tab = "hostels", academicYearId });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> SaveHostelRoom(UpsertHostelRoomRequest request, long? academicYearId)
+        {
+            await PostActionAsync(HtApi + "/hostel-rooms", request, "Hostel room saved.").ConfigureAwait(false);
+            return RedirectToAction("Index", new { tab = "hostels", academicYearId });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<ActionResult> AllocateHostelBed(AllocateHostelBedRequest request)
         {
             await PostActionAsync(HtApi + "/hostel-allocations", request, "Hostel bed allocated.").ConfigureAwait(false);
@@ -101,6 +117,30 @@ namespace CMS.Web.Areas.HostelTransport.Controllers
         {
             await PostActionAsync(HtApi + "/hostel-charges/generate", request, "Monthly hostel and mess charges generated.").ConfigureAwait(false);
             return RedirectToAction("Index", new { tab = "charges", academicYearId = request.AcademicYearId });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> SaveRoute(UpsertTransportRouteRequest request, long? academicYearId)
+        {
+            await PostActionAsync(HtApi + "/routes", request, "Transport route saved.").ConfigureAwait(false);
+            return RedirectToAction("Index", new { tab = "transport", academicYearId });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> SaveStop(UpsertTransportStopRequest request, long? academicYearId)
+        {
+            await PostActionAsync(HtApi + "/stops", request, "Transport stop saved.").ConfigureAwait(false);
+            return RedirectToAction("Index", new { tab = "transport", academicYearId });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> SaveVehicle(UpsertTransportVehicleRequest request, long? academicYearId)
+        {
+            await PostActionAsync(HtApi + "/vehicles", request, "Transport vehicle saved.").ConfigureAwait(false);
+            return RedirectToAction("Index", new { tab = "transport", academicYearId });
         }
 
         [HttpPost]

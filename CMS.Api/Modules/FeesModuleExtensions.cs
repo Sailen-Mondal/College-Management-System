@@ -18,10 +18,23 @@ namespace CMS.Api.Modules
             IConfiguration? configuration = null)
         {
             ArgumentNullException.ThrowIfNull(services);
-            if (configuration != null)
-            {
-                services.Configure<FeeOptions>(configuration.GetSection(FeeOptions.SectionName));
-            }
+            services.AddOptions<FeeOptions>()
+                .Configure<IHostEnvironment>((options, env) =>
+                {
+                    configuration?.GetSection(FeeOptions.SectionName).Bind(options);
+                    options.AllowNonProdFallbackSecret = !env.IsProduction();
+
+                    if (env.IsProduction())
+                    {
+                        var isInvalid = string.IsNullOrWhiteSpace(options.WebhookSecret)
+                            || options.WebhookSecret.StartsWith("REPLACE_", StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(options.WebhookSecret, "CMS_Dev_Webhook_Hmac_Secret", StringComparison.Ordinal);
+                        if (isInvalid)
+                        {
+                            throw new InvalidOperationException("Fees:WebhookSecret must be explicitly configured in Production.");
+                        }
+                    }
+                });
 
             services.AddScoped<IFeeRepository, SqlFeeRepository>();
             services.AddScoped<FeeService>();

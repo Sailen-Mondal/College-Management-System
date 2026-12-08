@@ -104,14 +104,14 @@ BEGIN
 
     IF @IsActive = 1
     BEGIN
-        -- 1. Faculty clash check
+        -- 1. Faculty clash check (across concurrent odd/even semesters)
         IF EXISTS (
             SELECT 1
             FROM [tt].[TimetableEntries] AS te WITH (UPDLOCK, HOLDLOCK)
             INNER JOIN [tt].[PeriodSlots] AS ps ON ps.[PeriodSlotId] = te.[PeriodSlotId]
             WHERE te.[IsActive] = 1
               AND te.[AcademicYearId] = @AcademicYearId
-              AND te.[SemesterNumber] = @SemesterNumber
+              AND (te.[SemesterNumber] % 2) = (@SemesterNumber % 2)
               AND te.[DayOfWeek] = @DayOfWeek
               AND ps.[StartTime] < @SlotEndTime
               AND ps.[EndTime] > @SlotStartTime
@@ -125,14 +125,14 @@ BEGIN
             THROW 50111, N'Faculty clash: selected faculty is already scheduled in an overlapping period slot.', 1;
         END;
 
-        -- 2. Room clash check
+        -- 2. Room clash check (across concurrent odd/even semesters)
         IF EXISTS (
             SELECT 1
             FROM [tt].[TimetableEntries] AS te WITH (UPDLOCK, HOLDLOCK)
             INNER JOIN [tt].[PeriodSlots] AS ps ON ps.[PeriodSlotId] = te.[PeriodSlotId]
             WHERE te.[IsActive] = 1
               AND te.[AcademicYearId] = @AcademicYearId
-              AND te.[SemesterNumber] = @SemesterNumber
+              AND (te.[SemesterNumber] % 2) = (@SemesterNumber % 2)
               AND te.[DayOfWeek] = @DayOfWeek
               AND ps.[StartTime] < @SlotEndTime
               AND ps.[EndTime] > @SlotStartTime

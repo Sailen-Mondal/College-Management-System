@@ -12,7 +12,10 @@
     long? exportTargetId = viewType == "faculty"
         ? Model.SelectedFacultyId
         : (viewType == "room" ? Model.SelectedRoomId : Model.SelectedSectionId);
-    var days = new int[] { 1, 2, 3, 4, 5, 6 };
+    bool hasDay7 = Model.Entries.Any(e => e.DayOfWeek == 7)
+        || Model.AllEntries.Any(e => e.DayOfWeek == 7)
+        || Model.PeriodSlots.Any(ps => !string.IsNullOrWhiteSpace(ps.WorkingDaysCsv) && ps.WorkingDaysCsv.Split(',').Contains("7"));
+    var days = hasDay7 ? new int[] { 1, 2, 3, 4, 5, 6, 7 } : new int[] { 1, 2, 3, 4, 5, 6 };
 }
 
 @section styles {
@@ -373,6 +376,7 @@ else if (tab == "schedule")
             @using (Html.BeginForm("SaveEntry", "Home", new { area = "Timetable" }, FormMethod.Post))
             {
                 @Html.AntiForgeryToken()
+                <input type="hidden" id="SchedEntryId" name="TimetableEntryId" value="" />
                 <div class="row g-3">
                     <div class="col-6 col-md-2">
                         <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="SchedYearId">Academic Year</label>
@@ -435,9 +439,9 @@ else if (tab == "schedule")
                     <div class="col-4 col-md-2">
                         <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="SchedDay">Day</label>
                         <select id="SchedDay" name="DayOfWeek" class="form-select form-select-sm cms-input-solid" required>
-                            @foreach (var d in days)
+                            @for (int dNum = 1; dNum <= 7; dNum++)
                             {
-                                <option value="@d">@TimetableEntityConstants.GetDayName(d)</option>
+                                <option value="@dNum">@TimetableEntityConstants.GetDayName(dNum)</option>
                             }
                         </select>
                     </div>
@@ -496,6 +500,7 @@ else if (tab == "schedule")
                         <th scope="col" class="text-nowrap">Batch / Elective</th>
                         <th scope="col">Faculty</th>
                         <th scope="col" class="text-nowrap">Room</th>
+                        <th scope="col" class="text-end text-nowrap cms-no-print">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -513,11 +518,36 @@ else if (tab == "schedule")
                             </td>
                             <td class="small fw-medium cms-ink-primary text-nowrap">@e.FacultyName</td>
                             <td class="text-nowrap"><span class="cms-tt-tag">@e.RoomCode</span></td>
+                            <td class="text-end text-nowrap cms-no-print">
+                                <button type="button"
+                                        class="btn btn-sm btn-light border cms-ink-primary cms-tt-action-btn cms-edit-entry-btn"
+                                        data-id="@e.TimetableEntryId"
+                                        data-year="@e.AcademicYearId"
+                                        data-sem="@e.SemesterNumber"
+                                        data-section="@e.SectionId"
+                                        data-course="@e.CourseId"
+                                        data-faculty="@e.FacultyId"
+                                        data-room="@e.RoomId"
+                                        data-slot="@e.PeriodSlotId"
+                                        data-day="@e.DayOfWeek"
+                                        data-type="@e.SessionType"
+                                        data-batch="@e.LabBatchCode"
+                                        data-elective="@(e.ElectiveGroupCode ?? "")">
+                                    Edit
+                                </button>
+                                @using (Html.BeginForm("ToggleEntryStatus", "Home", new { area = "Timetable" }, FormMethod.Post, new { @class = "d-inline m-0" }))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="timetableEntryId" value="@e.TimetableEntryId" />
+                                    <input type="hidden" name="isActive" value="@(e.IsActive ? "false" : "true")" />
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary cms-tt-action-btn">@(e.IsActive ? "Deactivate" : "Activate")</button>
+                                }
+                            </td>
                         </tr>
                     }
                     @if (Model.AllEntries.Count == 0)
                     {
-                        <tr><td colspan="6" class="text-center cms-ink-muted py-4">No timetable entries scheduled yet.</td></tr>
+                        <tr><td colspan="7" class="text-center cms-ink-muted py-4">No timetable entries scheduled yet.</td></tr>
                     }
                 </tbody>
             </table>
@@ -538,6 +568,7 @@ else if (tab == "periods")
             @using (Html.BeginForm("SavePeriodSlot", "Home", new { area = "Timetable" }, FormMethod.Post))
             {
                 @Html.AntiForgeryToken()
+                <input type="hidden" id="PeriodSlotId" name="PeriodSlotId" value="" />
                 <div class="row g-3">
                     <div class="col-6 col-md-2">
                         <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="SlotCode">Slot Code</label>
@@ -601,6 +632,7 @@ else if (tab == "periods")
                         <th scope="col" class="text-nowrap">Timing</th>
                         <th scope="col" class="text-nowrap">Kind</th>
                         <th scope="col" class="text-nowrap">Working Days</th>
+                        <th scope="col" class="text-end text-nowrap cms-no-print">Edit</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -619,11 +651,26 @@ else if (tab == "periods")
                                 </span>
                             </td>
                             <td class="small font-monospace cms-ink-muted text-nowrap">@ps.WorkingDaysCsv</td>
+                            <td class="text-end cms-no-print">
+                                <button type="button"
+                                        class="btn btn-sm btn-light border cms-ink-primary cms-tt-action-btn cms-edit-period-btn"
+                                        data-id="@ps.PeriodSlotId"
+                                        data-code="@ps.SlotCode"
+                                        data-name="@ps.SlotName"
+                                        data-shift="@ps.ShiftName"
+                                        data-order="@ps.PeriodNumber"
+                                        data-start="@ps.StartTime.ToString("hh\\:mm", CultureInfo.InvariantCulture)"
+                                        data-end="@ps.EndTime.ToString("hh\\:mm", CultureInfo.InvariantCulture)"
+                                        data-days="@ps.WorkingDaysCsv"
+                                        data-break="@(ps.IsBreak ? "true" : "false")">
+                                    Edit
+                                </button>
+                            </td>
                         </tr>
                     }
                     @if (Model.PeriodSlots.Count == 0)
                     {
-                        <tr><td colspan="7" class="text-center cms-ink-muted py-4">No period slots configured.</td></tr>
+                        <tr><td colspan="8" class="text-center cms-ink-muted py-4">No period slots configured.</td></tr>
                     }
                 </tbody>
             </table>
@@ -644,6 +691,7 @@ else if (tab == "rooms")
             @using (Html.BeginForm("SaveRoom", "Home", new { area = "Timetable" }, FormMethod.Post))
             {
                 @Html.AntiForgeryToken()
+                <input type="hidden" id="RoomId" name="RoomId" value="" />
                 <div class="row g-3">
                     <div class="col-6 col-md-2">
                         <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="RoomCode">Room Code</label>
@@ -726,6 +774,7 @@ else if (tab == "rooms")
                         <th scope="col" class="text-nowrap">Dept</th>
                         <th scope="col" class="text-nowrap">Capacity</th>
                         <th scope="col">Facilities</th>
+                        <th scope="col" class="text-end text-nowrap cms-no-print">Edit</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -744,11 +793,27 @@ else if (tab == "rooms")
                                 @(r.HasComputers ? "PCs" : "")
                                 @(!r.HasProjector && !r.HasComputers ? "-" : "")
                             </td>
+                            <td class="text-end cms-no-print">
+                                <button type="button"
+                                        class="btn btn-sm btn-light border cms-ink-primary cms-tt-action-btn cms-edit-room-btn"
+                                        data-id="@r.RoomId"
+                                        data-code="@r.RoomCode"
+                                        data-name="@r.RoomName"
+                                        data-type="@r.RoomType"
+                                        data-cap="@r.Capacity"
+                                        data-dept="@(r.DepartmentId.HasValue ? r.DepartmentId.Value.ToString(CultureInfo.InvariantCulture) : "")"
+                                        data-bldg="@r.BuildingName"
+                                        data-floor="@(r.FloorLabel ?? "")"
+                                        data-proj="@(r.HasProjector ? "true" : "false")"
+                                        data-pc="@(r.HasComputers ? "true" : "false")">
+                                    Edit
+                                </button>
+                            </td>
                         </tr>
                     }
                     @if (Model.Rooms.Count == 0)
                     {
-                        <tr><td colspan="7" class="text-center cms-ink-muted py-4">No rooms or labs configured.</td></tr>
+                        <tr><td colspan="8" class="text-center cms-ink-muted py-4">No rooms or labs configured.</td></tr>
                     }
                 </tbody>
             </table>
@@ -934,4 +999,103 @@ else
             </table>
         </div>
     </section>
+
+    <section class="cms-solid-panel p-3 mt-3 cms-no-print">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
+            <div>
+                <h2 class="h6 fw-bold cms-ink-primary mb-0">Find Clash-Free Substitute Faculty</h2>
+                <span class="small cms-ink-muted">Query free faculty without timetable conflicts or approved leave on the selected date.</span>
+            </div>
+            @using (Html.BeginForm("Index", "Home", new { area = "Timetable" }, FormMethod.Get, new { @class = "d-flex flex-wrap gap-2 align-items-center m-0" }))
+            {
+                <input type="hidden" name="tab" value="substitutes" />
+                <select name="checkSubEntryId" class="form-select form-select-sm cms-input-solid" required>
+                    @foreach (var e in Model.AllEntries)
+                    {
+                        <option value="@e.TimetableEntryId" @(Model.CheckSubEntryId == e.TimetableEntryId ? "selected" : "")>@TimetableEntityConstants.GetShortDayName(e.DayOfWeek) @e.SlotCode | @e.CourseCode (@e.FacultyName)</option>
+                    }
+                </select>
+                <input type="date" name="checkSubDate" value="@((Model.CheckSubDate ?? DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))" class="form-control form-control-sm cms-input-solid" required />
+                <button type="submit" class="btn btn-sm btn-outline-primary">Check Free Faculty</button>
+            }
+        </div>
+        @if (Model.AvailableSubstitutes.Count > 0)
+        {
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th>Code</th><th>Faculty Name</th><th>Dept</th><th>Designation</th><th>Email</th></tr></thead>
+                    <tbody>
+                        @foreach (var av in Model.AvailableSubstitutes)
+                        {
+                            <tr>
+                                <td class="font-monospace small">@av.EmployeeCode</td>
+                                <td class="fw-semibold">@av.FullName</td>
+                                <td>@av.DepartmentCode</td>
+                                <td>@av.Designation</td>
+                                <td class="small cms-ink-secondary">@av.Email</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
 }
+
+<script>
+(function () {
+    function openCollapse(id) {
+        var el = document.getElementById(id);
+        if (el && typeof bootstrap !== 'undefined' && bootstrap.Collapse) {
+            bootstrap.Collapse.getOrCreateInstance(el).show();
+            el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    }
+    document.querySelectorAll('.cms-edit-entry-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            document.getElementById('SchedEntryId').value = btn.getAttribute('data-id');
+            document.getElementById('SchedYearId').value = btn.getAttribute('data-year');
+            document.getElementById('SchedSem').value = btn.getAttribute('data-sem');
+            document.getElementById('SchedSectionId').value = btn.getAttribute('data-section');
+            document.getElementById('SchedCourseId').value = btn.getAttribute('data-course');
+            document.getElementById('SchedFacultyId').value = btn.getAttribute('data-faculty');
+            document.getElementById('SchedRoomId').value = btn.getAttribute('data-room');
+            document.getElementById('SchedSlotId').value = btn.getAttribute('data-slot');
+            document.getElementById('SchedDay').value = btn.getAttribute('data-day');
+            document.getElementById('SchedSessionType').value = btn.getAttribute('data-type');
+            document.getElementById('SchedLabBatch').value = btn.getAttribute('data-batch');
+            document.getElementById('ElectiveGroupCode').value = btn.getAttribute('data-elective') || '';
+            openCollapse('ttScheduleFormPanel');
+        });
+    });
+    document.querySelectorAll('.cms-edit-period-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            document.getElementById('PeriodSlotId').value = btn.getAttribute('data-id');
+            document.getElementById('SlotCode').value = btn.getAttribute('data-code');
+            document.getElementById('SlotName').value = btn.getAttribute('data-name');
+            document.getElementById('ShiftName').value = btn.getAttribute('data-shift');
+            document.getElementById('PeriodNumber').value = btn.getAttribute('data-order');
+            document.getElementById('StartTime').value = btn.getAttribute('data-start');
+            document.getElementById('EndTime').value = btn.getAttribute('data-end');
+            document.getElementById('WorkingDaysCsv').value = btn.getAttribute('data-days');
+            document.getElementById('IsBreak').checked = btn.getAttribute('data-break') === 'true';
+            openCollapse('ttPeriodFormPanel');
+        });
+    });
+    document.querySelectorAll('.cms-edit-room-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            document.getElementById('RoomId').value = btn.getAttribute('data-id');
+            document.getElementById('RoomCode').value = btn.getAttribute('data-code');
+            document.getElementById('RoomName').value = btn.getAttribute('data-name');
+            document.getElementById('RoomType').value = btn.getAttribute('data-type');
+            document.getElementById('Capacity').value = btn.getAttribute('data-cap');
+            document.getElementById('RoomDeptId').value = btn.getAttribute('data-dept') || '';
+            document.getElementById('BuildingName').value = btn.getAttribute('data-bldg');
+            document.getElementById('FloorLabel').value = btn.getAttribute('data-floor') || '';
+            document.getElementById('HasProjector').checked = btn.getAttribute('data-proj') === 'true';
+            document.getElementById('HasComputers').checked = btn.getAttribute('data-pc') === 'true';
+            openCollapse('ttRoomFormPanel');
+        });
+    });
+})();
+</script>

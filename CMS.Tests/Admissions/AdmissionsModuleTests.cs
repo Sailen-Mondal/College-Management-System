@@ -262,6 +262,31 @@ namespace CMS.Tests.Admissions
         }
 
         [Fact]
+        public async Task AnonymousApplicant_PaymentWithoutOwnershipProof_Returns403Forbidden()
+        {
+            var repo = new Mock<IAdmissionsRepository>();
+
+            using var factory = _baseFactory.WithWebHostBuilder(b =>
+            {
+                b.UseEnvironment("Testing");
+                b.ConfigureServices(s =>
+                {
+                    s.RemoveAll<IAdmissionsRepository>();
+                    s.AddScoped(_ => repo.Object);
+                });
+            });
+
+            using var client = factory.CreateClient();
+            var payResp = await client.PostAsJsonAsync("/api/v1/admissions/applications/5/payment", new RecordApplicationPaymentRequest
+            {
+                PaymentReference = "RZP-ADM-TEST-1"
+            });
+
+            Assert.Equal(HttpStatusCode.Forbidden, payResp.StatusCode);
+            repo.Verify(r => r.RecordPaymentAsync(It.IsAny<long>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
+
+        [Fact]
         public async Task SeededAdmissionCyclesAndAnalytics_LoadFromLocalDb()
         {
             var helper = new SqlHelper(Options.Create(new DatabaseOptions { DefaultConnection = LocalDbConnectionString }));

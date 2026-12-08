@@ -104,7 +104,7 @@ BEGIN
         INNER JOIN [tt].[PeriodSlots] AS ps ON ps.[PeriodSlotId] = te.[PeriodSlotId]
         WHERE te.[IsActive] = 1
           AND te.[AcademicYearId] = @AcademicYearId
-          AND te.[SemesterNumber] = @SemesterNumber
+          AND (te.[SemesterNumber] % 2) = (@SemesterNumber % 2)
           AND te.[DayOfWeek] = @EntryDayOfWeek
           AND te.[FacultyId] = @SubstituteFacultyId
           AND ps.[StartTime] < @SlotEndTime

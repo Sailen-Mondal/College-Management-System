@@ -300,6 +300,8 @@ namespace CMS.Web.Areas.Auth.Controllers
                 return View(model);
             }
 
+            AuthBffHelper.ClearMustChangePasswordClaim(HttpContext);
+
             if (model.IsForcedChange)
             {
                 return RedirectToLocal(model.ReturnUrl);

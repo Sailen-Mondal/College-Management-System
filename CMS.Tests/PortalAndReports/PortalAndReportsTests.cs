@@ -73,6 +73,31 @@ namespace CMS.Tests.PortalAndReports
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.GetDashboardAsync(1002));
             var okDash = await service.GetDashboardAsync();
             Assert.Equal("VITM26CSE001", okDash.Student.EnrolmentNo);
+
+            portalRepo.Setup(p => p.CreateProfileRequestAsync(1001, 77L, It.IsAny<SubmitProfileUpdateRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(15L);
+            portalRepo.Setup(p => p.ListProfileRequestsAsync(1001, null, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[] { new ProfileUpdateRequestDto { RequestId = 15L, StudentId = 1001, Reason = "Phone changed", Status = "Pending" } });
+            var reqId = await service.SubmitProfileRequestAsync(new SubmitProfileUpdateRequest { StudentId = 1001, RequestedMobile = "+919830011229", Reason = "Phone changed" });
+            Assert.Equal(15L, reqId);
+            Assert.Single(await service.ListProfileRequestsAsync(1001));
+
+            var regMock = new Mock<ICurrentUserContext>();
+            regMock.SetupGet(c => c.IsAuthenticated).Returns(true);
+            regMock.SetupGet(c => c.UserId).Returns(3L);
+            regMock.SetupGet(c => c.WardStudentIds).Returns(Array.Empty<long>());
+            regMock.Setup(c => c.HasAnyRole(It.IsAny<string[]>())).Returns(true);
+            portalRepo.Setup(p => p.ReviewProfileRequestAsync(15L, "Approved", 3L, "Verified", It.IsAny<CancellationToken>())).ReturnsAsync(1);
+            var regService = new PortalService(
+                portalRepo.Object,
+                stuRepo.Object,
+                new Mock<ITimetableRepository>().Object,
+                new Mock<IAttendanceEligibilityReader>().Object,
+                new Mock<IExamRepository>().Object,
+                new Mock<IFeeRepository>().Object,
+                new Mock<ILibraryRepository>().Object,
+                new Mock<INoticeRepository>().Object,
+                regMock.Object);
+            Assert.Equal(1, await regService.ReviewProfileRequestAsync(15L, new ReviewProfileUpdateRequest { Status = "Approved", ReviewerRemarks = "Verified" }));
         }
 
         [Fact]

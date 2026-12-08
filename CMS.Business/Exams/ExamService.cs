@@ -8,6 +8,7 @@ using ClosedXML.Excel;
 using CMS.Business.Attendance;
 using CMS.Business.Common;
 using CMS.DataAccess.Exams;
+using CMS.DataAccess.Faculty;
 using CMS.DataAccess.MasterData;
 using CMS.DataAccess.Students;
 using CMS.Models.Common;
@@ -27,6 +28,7 @@ namespace CMS.Business.Exams
         private readonly ICurrentUserContext? _currentUser;
         private readonly IAuditService? _auditService;
         private readonly INotificationDispatcher? _notificationDispatcher;
+        private readonly IFacultyRepository? _facultyRepository;
 
         public ExamService(
             IExamRepository repository,
@@ -37,7 +39,8 @@ namespace CMS.Business.Exams
             IPdfDocumentRenderer pdfRenderer,
             ICurrentUserContext? currentUser = null,
             IAuditService? auditService = null,
-            INotificationDispatcher? notificationDispatcher = null)
+            INotificationDispatcher? notificationDispatcher = null,
+            IFacultyRepository? facultyRepository = null)
         {
             ArgumentNullException.ThrowIfNull(repository);
             ArgumentNullException.ThrowIfNull(masterDataRepository);
@@ -55,6 +58,7 @@ namespace CMS.Business.Exams
             _currentUser = currentUser;
             _auditService = auditService;
             _notificationDispatcher = notificationDispatcher;
+            _facultyRepository = facultyRepository;
         }
 
         public Task<IReadOnlyList<ExamTypeDto>> ListTypesAsync(CancellationToken cancellationToken = default)
@@ -194,16 +198,23 @@ namespace CMS.Business.Exams
                     {
                         throw new InvalidOperationException($"Hall ticket is withheld due to attendance ({attSummary.EligibilityStatus}).");
                     }
+
+                    var feeEligibility = await _feeDuesGateway.CheckStudentEligibilityAsync(studentId, cycle.AcademicYearId, cancellationToken).ConfigureAwait(false);
+                    if (feeEligibility != null && !feeEligibility.IsCleared)
+                    {
+                        throw new InvalidOperationException($"Hall ticket is withheld due to unpaid fee dues (INR {feeEligibility.OutstandingAmountInr:N2}).");
+                    }
                 }
             }
 
             var sheet = await _repository.ListDateSheetAsync(examCycleId, cancellationToken).ConfigureAwait(false);
+            var institutionName = await ResolveInstitutionNameAsync(cancellationToken).ConfigureAwait(false);
 
             return _pdfRenderer.RenderDocument(new PdfDocumentRequest
             {
                 Title = "Examination Hall Ticket",
                 Subtitle = $"{ht.CycleName} | Hall Ticket No: {ht.HallTicketNo}",
-                InstitutionName = "Vivekananda Institute of Technology and Management",
+                InstitutionName = institutionName,
                 GeneratedBy = _currentUser?.Username ?? "Controller of Examinations",
                 BodyParagraphs = new[]
                 {
@@ -228,6 +239,7 @@ namespace CMS.Business.Exams
         {
             ArgumentNullException.ThrowIfNull(request);
             EnsureMarksMarkerOrController();
+            await EnsureFacultyOwnsCourseAsync(request.CourseId, cancellationToken).ConfigureAwait(false);
             var (code, msg, markId) = await _repository.UpsertMarkAsync(request, _currentUser?.FacultyId, cancellationToken).ConfigureAwait(false);
             if (code != 0)
             {
@@ -240,6 +252,7 @@ namespace CMS.Business.Exams
         {
             ArgumentNullException.ThrowIfNull(excelStream);
             EnsureMarksMarkerOrController();
+            await EnsureFacultyOwnsCourseAsync(courseId, cancellationToken).ConfigureAwait(false);
 
             var students = (await _studentRepository.ListStudentsAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
                 .ToDictionary(s => s.EnrolmentNo, StringComparer.OrdinalIgnoreCase);
@@ -288,6 +301,7 @@ namespace CMS.Business.Exams
         {
             ArgumentNullException.ThrowIfNull(request);
             EnsureMarksMarkerOrController();
+            await EnsureFacultyOwnsCourseAsync(request.CourseId, cancellationToken).ConfigureAwait(false);
             var locked = await _repository.LockMarksAsync(request, cancellationToken).ConfigureAwait(false);
             await TryAuditAsync("LOCK_MARKS", "exam.ExamMarks", request.CourseId, new { request.ExamCycleId, request.ExamTypeId, Locked = locked }, cancellationToken).ConfigureAwait(false);
             return locked;
@@ -390,6 +404,25 @@ namespace CMS.Business.Exams
                 }
 
                 var sgpa = totalRegCredits > 0 ? Math.Round(weightedPoints / totalRegCredits, 2) : 0m;
+                var cgpa = sgpa;
+                var priorResults = await _repository.ListSemesterResultsAsync(null, sg.Key, false, cancellationToken).ConfigureAwait(false);
+                if (priorResults != null && priorResults.Count > 0)
+                {
+                    var distinctPriors = priorResults
+                        .Where(r => r.ExamCycleId != examCycleId && r.SemesterNumber != cycle.SemesterNumber && r.TotalCreditsRegistered > 0)
+                        .GroupBy(r => r.SemesterNumber)
+                        .Select(g => g.OrderByDescending(x => x.ExamCycleId).First())
+                        .ToList();
+                    if (distinctPriors.Count > 0)
+                    {
+                        var cumulativeCredits = totalRegCredits + distinctPriors.Sum(r => r.TotalCreditsRegistered);
+                        var cumulativePoints = (totalRegCredits * sgpa) + distinctPriors.Sum(r => r.TotalCreditsRegistered * r.Sgpa);
+                        if (cumulativeCredits > 0)
+                        {
+                            cgpa = Math.Round(cumulativePoints / cumulativeCredits, 2);
+                        }
+                    }
+                }
                 var status = anyUfm ? "Withheld" : (backlogs > 0 ? "Backlog" : "Pass");
 
                 var semResult = new StudentSemesterResultDto
@@ -403,7 +436,7 @@ namespace CMS.Business.Exams
                     TotalCreditsRegistered = totalRegCredits,
                     TotalCreditsEarned = totalEarnedCredits,
                     Sgpa = sgpa,
-                    Cgpa = sgpa,
+                    Cgpa = cgpa,
                     BacklogCount = backlogs,
                     ResultStatus = status
                 };
@@ -439,7 +472,13 @@ namespace CMS.Business.Exams
                                 Channel = "EMAIL",
                                 Recipient = student.Email,
                                 Subject = $"Semester {r.SemesterNumber} Results Published ({r.CycleCode})",
-                                PayloadJson = JsonSerializer.Serialize(new { r.EnrolmentNo, r.Sgpa, r.ResultStatus }),
+                                PayloadJson = JsonSerializer.Serialize(new
+                                {
+                                    Body = $"Dear {r.StudentName}, your Semester {r.SemesterNumber} results for {r.CycleCode} are published. Enrolment: {r.EnrolmentNo}, SGPA: {r.Sgpa:N2}, Status: {r.ResultStatus}.",
+                                    r.EnrolmentNo,
+                                    r.Sgpa,
+                                    r.ResultStatus
+                                }),
                                 CorrelationId = _currentUser?.CorrelationId
                             },
                             cancellationToken).ConfigureAwait(false);
@@ -472,12 +511,13 @@ namespace CMS.Business.Exams
             var sems = await _repository.ListSemesterResultsAsync(examCycleId, scopedId, isRestricted, cancellationToken).ConfigureAwait(false);
             var sem = sems.FirstOrDefault() ?? throw new KeyNotFoundException("Published grade card was not found for this student.");
             var courses = await _repository.ListCourseResultsAsync(examCycleId, scopedId, cancellationToken).ConfigureAwait(false);
+            var institutionName = await ResolveInstitutionNameAsync(cancellationToken).ConfigureAwait(false);
 
             return _pdfRenderer.RenderDocument(new PdfDocumentRequest
             {
                 Title = "Statement of Grades / Mark Sheet",
                 Subtitle = $"{sem.CycleName} | Enrolment: {sem.EnrolmentNo}",
-                InstitutionName = "Vivekananda Institute of Technology and Management",
+                InstitutionName = institutionName,
                 GeneratedBy = _currentUser?.Username ?? "Controller of Examinations",
                 BodyParagraphs = new[]
                 {
@@ -502,8 +542,31 @@ namespace CMS.Business.Exams
         {
             EnsureExamControllerOrAdmin();
             var rows = await _repository.ListSemesterResultsAsync(examCycleId, null, false, cancellationToken).ConfigureAwait(false);
+            var courseRows = await _repository.ListCourseResultsAsync(examCycleId, null, cancellationToken).ConfigureAwait(false);
             var passed = rows.Count(r => r.ResultStatus == "Pass");
             var topper = rows.OrderByDescending(r => r.Sgpa).FirstOrDefault();
+
+            var subjectAnalytics = (courseRows ?? Array.Empty<StudentCourseResultDto>())
+                .GroupBy(c => new { c.CourseId, c.CourseCode, c.CourseTitle })
+                .Select(g =>
+                {
+                    var appeared = g.Count();
+                    var subjPass = g.Count(x => x.IsPass);
+                    return new SubjectPerformanceItemDto
+                    {
+                        CourseId = g.Key.CourseId,
+                        CourseCode = g.Key.CourseCode,
+                        CourseTitle = g.Key.CourseTitle,
+                        AppearedCount = appeared,
+                        PassedCount = subjPass,
+                        BacklogCount = appeared - subjPass,
+                        PassPercent = appeared > 0 ? Math.Round(subjPass * 100.0m / appeared, 2) : 0m,
+                        AverageWeightedMarks = appeared > 0 ? Math.Round(g.Average(x => x.TotalWeightedMarks), 2) : 0m,
+                        HighestWeightedMarks = appeared > 0 ? Math.Round(g.Max(x => x.TotalWeightedMarks), 2) : 0m
+                    };
+                })
+                .OrderBy(s => s.CourseCode, StringComparer.OrdinalIgnoreCase)
+                .ToList();
 
             return new ExamAnalyticsDto
             {
@@ -515,7 +578,8 @@ namespace CMS.Business.Exams
                 PassPercent = rows.Count > 0 ? Math.Round(passed * 100.0m / rows.Count, 2) : 0m,
                 HighestSgpa = topper?.Sgpa ?? 0m,
                 TopperName = topper?.StudentName,
-                TopperEnrolmentNo = topper?.EnrolmentNo
+                TopperEnrolmentNo = topper?.EnrolmentNo,
+                SubjectAnalytics = subjectAnalytics
             };
         }
 
@@ -547,9 +611,13 @@ namespace CMS.Business.Exams
 
         private void EnsureExamControllerOrAdmin()
         {
-            if (_currentUser == null || !_currentUser.IsAuthenticated)
+            if (_currentUser == null)
             {
                 return;
+            }
+            if (!_currentUser.IsAuthenticated)
+            {
+                throw new UnauthorizedAccessException("Authentication is required.");
             }
             if (!_currentUser.HasAnyRole(SecurityConstants.EXAM_CONTROLLER, SecurityConstants.SUPER_ADMIN, SecurityConstants.PRINCIPAL, SecurityConstants.REGISTRAR))
             {
@@ -557,11 +625,59 @@ namespace CMS.Business.Exams
             }
         }
 
-        private void EnsureMarksMarkerOrController()
+        private async Task<string> ResolveInstitutionNameAsync(CancellationToken cancellationToken)
+        {
+            var profile = await _masterDataRepository.GetInstitutionProfileAsync(cancellationToken).ConfigureAwait(false);
+            return !string.IsNullOrWhiteSpace(profile?.InstitutionName)
+                ? profile.InstitutionName
+                : "Vidyasagar Institute of Technology and Management";
+        }
+
+        private async Task EnsureFacultyOwnsCourseAsync(long courseId, CancellationToken cancellationToken)
         {
             if (_currentUser == null || !_currentUser.IsAuthenticated)
             {
                 return;
+            }
+
+            if (_currentUser.HasAnyRole(
+                SecurityConstants.EXAM_CONTROLLER,
+                SecurityConstants.SUPER_ADMIN,
+                SecurityConstants.PRINCIPAL,
+                SecurityConstants.REGISTRAR,
+                SecurityConstants.HOD))
+            {
+                return;
+            }
+
+            if (!_currentUser.IsInRole(SecurityConstants.FACULTY) || !_currentUser.FacultyId.HasValue)
+            {
+                throw new UnauthorizedAccessException("Faculty profile context is required to manage course marks.");
+            }
+
+            if (_facultyRepository == null)
+            {
+                return;
+            }
+
+            var allocations = await _facultyRepository
+                .ListSubjectAllocationsAsync(facultyId: _currentUser.FacultyId.Value, activeOnly: true, cancellationToken: cancellationToken)
+                .ConfigureAwait(false);
+            if (!allocations.Any(a => a.CourseId == courseId))
+            {
+                throw new UnauthorizedAccessException("Faculty may only enter or lock marks for assigned courses.");
+            }
+        }
+
+        private void EnsureMarksMarkerOrController()
+        {
+            if (_currentUser == null)
+            {
+                return;
+            }
+            if (!_currentUser.IsAuthenticated)
+            {
+                throw new UnauthorizedAccessException("Authentication is required.");
             }
             if (!_currentUser.HasAnyRole(SecurityConstants.FACULTY, SecurityConstants.HOD, SecurityConstants.EXAM_CONTROLLER, SecurityConstants.SUPER_ADMIN, SecurityConstants.PRINCIPAL, SecurityConstants.REGISTRAR))
             {

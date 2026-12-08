@@ -80,10 +80,17 @@ namespace CMS.Api.Modules
                         || ctx.User.IsInRole(SecurityConstants.REGISTRAR)
                         || ctx.User.HasClaim("cms_perm", "RPT.AUDIT.VIEW")));
 
-                options.AddPolicy("RequireUserManager", policy =>
+                options.AddPolicy("RequireUserViewer", policy =>
                     policy.RequireAssertion(ctx =>
                         ctx.User.IsInRole(SecurityConstants.SUPER_ADMIN)
                         || ctx.User.IsInRole(SecurityConstants.PRINCIPAL)
+                        || ctx.User.IsInRole(SecurityConstants.REGISTRAR)
+                        || ctx.User.HasClaim("cms_perm", "AUTH.USERS.VIEW")
+                        || ctx.User.HasClaim("cms_perm", "AUTH.USERS.MANAGE")));
+
+                options.AddPolicy("RequireUserManager", policy =>
+                    policy.RequireAssertion(ctx =>
+                        ctx.User.IsInRole(SecurityConstants.SUPER_ADMIN)
                         || ctx.User.IsInRole(SecurityConstants.REGISTRAR)
                         || ctx.User.HasClaim("cms_perm", "AUTH.USERS.MANAGE")));
             });

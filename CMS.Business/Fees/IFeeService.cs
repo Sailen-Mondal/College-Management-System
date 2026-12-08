@@ -10,7 +10,8 @@ namespace CMS.Business.Fees
     public sealed class FeeOptions
     {
         public const string SectionName = "Fees";
-        public string WebhookSecret { get; set; } = "CMS_Dev_Webhook_Hmac_Secret";
+        public string WebhookSecret { get; set; } = string.Empty;
+        public bool AllowNonProdFallbackSecret { get; set; } = true;
     }
 
     public interface IFeeService : IFeeDuesGateway, IFeeDemandIssuer
@@ -34,6 +35,7 @@ namespace CMS.Business.Fees
         Task<long> CreateRefundAsync(CreateRefundRequest request, CancellationToken cancellationToken = default);
         Task<long> ReviewRefundAsync(long refundId, ReviewConcessionRequest request, CancellationToken cancellationToken = default);
 
+        Task<int> SendDueRemindersAsync(long? academicYearId = null, CancellationToken cancellationToken = default);
         Task<byte[]> ExportOutstandingExcelAsync(long? academicYearId = null, CancellationToken cancellationToken = default);
         Task<string> ExportTallyXmlAsync(DateTime? fromDate = null, DateTime? toDate = null, CancellationToken cancellationToken = default);
     }

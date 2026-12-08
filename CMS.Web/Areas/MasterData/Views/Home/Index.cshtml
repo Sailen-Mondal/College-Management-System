@@ -78,6 +78,7 @@
                                 <th>End</th>
                                 <th>Lifecycle State</th>
                                 <th>Default</th>
+                                <th class="cms-no-print">CR #2 Transition</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -90,11 +91,24 @@
                                     <td>@y.EndDate.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</td>
                                     <td><span class="badge bg-light text-dark border">@y.LifecycleState</span></td>
                                     <td>@(y.IsCurrentDefault ? "Default" : "-")</td>
+                                    <td class="cms-no-print">
+                                        @using (Html.BeginForm("TransitionAcademicYearState", "Home", new { area = "MasterData", academicYearId = y.AcademicYearId }, FormMethod.Post, new { @class = "d-flex gap-1 align-items-center" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <select name="LifecycleState" class="form-select form-select-sm border-secondary" aria-label="State for @y.YearCode">
+                                                @foreach (var state in AcademicYearLifecycleStates.All)
+                                                {
+                                                    <option value="@state" @(string.Equals(state, y.LifecycleState, StringComparison.OrdinalIgnoreCase) ? "selected" : null)>@state</option>
+                                                }
+                                            </select>
+                                            <button type="submit" class="btn btn-sm btn-outline-primary">Apply</button>
+                                        }
+                                    </td>
                                 </tr>
                             }
                             @if (Model.AcademicYears.Count == 0)
                             {
-                                <tr><td colspan="6" class="text-center cms-ink-muted py-3">No academic years loaded.</td></tr>
+                                <tr><td colspan="7" class="text-center cms-ink-muted py-3">No academic years loaded.</td></tr>
                             }
                         </tbody>
                     </table>
@@ -171,6 +185,29 @@ else if (tab == "structure")
                         </tbody>
                     </table>
                 </div>
+                <div class="border-top pt-3 cms-no-print">
+                    <h3 class="h6 fw-bold cms-ink-primary mb-2">Add or Update Department</h3>
+                    @using (Html.BeginForm("SaveDepartment", "Home", new { area = "MasterData" }, FormMethod.Post, new { @class = "row g-2" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <div class="col-md-4"><input name="DepartmentCode" class="form-control form-control-sm border-secondary" placeholder="Code (e.g. CSE)" required /></div>
+                        <div class="col-md-5"><input name="DepartmentName" class="form-control form-control-sm border-secondary" placeholder="Department Name" required /></div>
+                        <div class="col-md-3"><input name="ShortName" class="form-control form-control-sm border-secondary" placeholder="Short Name" /></div>
+                        <div class="col-md-4">
+                            <div class="form-check mt-1">
+                                <input id="DeptIsAcademic" name="IsAcademic" type="checkbox" value="true" checked class="form-check-input" />
+                                <label class="form-check-label small" for="DeptIsAcademic">Academic</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check mt-1">
+                                <input id="DeptIsActive" name="IsActive" type="checkbox" value="true" checked class="form-check-input" />
+                                <label class="form-check-label small" for="DeptIsActive">Active</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-end"><button type="submit" class="btn btn-sm btn-primary">Save Department</button></div>
+                    }
+                </div>
             </section>
         </div>
         <div class="col-12 col-lg-6">
@@ -198,6 +235,35 @@ else if (tab == "structure")
                         </tbody>
                     </table>
                 </div>
+                <div class="border-top pt-3 cms-no-print">
+                    <h3 class="h6 fw-bold cms-ink-primary mb-2">Add or Update Program</h3>
+                    @using (Html.BeginForm("SaveProgram", "Home", new { area = "MasterData" }, FormMethod.Post, new { @class = "row g-2" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <div class="col-md-4">
+                            <select name="DepartmentId" class="form-select form-select-sm border-secondary" required>
+                                @foreach (var d in Model.Departments)
+                                {
+                                    <option value="@d.DepartmentId">@d.DepartmentCode</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-3"><input name="ProgramCode" class="form-control form-control-sm border-secondary" placeholder="Code (BTECH-CSE)" required /></div>
+                        <div class="col-md-5"><input name="ProgramName" class="form-control form-control-sm border-secondary" placeholder="Program Name" required /></div>
+                        <div class="col-md-3">
+                            <select name="DegreeLevel" class="form-select form-select-sm border-secondary">
+                                @foreach (var lvl in MasterEntityConstants.DegreeLevels)
+                                {
+                                    <option value="@lvl">@lvl</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-3"><input name="DurationYears" type="number" min="1" max="6" value="4" class="form-control form-control-sm border-secondary" title="Duration (Years)" /></div>
+                        <div class="col-md-3"><input name="TotalSemesters" type="number" min="1" max="12" value="8" class="form-control form-control-sm border-secondary" title="Total Semesters" /></div>
+                        <div class="col-md-3"><input name="IntakeCapacity" type="number" min="1" max="1000" value="60" class="form-control form-control-sm border-secondary" title="Intake" /></div>
+                        <div class="col-12 text-end"><button type="submit" class="btn btn-sm btn-primary">Save Program</button></div>
+                    }
+                </div>
             </section>
         </div>
     </div>
@@ -209,7 +275,7 @@ else if (tab == "curriculum")
             <h2 class="h5 fw-bold cms-ink-primary mb-0">Courses and Subjects (@Model.Courses.Count)</h2>
             <a href="@Url.Action("ExportExcel", new { entityType = "courses" })" class="btn btn-sm btn-outline-secondary cms-no-print">Export XLSX</a>
         </div>
-        <div class="table-responsive">
+        <div class="table-responsive mb-3">
             <table class="table table-sm table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr><th>Code</th><th>Title</th><th>Type</th><th>Sem</th><th>Credits</th><th>Marks (Int/Ext)</th></tr>
@@ -229,11 +295,50 @@ else if (tab == "curriculum")
                 </tbody>
             </table>
         </div>
+        <div class="border-top pt-3 cms-no-print">
+            <h3 class="h6 fw-bold cms-ink-primary mb-2">Add or Update Course</h3>
+            @using (Html.BeginForm("SaveCourse", "Home", new { area = "MasterData" }, FormMethod.Post, new { @class = "row g-2" }))
+            {
+                @Html.AntiForgeryToken()
+                <div class="col-md-2">
+                    <select name="DepartmentId" class="form-select form-select-sm border-secondary" required>
+                        @foreach (var d in Model.Departments)
+                        {
+                            <option value="@d.DepartmentId">@d.DepartmentCode</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="ProgramId" class="form-select form-select-sm border-secondary">
+                        <option value="">All Programs</option>
+                        @foreach (var p in Model.Programs)
+                        {
+                            <option value="@p.ProgramId">@p.ProgramCode</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2"><input name="CourseCode" class="form-control form-control-sm border-secondary" placeholder="CS301" required /></div>
+                <div class="col-md-3"><input name="CourseTitle" class="form-control form-control-sm border-secondary" placeholder="Course Title" required /></div>
+                <div class="col-md-3">
+                    <select name="CourseType" class="form-select form-select-sm border-secondary">
+                        @foreach (var ct in MasterEntityConstants.CourseTypes)
+                        {
+                            <option value="@ct">@ct</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2"><input name="SemesterNumber" type="number" min="1" max="12" value="1" class="form-control form-control-sm border-secondary" placeholder="Sem" /></div>
+                <div class="col-md-2"><input name="Credits" type="number" step="0.5" min="0" max="20" value="4" class="form-control form-control-sm border-secondary" placeholder="Credits" /></div>
+                <div class="col-md-2"><input name="MaxInternalMarks" type="number" min="0" max="200" value="40" class="form-control form-control-sm border-secondary" placeholder="Max Int" /></div>
+                <div class="col-md-2"><input name="MaxExternalMarks" type="number" min="0" max="200" value="60" class="form-control form-control-sm border-secondary" placeholder="Max Ext" /></div>
+                <div class="col-md-4 text-end"><button type="submit" class="btn btn-sm btn-primary">Save Course</button></div>
+            }
+        </div>
     </section>
 
     <section class="cms-solid-panel p-3">
         <h2 class="h5 fw-bold cms-ink-primary mb-2">Sections and Batches (@Model.Sections.Count)</h2>
-        <div class="table-responsive">
+        <div class="table-responsive mb-3">
             <table class="table table-sm table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr><th>Program</th><th>Year</th><th>Semester</th><th>Section</th><th>Batch</th><th>Max Strength</th></tr>
@@ -253,13 +358,41 @@ else if (tab == "curriculum")
                 </tbody>
             </table>
         </div>
+        <div class="border-top pt-3 cms-no-print">
+            <h3 class="h6 fw-bold cms-ink-primary mb-2">Add or Update Section</h3>
+            @using (Html.BeginForm("SaveSection", "Home", new { area = "MasterData" }, FormMethod.Post, new { @class = "row g-2" }))
+            {
+                @Html.AntiForgeryToken()
+                <div class="col-md-3">
+                    <select name="ProgramId" class="form-select form-select-sm border-secondary" required>
+                        @foreach (var p in Model.Programs)
+                        {
+                            <option value="@p.ProgramId">@p.ProgramCode</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select name="AcademicYearId" class="form-select form-select-sm border-secondary" required>
+                        @foreach (var y in Model.AcademicYears)
+                        {
+                            <option value="@y.AcademicYearId">@y.YearCode</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-1"><input name="SemesterNumber" type="number" min="1" max="12" value="1" class="form-control form-control-sm border-secondary" title="Semester" /></div>
+                <div class="col-md-2"><input name="SectionCode" class="form-control form-control-sm border-secondary" placeholder="Sec (A)" required /></div>
+                <div class="col-md-2"><input name="BatchLabel" class="form-control form-control-sm border-secondary" placeholder="Batch" /></div>
+                <div class="col-md-1"><input name="MaxStrength" type="number" min="1" max="300" value="60" class="form-control form-control-sm border-secondary" title="Max Strength" /></div>
+                <div class="col-12 text-end"><button type="submit" class="btn btn-sm btn-primary">Save Section</button></div>
+            }
+        </div>
     </section>
 }
 else if (tab == "grading")
 {
     <section class="cms-solid-panel p-3">
         <h2 class="h5 fw-bold cms-ink-primary mb-2">Program Regulations (@Model.Regulations.Count)</h2>
-        <div class="table-responsive">
+        <div class="table-responsive mb-3">
             <table class="table table-sm table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr><th>Code</th><th>Regulation</th><th>Program</th><th>From Year</th><th>Min Att %</th><th>Condonation %</th><th>Pass %</th></tr>
@@ -280,6 +413,28 @@ else if (tab == "grading")
                 </tbody>
             </table>
         </div>
+        <div class="border-top pt-3 cms-no-print">
+            <h3 class="h6 fw-bold cms-ink-primary mb-2">Add or Update Program Regulation</h3>
+            @using (Html.BeginForm("SaveRegulation", "Home", new { area = "MasterData" }, FormMethod.Post, new { @class = "row g-2" }))
+            {
+                @Html.AntiForgeryToken()
+                <div class="col-md-2">
+                    <select name="ProgramId" class="form-select form-select-sm border-secondary" required>
+                        @foreach (var p in Model.Programs)
+                        {
+                            <option value="@p.ProgramId">@p.ProgramCode</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2"><input name="RegulationCode" class="form-control form-control-sm border-secondary" placeholder="R2026" required /></div>
+                <div class="col-md-3"><input name="RegulationName" class="form-control form-control-sm border-secondary" placeholder="Regulation Name" required /></div>
+                <div class="col-md-1"><input name="EffectiveFromYear" type="number" min="2000" max="2099" value="2026" class="form-control form-control-sm border-secondary" title="Effective Year" /></div>
+                <div class="col-md-1"><input name="MinAttendancePercent" type="number" step="0.5" value="75" class="form-control form-control-sm border-secondary" title="Min Attendance %" /></div>
+                <div class="col-md-1"><input name="CondonationMinPercent" type="number" step="0.5" value="65" class="form-control form-control-sm border-secondary" title="Condonation %" /></div>
+                <div class="col-md-1"><input name="PassMinTotalPercent" type="number" step="0.5" value="40" class="form-control form-control-sm border-secondary" title="Pass %" /></div>
+                <div class="col-md-1 text-end"><button type="submit" class="btn btn-sm btn-primary w-100">Save</button></div>
+            }
+        </div>
     </section>
 }
 else if (tab == "finance")
@@ -291,7 +446,7 @@ else if (tab == "finance")
                     <h2 class="h5 fw-bold cms-ink-primary mb-0">Fee Heads (@Model.FeeHeads.Count)</h2>
                     <a href="@Url.Action("ExportExcel", new { entityType = "fee-heads" })" class="btn btn-sm btn-outline-secondary cms-no-print">Export XLSX</a>
                 </div>
-                <div class="table-responsive">
+                <div class="table-responsive mb-3">
                     <table class="table table-sm table-hover align-middle mb-0">
                         <thead class="table-light">
                             <tr><th>Code</th><th>Fee Head</th><th>Category</th><th>Refundable</th></tr>
@@ -309,6 +464,30 @@ else if (tab == "finance")
                         </tbody>
                     </table>
                 </div>
+                <div class="border-top pt-3 cms-no-print">
+                    <h3 class="h6 fw-bold cms-ink-primary mb-2">Add or Update Fee Head</h3>
+                    @using (Html.BeginForm("SaveFeeHead", "Home", new { area = "MasterData" }, FormMethod.Post, new { @class = "row g-2" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <div class="col-md-3"><input name="FeeHeadCode" class="form-control form-control-sm border-secondary" placeholder="TUITION" required /></div>
+                        <div class="col-md-5"><input name="FeeHeadName" class="form-control form-control-sm border-secondary" placeholder="Fee Head Name" required /></div>
+                        <div class="col-md-4">
+                            <select name="Category" class="form-select form-select-sm border-secondary">
+                                @foreach (var cat in MasterEntityConstants.FeeHeadCategories)
+                                {
+                                    <option value="@cat">@cat</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-check mt-1">
+                                <input id="FeeHeadRefundable" name="IsRefundable" type="checkbox" value="true" class="form-check-input" />
+                                <label class="form-check-label small" for="FeeHeadRefundable">Refundable</label>
+                            </div>
+                        </div>
+                        <div class="col-md-6 text-end"><button type="submit" class="btn btn-sm btn-primary">Save Fee Head</button></div>
+                    }
+                </div>
             </section>
         </div>
         <div class="col-12 col-lg-6">
@@ -317,7 +496,7 @@ else if (tab == "finance")
                     <h2 class="h5 fw-bold cms-ink-primary mb-0">Holiday Calendar (@Model.Holidays.Count)</h2>
                     <a href="@Url.Action("ExportExcel", new { entityType = "holidays" })" class="btn btn-sm btn-outline-secondary cms-no-print">Export XLSX</a>
                 </div>
-                <div class="table-responsive">
+                <div class="table-responsive mb-3">
                     <table class="table table-sm table-hover align-middle mb-0">
                         <thead class="table-light">
                             <tr><th>Date</th><th>Holiday</th><th>Type</th><th>Year</th></tr>
@@ -335,6 +514,32 @@ else if (tab == "finance")
                         </tbody>
                     </table>
                 </div>
+                <div class="border-top pt-3 cms-no-print">
+                    <h3 class="h6 fw-bold cms-ink-primary mb-2">Add Holiday</h3>
+                    @using (Html.BeginForm("SaveHoliday", "Home", new { area = "MasterData" }, FormMethod.Post, new { @class = "row g-2" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <div class="col-md-4">
+                            <select name="AcademicYearId" class="form-select form-select-sm border-secondary" required>
+                                @foreach (var y in Model.AcademicYears)
+                                {
+                                    <option value="@y.AcademicYearId">@y.YearCode</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-4"><input name="HolidayDate" type="date" class="form-control form-control-sm border-secondary" required /></div>
+                        <div class="col-md-4">
+                            <select name="HolidayType" class="form-select form-select-sm border-secondary">
+                                @foreach (var ht in MasterEntityConstants.HolidayTypes)
+                                {
+                                    <option value="@ht">@ht</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-8"><input name="HolidayName" class="form-control form-control-sm border-secondary" placeholder="Holiday Name" required /></div>
+                        <div class="col-md-4 text-end"><button type="submit" class="btn btn-sm btn-primary w-100">Save Holiday</button></div>
+                    }
+                </div>
             </section>
         </div>
     </div>
@@ -345,13 +550,41 @@ else
         <div class="col-12 col-lg-6">
             <section class="cms-solid-panel p-3 h-100">
                 <h2 class="h5 fw-bold cms-ink-primary mb-3">Institution Profile</h2>
-                <dl class="row small mb-0">
-                    <dt class="col-4 cms-ink-muted">Code</dt><dd class="col-8">@Model.Institution.InstitutionCode</dd>
-                    <dt class="col-4 cms-ink-muted">Name</dt><dd class="col-8">@Model.Institution.InstitutionName</dd>
-                    <dt class="col-4 cms-ink-muted">Affiliation</dt><dd class="col-8">@(Model.Institution.AffiliationNo ?? "-")</dd>
-                    <dt class="col-4 cms-ink-muted">City / State</dt><dd class="col-8">@Model.Institution.City, @Model.Institution.State</dd>
-                    <dt class="col-4 cms-ink-muted">Currency</dt><dd class="col-8">@Model.Institution.DefaultCurrency</dd>
-                </dl>
+                @using (Html.BeginForm("SaveInstitutionProfile", "Home", new { area = "MasterData" }, FormMethod.Post, new { @class = "row g-2" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold cms-ink-secondary">Code</label>
+                        <input name="InstitutionCode" value="@Model.Institution.InstitutionCode" class="form-control form-control-sm border-secondary" required />
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label small fw-semibold cms-ink-secondary">Institution Name</label>
+                        <input name="InstitutionName" value="@Model.Institution.InstitutionName" class="form-control form-control-sm border-secondary" required />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold cms-ink-secondary">Affiliation No</label>
+                        <input name="AffiliationNo" value="@Model.Institution.AffiliationNo" class="form-control form-control-sm border-secondary" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold cms-ink-secondary">AICTE Code</label>
+                        <input name="AicteCode" value="@Model.Institution.AicteCode" class="form-control form-control-sm border-secondary" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold cms-ink-secondary">City</label>
+                        <input name="City" value="@Model.Institution.City" class="form-control form-control-sm border-secondary" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold cms-ink-secondary">State</label>
+                        <input name="State" value="@Model.Institution.State" class="form-control form-control-sm border-secondary" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold cms-ink-secondary">Currency</label>
+                        <input name="DefaultCurrency" value="@Model.Institution.DefaultCurrency" class="form-control form-control-sm border-secondary" />
+                    </div>
+                    <div class="col-12 text-end cms-no-print">
+                        <button type="submit" class="btn btn-sm btn-primary">Save Institution Profile</button>
+                    </div>
+                }
             </section>
         </div>
         <div class="col-12 col-lg-6 cms-no-print">
@@ -384,6 +617,28 @@ else
                         <div class="col-12">
                             <button type="submit" class="btn btn-sm btn-primary">Upload and Validate</button>
                         </div>
+                    </div>
+                }
+                @if (Model.LastImportResult != null)
+                {
+                    <div class="mt-3 pt-3 border-top">
+                        <p class="small fw-semibold mb-2">
+                            Last Import (@Model.LastImportResult.EntityType): @Model.LastImportResult.ImportedCount / @Model.LastImportResult.TotalRows imported, @Model.LastImportResult.ErrorCount errors.
+                        </p>
+                        @if (Model.LastImportResult.Errors.Count > 0)
+                        {
+                            <div class="table-responsive" style="max-height: 180px;">
+                                <table class="table table-sm table-bordered mb-0">
+                                    <thead class="table-light"><tr><th>Row</th><th>Identifier</th><th>Validation Error</th></tr></thead>
+                                    <tbody>
+                                        @foreach (var err in Model.LastImportResult.Errors)
+                                        {
+                                            <tr><td>@err.RowNumber</td><td>@err.Identifier</td><td class="text-danger">@err.Message</td></tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
                     </div>
                 }
             </section>

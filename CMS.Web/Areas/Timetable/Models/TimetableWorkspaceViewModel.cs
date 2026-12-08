@@ -2,6 +2,7 @@
 // Date: 2026-12-02
 // Purpose: ViewModel for the Module 06 Timetable MVC BFF workspace and printable A4 matrix (FR-TT-01..04).
 
+using System;
 using System.Collections.Generic;
 using CMS.Models.Faculty;
 using CMS.Models.MasterData;
@@ -24,6 +25,8 @@ namespace CMS.Web.Areas.Timetable.Models
         public long? SelectedRoomId { get; set; }
         public string SelectedLabBatch { get; set; } = string.Empty;
         public string ViewScopeLabel { get; set; } = "Weekly Timetable";
+        public long? CheckSubEntryId { get; set; }
+        public DateTime? CheckSubDate { get; set; }
 
         public List<AcademicYearDto> AcademicYears { get; set; } = new List<AcademicYearDto>();
         public List<DepartmentDto> Departments { get; set; } = new List<DepartmentDto>();
@@ -37,5 +40,6 @@ namespace CMS.Web.Areas.Timetable.Models
         public List<TimetableEntryDto> Entries { get; set; } = new List<TimetableEntryDto>();
         public List<TimetableEntryDto> AllEntries { get; set; } = new List<TimetableEntryDto>();
         public List<TimetableSubstituteDto> Substitutes { get; set; } = new List<TimetableSubstituteDto>();
+        public List<AvailableSubstituteDto> AvailableSubstitutes { get; set; } = new List<AvailableSubstituteDto>();
     }
 }

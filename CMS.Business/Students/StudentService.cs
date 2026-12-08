@@ -11,6 +11,7 @@ using CMS.Business.Attendance;
 using CMS.Business.Common;
 using CMS.DataAccess.HostelTransport;
 using CMS.DataAccess.Library;
+using CMS.DataAccess.MasterData;
 using CMS.DataAccess.Students;
 using CMS.Models.Common;
 using CMS.Models.Students;
@@ -30,6 +31,7 @@ namespace CMS.Business.Students
         private readonly IFeeDuesGateway? _feeDuesGateway;
         private readonly ILibraryRepository? _libraryRepository;
         private readonly IHostelTransportRepository? _htRepository;
+        private readonly IMasterDataRepository? _masterDataRepository;
 
         public StudentService(
             IStudentRepository repository,
@@ -40,7 +42,8 @@ namespace CMS.Business.Students
             IAttendanceEligibilityReader? attendanceReader = null,
             IFeeDuesGateway? feeDuesGateway = null,
             ILibraryRepository? libraryRepository = null,
-            IHostelTransportRepository? htRepository = null)
+            IHostelTransportRepository? htRepository = null,
+            IMasterDataRepository? masterDataRepository = null)
         {
             ArgumentNullException.ThrowIfNull(repository);
             ArgumentNullException.ThrowIfNull(pdfRenderer);
@@ -55,6 +58,7 @@ namespace CMS.Business.Students
             _feeDuesGateway = feeDuesGateway;
             _libraryRepository = libraryRepository;
             _htRepository = htRepository;
+            _masterDataRepository = masterDataRepository;
         }
 
         public Task<IReadOnlyList<StudentProfileDto>> ListStudentsAsync(
@@ -216,11 +220,12 @@ namespace CMS.Business.Students
 
             var (certId, certNo) = await _repository.IssueCertificateAsync(request.StudentId, request.CertificateType, request.Purpose, _currentUser?.UserId, cancellationToken).ConfigureAwait(false);
 
+            var institutionName = await ResolveInstitutionNameAsync(cancellationToken).ConfigureAwait(false);
             var pdf = _pdfRenderer.RenderDocument(new PdfDocumentRequest
             {
                 Title = $"{request.CertificateType} Certificate",
                 Subtitle = $"Certificate No: {certNo} | Enrolment: {student.EnrolmentNo}",
-                InstitutionName = "Vivekananda Institute of Technology and Management",
+                InstitutionName = institutionName,
                 GeneratedBy = _currentUser?.Username ?? "Registrar Office",
                 BodyParagraphs = new[]
                 {
@@ -284,9 +289,13 @@ namespace CMS.Business.Students
 
         private void EnsureStaffReader()
         {
-            if (_currentUser == null || !_currentUser.IsAuthenticated)
+            if (_currentUser == null)
             {
                 return;
+            }
+            if (!_currentUser.IsAuthenticated)
+            {
+                throw new UnauthorizedAccessException("Authentication is required to query student directory.");
             }
 
             if (!_currentUser.HasAnyRole(SecurityConstants.SUPER_ADMIN, SecurityConstants.PRINCIPAL, SecurityConstants.REGISTRAR, SecurityConstants.HOD, SecurityConstants.FACULTY, SecurityConstants.EXAM_CONTROLLER, SecurityConstants.ACCOUNTANT, SecurityConstants.LIBRARIAN, SecurityConstants.WARDEN))
@@ -297,9 +306,13 @@ namespace CMS.Business.Students
 
         private void EnsureSisAdmin()
         {
-            if (_currentUser == null || !_currentUser.IsAuthenticated)
+            if (_currentUser == null)
             {
                 return;
+            }
+            if (!_currentUser.IsAuthenticated)
+            {
+                throw new UnauthorizedAccessException("Authentication is required for SIS modifications.");
             }
 
             if (!_currentUser.HasAnyRole(SecurityConstants.SUPER_ADMIN, SecurityConstants.PRINCIPAL, SecurityConstants.REGISTRAR))
@@ -361,6 +374,19 @@ namespace CMS.Business.Students
             }
 
             return requestedStudentId ?? wardIds.First();
+        }
+
+        private async Task<string> ResolveInstitutionNameAsync(CancellationToken cancellationToken)
+        {
+            if (_masterDataRepository == null)
+            {
+                return "Vidyasagar Institute of Technology and Management";
+            }
+
+            var profile = await _masterDataRepository.GetInstitutionProfileAsync(cancellationToken).ConfigureAwait(false);
+            return !string.IsNullOrWhiteSpace(profile?.InstitutionName)
+                ? profile.InstitutionName
+                : "Vidyasagar Institute of Technology and Management";
         }
 
         private async Task TryAuditAsync(string action, string entityName, long entityId, object payload, CancellationToken cancellationToken)

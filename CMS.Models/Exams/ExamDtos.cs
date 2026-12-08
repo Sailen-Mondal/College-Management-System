@@ -217,6 +217,19 @@ namespace CMS.Models.Exams
         public DateTime? PublishedAtUtc { get; set; }
     }
 
+    public sealed class SubjectPerformanceItemDto
+    {
+        public long CourseId { get; set; }
+        public string CourseCode { get; set; } = string.Empty;
+        public string CourseTitle { get; set; } = string.Empty;
+        public int AppearedCount { get; set; }
+        public int PassedCount { get; set; }
+        public int BacklogCount { get; set; }
+        public decimal PassPercent { get; set; }
+        public decimal AverageWeightedMarks { get; set; }
+        public decimal HighestWeightedMarks { get; set; }
+    }
+
     public sealed class ExamAnalyticsDto
     {
         public long ExamCycleId { get; set; }
@@ -228,5 +241,6 @@ namespace CMS.Models.Exams
         public decimal HighestSgpa { get; set; }
         public string? TopperName { get; set; }
         public string? TopperEnrolmentNo { get; set; }
+        public List<SubjectPerformanceItemDto> SubjectAnalytics { get; set; } = new List<SubjectPerformanceItemDto>();
     }
 }
