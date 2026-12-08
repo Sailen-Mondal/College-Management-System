@@ -122,12 +122,14 @@ namespace CMS.Business.Fees
         public async Task<RecordFeePaymentResultDto> RecordPaymentAsync(RecordFeePaymentRequest request, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(request);
-            EnsureAccountantOrAdmin();
 
-            if (!FeeConstants.PaymentModes.Contains(request.PaymentMode, StringComparer.OrdinalIgnoreCase))
+            if (string.IsNullOrWhiteSpace(request.PaymentMode)
+                || !FeeConstants.PaymentModes.Contains(request.PaymentMode, StringComparer.OrdinalIgnoreCase))
             {
                 throw new ArgumentException("PaymentMode must be Online, Cash, Cheque, or DD.", nameof(request));
             }
+
+            await EnsureCanRecordPaymentAsync(request, cancellationToken).ConfigureAwait(false);
 
             var res = await _repository.RecordPaymentAsync(request, _currentUser?.UserId, cancellationToken).ConfigureAwait(false);
             if (res.ResultCode == -1)
@@ -283,6 +285,58 @@ namespace CMS.Business.Fees
             {
                 throw new UnauthorizedAccessException("Accountant or Admin role is required for Fees and Finance operations.");
             }
+        }
+
+        private async Task EnsureCanRecordPaymentAsync(RecordFeePaymentRequest request, CancellationToken cancellationToken)
+        {
+            if (_currentUser == null || !_currentUser.IsAuthenticated)
+            {
+                return;
+            }
+
+            if (_currentUser.HasAnyRole(SecurityConstants.ACCOUNTANT, SecurityConstants.SUPER_ADMIN, SecurityConstants.PRINCIPAL, SecurityConstants.REGISTRAR))
+            {
+                return;
+            }
+
+            if (_currentUser.HasAnyRole(SecurityConstants.STUDENT, SecurityConstants.PARENT))
+            {
+                if (!string.Equals(request.PaymentMode, "Online", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new UnauthorizedAccessException("Students and parents may only submit Online fee payments.");
+                }
+
+                if (_currentUser.IsInRole(SecurityConstants.STUDENT))
+                {
+                    if (!_currentUser.StudentId.HasValue)
+                    {
+                        throw new UnauthorizedAccessException("Student context missing.");
+                    }
+
+                    var ownDemands = await _repository.ListDemandsAsync(null, _currentUser.StudentId.Value, null, false, cancellationToken).ConfigureAwait(false);
+                    if (!ownDemands.Any(d => d.DemandId == request.DemandId))
+                    {
+                        throw new UnauthorizedAccessException("Students may only pay their own fee demands.");
+                    }
+
+                    return;
+                }
+
+                if (_currentUser.WardStudentIds.Count == 0)
+                {
+                    throw new UnauthorizedAccessException("Parent ward mapping missing.");
+                }
+
+                var allDemands = await _repository.ListDemandsAsync(null, null, null, false, cancellationToken).ConfigureAwait(false);
+                if (!allDemands.Any(d => d.DemandId == request.DemandId && _currentUser.WardStudentIds.Contains(d.StudentId)))
+                {
+                    throw new UnauthorizedAccessException("Parents may only pay fee demands for their linked wards.");
+                }
+
+                return;
+            }
+
+            throw new UnauthorizedAccessException("Accountant or Admin role is required for Fees and Finance operations.");
         }
 
         private void EnsureApprover()

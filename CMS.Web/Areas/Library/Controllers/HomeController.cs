@@ -31,7 +31,8 @@ namespace CMS.Web.Areas.Library.Controllers
                 ActiveTab = string.IsNullOrWhiteSpace(tab) ? "opac" : tab.Trim().ToLowerInvariant(),
                 SearchTerm = searchTerm ?? string.Empty,
                 StatusMessage = TempData["StatusMessage"] as string ?? string.Empty,
-                ErrorMessage = TempData["ErrorMessage"] as string ?? string.Empty
+                ErrorMessage = TempData["ErrorMessage"] as string ?? string.Empty,
+                CanManageLibrary = IsLibraryManager()
             };
 
             try
@@ -69,6 +70,7 @@ namespace CMS.Web.Areas.Library.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.LIBRARIAN)]
         [ValidateAntiForgeryToken]
         public async Task<ActionResult> SaveBook(UpsertBookRequest request)
         {
@@ -77,6 +79,7 @@ namespace CMS.Web.Areas.Library.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.LIBRARIAN)]
         [ValidateAntiForgeryToken]
         public async Task<ActionResult> SaveCopy(UpsertBookCopyRequest request)
         {
@@ -85,6 +88,7 @@ namespace CMS.Web.Areas.Library.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.LIBRARIAN)]
         [ValidateAntiForgeryToken]
         public async Task<ActionResult> IssueLoan(IssueBookRequest request)
         {
@@ -93,6 +97,7 @@ namespace CMS.Web.Areas.Library.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.LIBRARIAN)]
         [ValidateAntiForgeryToken]
         public async Task<ActionResult> ReturnLoan(long loanId, bool isLost = false)
         {
@@ -125,6 +130,7 @@ namespace CMS.Web.Areas.Library.Controllers
         }
 
         [HttpPost]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.LIBRARIAN)]
         [ValidateAntiForgeryToken]
         public async Task<ActionResult> UpdateFineStatus(long fineId, string fineStatus, string waiveReason)
         {
@@ -133,6 +139,15 @@ namespace CMS.Web.Areas.Library.Controllers
                 new UpdateLibraryFineStatusRequest { FineStatus = fineStatus, WaiveReason = waiveReason },
                 "Fine status updated.").ConfigureAwait(false);
             return RedirectToAction("Index", new { tab = "fines" });
+        }
+
+        private bool IsLibraryManager()
+        {
+            return User != null && User.Identity != null && User.Identity.IsAuthenticated
+                && (User.IsInRole(SecurityConstants.SUPER_ADMIN)
+                    || User.IsInRole(SecurityConstants.PRINCIPAL)
+                    || User.IsInRole(SecurityConstants.REGISTRAR)
+                    || User.IsInRole(SecurityConstants.LIBRARIAN));
         }
 
         [HttpGet]

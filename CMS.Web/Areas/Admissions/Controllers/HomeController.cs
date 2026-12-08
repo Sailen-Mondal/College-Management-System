@@ -5,8 +5,10 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Net.Http;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Web;
 using System.Web.Mvc;
@@ -22,28 +24,110 @@ namespace CMS.Web.Areas.Admissions.Controllers
     public class HomeController : Controller
     {
         private const string AdmissionsApi = "api/v1/admissions";
+        private static readonly Regex MobileFormatRegex = new Regex(@"^(?:\+91[\s\-]?)?[6-9]\d{9}$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
         [AllowAnonymous]
         [HttpGet]
         public async Task<ActionResult> Index(string tab = "apply", long? cycleId = null, string trackNo = "", string trackMobile = "")
         {
             string activeTab = string.IsNullOrWhiteSpace(tab) ? "apply" : tab.Trim().ToLowerInvariant();
-            bool canViewScrutiny = User != null
-                && User.Identity != null
-                && User.Identity.IsAuthenticated
-                && (User.IsInRole("SUPER_ADMIN") || User.IsInRole("PRINCIPAL") || User.IsInRole("REGISTRAR") || User.IsInRole("ACCOUNTANT"));
-
-            if (activeTab == "scrutiny" && !canViewScrutiny)
+            if (activeTab == "scrutiny" && !CanViewScrutiny())
             {
                 return new HttpUnauthorizedResult();
             }
+
+            AdmissionsWorkspaceViewModel model = await BuildWorkspaceViewModelAsync(activeTab, cycleId, trackNo, trackMobile).ConfigureAwait(false);
+            return View(model);
+        }
+
+        [AllowAnonymous]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> SubmitApplication(AdmissionsApplicationInputModel input)
+        {
+            AdmissionsApplicationInputModel form = input ?? new AdmissionsApplicationInputModel();
+            form.FullName = (form.FullName ?? string.Empty).Trim();
+            form.Category = string.IsNullOrWhiteSpace(form.Category) ? "General" : form.Category.Trim();
+            form.City = (form.City ?? string.Empty).Trim();
+            form.Email = (form.Email ?? string.Empty).Trim();
+            form.Mobile = (form.Mobile ?? string.Empty).Trim();
+
+            ValidateApplicationInput(form);
+
+            if (!ModelState.IsValid)
+            {
+                AdmissionsWorkspaceViewModel invalidModel = await BuildWorkspaceViewModelAsync("apply", form.CycleId, string.Empty, string.Empty).ConfigureAwait(false);
+                invalidModel.ApplicationForm = form;
+                if (string.IsNullOrWhiteSpace(invalidModel.ErrorMessage))
+                {
+                    invalidModel.ErrorMessage = "Please fix the highlighted validation errors before submitting.";
+                }
+                return View("Index", invalidModel);
+            }
+
+            SubmitApplicationRequest request = new SubmitApplicationRequest
+            {
+                CycleId = form.CycleId.GetValueOrDefault(),
+                FullName = form.FullName,
+                Category = form.Category,
+                DateOfBirth = form.DateOfBirth.GetValueOrDefault(),
+                City = string.IsNullOrWhiteSpace(form.City) ? null : form.City,
+                Email = form.Email,
+                Mobile = form.Mobile,
+                TwelfthPercent = form.TwelfthPercent.GetValueOrDefault(),
+                EntranceScore = form.EntranceScore.GetValueOrDefault()
+            };
+
+            string errorSummary = string.Empty;
+            try
+            {
+                string json = JsonConvert.SerializeObject(request);
+                using (HttpRequestMessage req = new HttpRequestMessage(HttpMethod.Post, AdmissionsApi + "/apply"))
+                {
+                    req.Content = new StringContent(json, Encoding.UTF8, "application/json");
+                    HttpResponseMessage resp = await CmsApiClientFactory.Instance.SendAsync(req).ConfigureAwait(false);
+                    string body = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    ApiEnvelope<SubmitApplicationResultDto> env = TryDeserializeEnvelope<SubmitApplicationResultDto>(body);
+                    if (resp.IsSuccessStatusCode && env != null && env.Success && env.Data != null)
+                    {
+                        TempData["StatusMessage"] = "Submitted! Application No: " + env.Data.ApplicationNo;
+                        return RedirectToAction("Index", new { tab = "track", trackNo = env.Data.ApplicationNo, trackMobile = form.Mobile });
+                    }
+
+                    errorSummary = ApplyProblemDetailsToModelState(env != null ? env.Error : null, "Application submission failed.");
+                }
+            }
+            catch (Exception ex)
+            {
+                errorSummary = "Submission error: " + ex.Message;
+            }
+
+            AdmissionsWorkspaceViewModel failedModel = await BuildWorkspaceViewModelAsync("apply", form.CycleId, string.Empty, string.Empty).ConfigureAwait(false);
+            failedModel.ApplicationForm = form;
+            failedModel.ErrorMessage = errorSummary;
+            return View("Index", failedModel);
+        }
+
+        private bool CanViewScrutiny()
+        {
+            return User != null
+                && User.Identity != null
+                && User.Identity.IsAuthenticated
+                && (User.IsInRole("SUPER_ADMIN") || User.IsInRole("PRINCIPAL") || User.IsInRole("REGISTRAR") || User.IsInRole("ACCOUNTANT"));
+        }
+
+        private async Task<AdmissionsWorkspaceViewModel> BuildWorkspaceViewModelAsync(string activeTab, long? cycleId, string trackNo, string trackMobile)
+        {
+            bool canViewScrutiny = CanViewScrutiny();
+            string cleanTrackNo = (trackNo ?? string.Empty).Trim();
+            string cleanTrackMobile = (trackMobile ?? string.Empty).Trim();
 
             AdmissionsWorkspaceViewModel model = new AdmissionsWorkspaceViewModel
             {
                 ActiveTab = activeTab,
                 SelectedCycleId = cycleId,
-                TrackNo = trackNo ?? string.Empty,
-                TrackMobile = trackMobile ?? string.Empty,
+                TrackNo = cleanTrackNo,
+                TrackMobile = cleanTrackMobile,
                 StatusMessage = TempData["StatusMessage"] as string ?? string.Empty,
                 ErrorMessage = TempData["ErrorMessage"] as string ?? string.Empty
             };
@@ -64,10 +148,21 @@ namespace CMS.Web.Areas.Admissions.Controllers
                 model.Applications = appsTask.Result ?? new List<AdmissionApplicationDto>();
                 model.Analytics = analyticsTask.Result ?? new List<AdmissionAnalyticsItemDto>();
 
-                if (!string.IsNullOrWhiteSpace(trackNo) && !string.IsNullOrWhiteSpace(trackMobile))
+                if (activeTab == "track" && (!string.IsNullOrWhiteSpace(cleanTrackNo) || !string.IsNullOrWhiteSpace(cleanTrackMobile)))
                 {
-                    model.TrackedApplication = await TryGetSingleAsync<AdmissionApplicationDto>(
-                        AdmissionsApi + "/track?applicationNo=" + HttpUtility.UrlEncode(trackNo.Trim()) + "&mobile=" + HttpUtility.UrlEncode(trackMobile.Trim())).ConfigureAwait(false);
+                    if (string.IsNullOrWhiteSpace(cleanTrackNo) || string.IsNullOrWhiteSpace(cleanTrackMobile))
+                    {
+                        model.ErrorMessage = "Enter both Application Number and Registered Mobile number to check status.";
+                    }
+                    else if (!MobileFormatRegex.IsMatch(cleanTrackMobile))
+                    {
+                        model.ErrorMessage = "Enter a valid 10-digit registered mobile number (e.g. +919830011223).";
+                    }
+                    else
+                    {
+                        model.TrackedApplication = await TryGetSingleAsync<AdmissionApplicationDto>(
+                            AdmissionsApi + "/track?applicationNo=" + HttpUtility.UrlEncode(cleanTrackNo) + "&mobile=" + HttpUtility.UrlEncode(cleanTrackMobile)).ConfigureAwait(false);
+                    }
                 }
 
                 model.ApiConnected = true;
@@ -81,37 +176,85 @@ namespace CMS.Web.Areas.Admissions.Controllers
                 }
             }
 
-            return View(model);
+            return model;
         }
 
-        [AllowAnonymous]
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<ActionResult> SubmitApplication(SubmitApplicationRequest request)
+        private void ValidateApplicationInput(AdmissionsApplicationInputModel form)
         {
-            try
+            if (string.IsNullOrWhiteSpace(form.FullName) || form.FullName.Length < 2)
             {
-                string json = JsonConvert.SerializeObject(request);
-                using (HttpRequestMessage req = new HttpRequestMessage(HttpMethod.Post, AdmissionsApi + "/apply"))
+                if (!ModelState.ContainsKey("FullName") || ModelState["FullName"].Errors.Count == 0)
                 {
-                    req.Content = new StringContent(json, Encoding.UTF8, "application/json");
-                    HttpResponseMessage resp = await CmsApiClientFactory.Instance.SendAsync(req).ConfigureAwait(false);
-                    string body = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
-                    ApiEnvelope<SubmitApplicationResultDto> env = JsonConvert.DeserializeObject<ApiEnvelope<SubmitApplicationResultDto>>(body);
-                    if (resp.IsSuccessStatusCode && env != null && env.Success && env.Data != null)
-                    {
-                        TempData["StatusMessage"] = "Submitted! Application No: " + env.Data.ApplicationNo;
-                        return RedirectToAction("Index", new { tab = "track", trackNo = env.Data.ApplicationNo, trackMobile = request.Mobile });
-                    }
-                    TempData["ErrorMessage"] = env != null && env.Error != null ? env.Error.Detail : "Application submission failed.";
+                    ModelState.AddModelError("FullName", "Full name must be at least 2 characters.");
                 }
             }
-            catch (Exception ex)
+
+            if (!AdmissionsConstants.Categories.Contains(form.Category, StringComparer.OrdinalIgnoreCase))
             {
-                TempData["ErrorMessage"] = "Submission error: " + ex.Message;
+                ModelState.AddModelError("Category", "Please select a valid admission category.");
             }
 
-            return RedirectToAction("Index", new { tab = "apply" });
+            DateTime minDob = new DateTime(1940, 1, 1);
+            DateTime maxDob = DateTime.Today.AddYears(-14);
+            if (form.DateOfBirth.HasValue && (form.DateOfBirth.Value.Date < minDob || form.DateOfBirth.Value.Date > maxDob))
+            {
+                ModelState.AddModelError("DateOfBirth", "Date of birth must be between 01-Jan-1940 and at least 14 years ago.");
+            }
+        }
+
+        private string ApplyProblemDetailsToModelState(ProblemDetailsDto error, string fallbackMessage)
+        {
+            if (error == null)
+            {
+                return fallbackMessage;
+            }
+
+            List<string> messages = new List<string>();
+            if (error.Errors != null)
+            {
+                foreach (KeyValuePair<string, string[]> entry in error.Errors)
+                {
+                    if (entry.Value == null)
+                    {
+                        continue;
+                    }
+
+                    foreach (string msg in entry.Value)
+                    {
+                        if (!string.IsNullOrWhiteSpace(msg))
+                        {
+                            ModelState.AddModelError(entry.Key ?? string.Empty, msg);
+                            messages.Add(msg);
+                        }
+                    }
+                }
+            }
+
+            if (messages.Count > 0)
+            {
+                return string.Join(" ", messages);
+            }
+
+            return !string.IsNullOrWhiteSpace(error.Detail)
+                ? error.Detail
+                : (!string.IsNullOrWhiteSpace(error.Title) ? error.Title : fallbackMessage);
+        }
+
+        private static ApiEnvelope<T> TryDeserializeEnvelope<T>(string body)
+        {
+            if (string.IsNullOrWhiteSpace(body))
+            {
+                return null;
+            }
+
+            try
+            {
+                return JsonConvert.DeserializeObject<ApiEnvelope<T>>(body);
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
         }
 
         [HttpPost]

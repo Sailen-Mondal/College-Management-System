@@ -112,6 +112,61 @@ namespace CMS.Tests.Admissions
                 service.UploadDocumentAsync(5, "Marksheet12th", "fake.pdf", "application/pdf", exeStream));
         }
 
+        [Theory]
+        [InlineData("not-an-email", "+919830011223")]
+        [InlineData("applicant@localhost", "+919830011223")]
+        [InlineData("applicant@example..com", "+919830011223")]
+        [InlineData("applicant@example.com", "12345")]
+        [InlineData("applicant@example.com", "1234567890")]
+        public async Task SubmitApplication_RejectsInvalidEmailOrMobile(string email, string mobile)
+        {
+            var repo = new Mock<IAdmissionsRepository>();
+            var service = new AdmissionsService(repo.Object, new Mock<IFileStorageService>().Object, new MagicByteAntivirusScanner(), new Mock<IStudentEnrolmentService>().Object);
+
+            await Assert.ThrowsAsync<ArgumentException>(() => service.SubmitApplicationAsync(new SubmitApplicationRequest
+            {
+                CycleId = 1,
+                FullName = "Priya Sen",
+                DateOfBirth = new DateTime(2007, 5, 14),
+                Category = "General",
+                Email = email,
+                Mobile = mobile,
+                TwelfthPercent = 88.50m,
+                EntranceScore = 165.00m
+            }));
+
+            repo.Verify(r => r.SubmitApplicationAsync(It.IsAny<SubmitApplicationRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task SubmitApplication_NormalizesTrimmedEmailAndTenDigitMobile()
+        {
+            var repo = new Mock<IAdmissionsRepository>();
+            SubmitApplicationRequest? captured = null;
+            repo.Setup(r => r.SubmitApplicationAsync(It.IsAny<SubmitApplicationRequest>(), It.IsAny<CancellationToken>()))
+                .Callback<SubmitApplicationRequest, CancellationToken>((req, _) => captured = req)
+                .ReturnsAsync(new SubmitApplicationResultDto { ResultCode = 0, ApplicationId = 42, ApplicationNo = "ADM26-001-0042" });
+
+            var service = new AdmissionsService(repo.Object, new Mock<IFileStorageService>().Object, new MagicByteAntivirusScanner(), new Mock<IStudentEnrolmentService>().Object);
+            var res = await service.SubmitApplicationAsync(new SubmitApplicationRequest
+            {
+                CycleId = 1,
+                FullName = "  Priya Sen  ",
+                DateOfBirth = new DateTime(2007, 5, 14),
+                Category = "General",
+                Email = "  priya.sen@example.in  ",
+                Mobile = "9830011223",
+                TwelfthPercent = 88.50m,
+                EntranceScore = 165.00m
+            });
+
+            Assert.Equal("ADM26-001-0042", res.ApplicationNo);
+            Assert.NotNull(captured);
+            Assert.Equal("Priya Sen", captured!.FullName);
+            Assert.Equal("priya.sen@example.in", captured.Email);
+            Assert.Equal("+919830011223", captured.Mobile);
+        }
+
         private static Mock<ICurrentUserContext> CreateUser(long userId, string role)
         {
             var mock = new Mock<ICurrentUserContext>();
@@ -168,6 +223,42 @@ namespace CMS.Tests.Admissions
                 EntranceScore = 175.00m
             });
             Assert.Equal(HttpStatusCode.OK, applyResp.StatusCode);
+        }
+
+        [Fact]
+        public async Task AnonymousApplicant_InvalidEmailAndMobile_ReturnsValidationProblemDetails()
+        {
+            var repo = new Mock<IAdmissionsRepository>();
+
+            using var factory = _baseFactory.WithWebHostBuilder(b =>
+            {
+                b.UseEnvironment("Testing");
+                b.ConfigureServices(s =>
+                {
+                    s.RemoveAll<IAdmissionsRepository>();
+                    s.AddScoped(_ => repo.Object);
+                });
+            });
+
+            using var client = factory.CreateClient();
+            var applyResp = await client.PostAsJsonAsync("/api/v1/admissions/apply", new SubmitApplicationRequest
+            {
+                CycleId = 1,
+                FullName = "Public Applicant",
+                DateOfBirth = new DateTime(2007, 5, 14),
+                Email = "invalid@localhost",
+                Mobile = "12345",
+                TwelfthPercent = 92.00m,
+                EntranceScore = 175.00m
+            });
+
+            Assert.Equal(HttpStatusCode.BadRequest, applyResp.StatusCode);
+            var envelope = await applyResp.Content.ReadFromJsonAsync<ApiEnvelope<object>>();
+            Assert.NotNull(envelope);
+            Assert.False(envelope!.Success);
+            Assert.NotNull(envelope.Error);
+            Assert.True(envelope.Error!.Errors.ContainsKey("Email"));
+            Assert.True(envelope.Error.Errors.ContainsKey("Mobile"));
         }
 
         [Fact]

@@ -349,6 +349,85 @@
         });
     }
 
+    function initBootstrapClientValidation() {
+        var forms = document.querySelectorAll("form[data-cms-validate='true']");
+        for (var i = 0; i < forms.length; i++) {
+            (function (form) {
+                function trimTextInputs() {
+                    var textFields = form.querySelectorAll("input[type='text'], input[type='email'], input[type='tel'], input[type='search'], input:not([type])");
+                    for (var t = 0; t < textFields.length; t++) {
+                        if (typeof textFields[t].value === "string") {
+                            textFields[t].value = textFields[t].value.trim();
+                        }
+                    }
+                }
+
+                function syncFieldState(field) {
+                    if (!field || !field.classList || typeof field.checkValidity !== "function") {
+                        return;
+                    }
+                    if (field.checkValidity()) {
+                        field.classList.remove("is-invalid");
+                    } else if (form.classList.contains("was-validated")) {
+                        field.classList.add("is-invalid");
+                    }
+                }
+
+                form.addEventListener("blur", function (event) {
+                    var target = event.target;
+                    if (!target) {
+                        return;
+                    }
+                    var type = (target.getAttribute("type") || "text").toLowerCase();
+                    if ((type === "text" || type === "email" || type === "tel" || type === "search") && typeof target.value === "string") {
+                        target.value = target.value.trim();
+                    }
+                    if (target.value !== "" || form.classList.contains("was-validated")) {
+                        if (typeof target.checkValidity === "function" && !target.checkValidity()) {
+                            target.classList.add("is-invalid");
+                        } else {
+                            target.classList.remove("is-invalid");
+                        }
+                    }
+                }, true);
+
+                form.addEventListener("input", function (event) {
+                    syncFieldState(event.target);
+                });
+
+                form.addEventListener("change", function (event) {
+                    syncFieldState(event.target);
+                });
+
+                form.addEventListener("submit", function (event) {
+                    trimTextInputs();
+                    form.classList.add("was-validated");
+
+                    if (!form.checkValidity()) {
+                        event.preventDefault();
+                        event.stopPropagation();
+
+                        var fields = form.querySelectorAll("input, select, textarea");
+                        var firstInvalid = null;
+                        for (var f = 0; f < fields.length; f++) {
+                            if (typeof fields[f].checkValidity === "function" && !fields[f].checkValidity()) {
+                                fields[f].classList.add("is-invalid");
+                                if (!firstInvalid) {
+                                    firstInvalid = fields[f];
+                                }
+                            } else {
+                                fields[f].classList.remove("is-invalid");
+                            }
+                        }
+                        if (firstInvalid && typeof firstInvalid.focus === "function") {
+                            firstInvalid.focus();
+                        }
+                    }
+                });
+            })(forms[i]);
+        }
+    }
+
     function initValidationDefaults() {
         if (!window.jQuery || !window.jQuery.validator) {
             return;
@@ -721,6 +800,9 @@
                 form.addEventListener("input", markDirty);
                 form.addEventListener("change", markDirty);
                 form.addEventListener("submit", function (event) {
+                    if (event.defaultPrevented) {
+                        return;
+                    }
                     if (window.jQuery && window.jQuery.fn && window.jQuery.fn.valid && !window.jQuery(form).valid()) {
                         return;
                     }
@@ -971,6 +1053,7 @@
         }
 
         var closeTimer = null;
+        var openedByClickKey = null;
 
         function cancelClose() {
             if (closeTimer) {
@@ -979,8 +1062,13 @@
             }
         }
 
-        function openPanel(key) {
+        function openPanel(key, fromClick) {
             cancelClose();
+            if (fromClick) {
+                openedByClickKey = key;
+            } else if (openedByClickKey && openedByClickKey !== key) {
+                openedByClickKey = null;
+            }
             document.documentElement.classList.add("cms-flyout-open");
             for (var i = 0; i < triggers.length; i++) {
                 var isTriggerMatch = triggers[i].getAttribute("data-flyout-target") === key;
@@ -994,6 +1082,7 @@
 
         function closeFlyout() {
             cancelClose();
+            openedByClickKey = null;
             document.documentElement.classList.remove("cms-flyout-open");
             for (var i = 0; i < triggers.length; i++) {
                 triggers[i].setAttribute("aria-expanded", "false");
@@ -1004,6 +1093,9 @@
         }
 
         function scheduleClose() {
+            if (openedByClickKey !== null) {
+                return;
+            }
             cancelClose();
             closeTimer = window.setTimeout(closeFlyout, 110);
         }
@@ -1012,23 +1104,23 @@
             (function (btn) {
                 var key = btn.getAttribute("data-flyout-target");
                 btn.addEventListener("mouseenter", function () {
-                    openPanel(key);
+                    openPanel(key, false);
                 });
                 btn.addEventListener("focus", function () {
-                    openPanel(key);
+                    openPanel(key, false);
                 });
                 btn.addEventListener("click", function (event) {
                     event.preventDefault();
-                    if (btn.getAttribute("aria-expanded") === "true") {
+                    if (openedByClickKey === key && btn.getAttribute("aria-expanded") === "true") {
                         closeFlyout();
                     } else {
-                        openPanel(key);
+                        openPanel(key, true);
                     }
                 });
                 btn.addEventListener("keydown", function (event) {
                     if (event.key === "ArrowDown") {
                         event.preventDefault();
-                        openPanel(key);
+                        openPanel(key, true);
                         var activePanel = flyout.querySelector(".cms-apple-flyout-panel.is-active");
                         var firstLink = activePanel ? activePanel.querySelector("a[href], button") : null;
                         if (firstLink) {
@@ -1056,6 +1148,12 @@
             curtain.addEventListener("mouseenter", scheduleClose);
             curtain.addEventListener("click", closeFlyout);
         }
+
+        document.addEventListener("click", function (event) {
+            if (openedByClickKey !== null && !navShell.contains(event.target) && !flyout.contains(event.target)) {
+                closeFlyout();
+            }
+        });
 
         var flyoutLinks = flyout.querySelectorAll("a[href]");
         for (var l = 0; l < flyoutLinks.length; l++) {
@@ -1209,6 +1307,7 @@
             var togglePwd = event.target && event.target.closest ? event.target.closest("[data-cms-toggle-password]") : null;
             if (togglePwd) {
                 var targetId = togglePwd.getAttribute("data-cms-toggle-password");
+                targetId = targetId ? targetId.replace(/^#/, "") : "";
                 var input = targetId ? document.getElementById(targetId) : null;
                 if (input) {
                     var nextType = input.getAttribute("type") === "password" ? "text" : "password";
@@ -1227,10 +1326,16 @@
                 if (!table) {
                     return;
                 }
-                var scope = box.closest("section, .cms-solid-panel") || document;
-                var chips = scope.querySelectorAll("[data-cms-status-chip]");
+                var scope = box.closest("section, .cms-solid-panel");
+                var tableScope = table.closest("section, .cms-solid-panel");
+                var chips = scope ? scope.querySelectorAll("[data-cms-status-chip]") : [];
+                if ((!chips || chips.length === 0) && tableScope) {
+                    chips = tableScope.querySelectorAll("[data-cms-status-chip]");
+                }
                 var activeStatus = "all";
-                var emptyNotice = scope.querySelector("[data-cms-filter-empty]");
+                var emptyNotice = (scope && scope.querySelector("[data-cms-filter-empty]"))
+                    || (tableScope && tableScope.querySelector("[data-cms-filter-empty]"))
+                    || null;
 
                 function applyFilters() {
                     var q = (box.value || "").trim().toLowerCase();
@@ -1301,6 +1406,7 @@
         initCommandPalette();
         initUtilityActions();
         initValidationDefaults();
+        initBootstrapClientValidation();
         initVerticalGridNav();
         initUnsavedFormProtection();
         initSessionCountdown();

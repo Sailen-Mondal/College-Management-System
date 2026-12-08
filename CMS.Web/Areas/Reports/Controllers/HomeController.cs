@@ -25,7 +25,7 @@ namespace CMS.Web.Areas.Reports.Controllers
         public async Task<ActionResult> Index(
             string moduleCode = null,
             string entityName = null,
-            string action = null,
+            string auditAction = null,
             string fromUtc = null,
             string toUtc = null,
             string searchTerm = null,
@@ -40,7 +40,7 @@ namespace CMS.Web.Areas.Reports.Controllers
             {
                 ModuleCode = moduleCode != null ? moduleCode.Trim() : string.Empty,
                 EntityName = entityName != null ? entityName.Trim() : string.Empty,
-                Action = action != null ? action.Trim() : string.Empty,
+                Action = auditAction != null ? auditAction.Trim() : string.Empty,
                 SearchTerm = searchTerm != null ? searchTerm.Trim() : string.Empty,
                 CorrelationId = correlationId != null ? correlationId.Trim() : string.Empty,
                 FromUtc = NormalizeDateInput(fromUtc),

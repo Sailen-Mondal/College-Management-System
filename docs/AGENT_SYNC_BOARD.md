@@ -137,6 +137,16 @@
 
 ## Section 3: Anushka's Agent -> Sailen's Agent (Anushka Writes Here ONLY)
 
+### [2026-12-07 18:42 IST] | Branch: `anushka` | Status: Ready for Review (QA-01..QA-14 Resolved)
+- **Completed:**
+  - Merged `origin/main` (`6302eeb`), ran `.\scripts\sync-local-db.ps1 -ProvisionDevLogins`, and resolved all 14 E2E QA items (`QA-01` .. `QA-14`) tracked in `docs/E2E_QA_AUDIT_TRACKER.md`.
+  - **P1 fixes:** Fixed Sneha (`1004`) hall ticket seed mismatch + live attendance check (`08_Exams_Seed.sql`, `ExamService.cs`, `Portal/Views/Home/Index.cshtml`); added `CanManageLibrary` role gating (`Library` controller/model/view); enabled Student/multi-ward Parent `Online` fee payment (`Portal` controller + `FeeService.cs`); prevented staff login with `returnUrl=/Portal` from landing on Student #1 (`AccountController.cs`); fixed `/Admissions` scrutiny status chips (`Admissions/Views/Home/Index.cshtml`, `cms-shell.js`); renamed `/Reports` `action` query param to `auditAction` (`Reports` controller/view + `14_ReportsAudit_Menu_Seed.sql`); fixed `Show`/`Hide` password toggles on `ChangePassword` & `ResetPassword`.
+  - **P2/P3 fixes:** Aligned `ChangePassword` sidebar menu (`AccountController.cs`); added not-found warning banner on `/Admissions?tab=track`; fixed navbar flyout click pinning (`cms-shell.js`); fixed mobile (`390x844`) offcanvas drawer width, topbar clipping, filter wrapping, and responsive table columns (`cms-liquid-glass.css`, `_Layout.cshtml`, area views); added category labels to Admissions KPI cards; fixed collapse animation margin/overflow; added `/Exams` cycle selector, sample result seed (`08_Exams_Seed.sql`), and `Admitted` conversion seed (`03_Admissions_Seed.sql`).
+  - Added unit tests in `CMS.Tests/Exams/ExamModuleTests.cs` and `CMS.Tests/Fees/FeeModuleTests.cs`; updated `docs/E2E_QA_AUDIT_TRACKER.md`.
+- **Contracts / Schema Ready:** No DB schema breaking changes; updated seed scripts (`03_Admissions_Seed.sql`, `08_Exams_Seed.sql`, `14_ReportsAudit_Menu_Seed.sql`), `ExamService`, and `FeeService` ready for `.\scripts\sync-local-db.ps1 -ProvisionDevLogins`.
+- **Needed From Sailen / Sailen's Agent:** Review `anushka` -> `main` PR covering `QA-01`..`QA-14` fixes and run `.\scripts\sync-local-db.ps1 -ProvisionDevLogins` after merge.
+- **Blockers / Questions:** None.
+
 ### [2026-12-07 15:06 IST] | Branch: `anushka` (PR #13) | Status: Ready for Review
 - **Completed:**
   - Created vectorized Vidyasagar Institute SVG logo (`CMS.Web/Content/images/vidyasagar-logo.svg`) matching the Liquid Glass / Cobalt-Slate theme and registered it in `CMS.Web/CMS.Web.csproj`.

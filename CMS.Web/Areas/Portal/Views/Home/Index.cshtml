@@ -1,4 +1,5 @@
 @using System.Globalization
+@using System.Linq
 @model CMS.Web.Areas.Portal.Models.PortalWorkspaceViewModel
 @{
     ViewBag.Title = "Student and Parent Portal";
@@ -31,6 +32,26 @@
         .cms-portal-table tbody td {
             padding: 0.85rem 1rem;
             border-color: #f1f5f9;
+        }
+
+        @@media (max-width: 575.98px) {
+            .cms-portal-table thead th,
+            .cms-portal-table tbody td {
+                padding: 0.5rem 0.35rem;
+                font-size: 0.74rem;
+            }
+
+            .cms-portal-table .cms-portal-tag {
+                font-size: 0.66rem;
+                padding: 0.14rem 0.36rem;
+                white-space: normal;
+                word-break: break-word;
+            }
+
+            .cms-portal-table .cms-portal-action-btn {
+                padding: 0.22rem 0.5rem;
+                font-size: 0.72rem;
+            }
         }
 
         .cms-portal-tag {
@@ -109,9 +130,14 @@
             }
             @if (Model.SelectedStudentId.HasValue && s != null)
             {
-                if (d.HallTickets.Count > 0)
+                var issuedHallTicket = d.HallTickets.FirstOrDefault(h => string.Equals(h.EligibilityStatus, "Issued", StringComparison.OrdinalIgnoreCase));
+                if (issuedHallTicket != null)
                 {
-                    <a class="btn btn-sm btn-light border cms-ink-secondary" href="@Url.Action("DownloadHallTicket", "Home", new { area = "Portal", examCycleId = d.HallTickets[0].ExamCycleId, studentId = Model.SelectedStudentId.Value })">Hall Ticket PDF</a>
+                    <a class="btn btn-sm btn-light border cms-ink-secondary" href="@Url.Action("DownloadHallTicket", "Home", new { area = "Portal", examCycleId = issuedHallTicket.ExamCycleId, studentId = Model.SelectedStudentId.Value })">Hall Ticket PDF</a>
+                }
+                else if (d.HallTickets.Count > 0)
+                {
+                    <span class="cms-glass-pill text-danger border-danger">Hall Ticket Withheld (@d.HallTickets[0].EligibilityStatus)</span>
                 }
                 if (d.PublishedResults.Count > 0)
                 {
@@ -290,12 +316,12 @@
             <table class="table table-hover align-middle cms-solid-table cms-portal-table mb-0">
                 <thead>
                     <tr>
-                        <th scope="col" class="text-nowrap">Demand #</th>
-                        <th scope="col">Head</th>
-                        <th scope="col" class="text-nowrap">Due Date</th>
-                        <th scope="col" class="text-end text-nowrap">Total (INR)</th>
-                        <th scope="col" class="text-end text-nowrap">Balance (INR)</th>
-                        <th scope="col" class="text-nowrap">Status</th>
+                        <th scope="col">Demand #</th>
+                        <th scope="col" class="d-none d-md-table-cell">Head</th>
+                        <th scope="col" class="text-nowrap d-none d-md-table-cell">Due Date</th>
+                        <th scope="col" class="text-end text-nowrap d-none d-md-table-cell">Total (INR)</th>
+                        <th scope="col" class="text-end">Balance (INR)</th>
+                        <th scope="col" class="text-nowrap d-none d-sm-table-cell">Status</th>
                         <th scope="col" class="text-end text-nowrap cms-no-print">Action</th>
                     </tr>
                 </thead>
@@ -306,12 +332,12 @@
                             ? "cms-portal-status-dot--ready"
                             : (fd.BalanceInr > 0 ? "cms-portal-status-dot--warning" : "cms-portal-status-dot--neutral");
                         <tr>
-                            <td class="text-nowrap"><span class="cms-portal-tag font-monospace">@fd.DemandNo</span></td>
-                            <td class="small fw-medium cms-ink-primary">@fd.FeeHeadCode <span class="cms-ink-muted">(@fd.SourceModule)</span></td>
-                            <td class="small cms-ink-secondary cms-tabular-nums text-nowrap">@fd.DueDate.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</td>
-                            <td class="text-end small cms-ink-secondary cms-tabular-nums text-nowrap">@fd.AmountInr.ToString("N2", CultureInfo.InvariantCulture)</td>
+                            <td><span class="cms-portal-tag font-monospace">@fd.DemandNo</span></td>
+                            <td class="small fw-medium cms-ink-primary d-none d-md-table-cell">@fd.FeeHeadCode <span class="cms-ink-muted">(@fd.SourceModule)</span></td>
+                            <td class="small cms-ink-secondary cms-tabular-nums text-nowrap d-none d-md-table-cell">@fd.DueDate.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</td>
+                            <td class="text-end small cms-ink-secondary cms-tabular-nums text-nowrap d-none d-md-table-cell">@fd.AmountInr.ToString("N2", CultureInfo.InvariantCulture)</td>
                             <td class="text-end fw-semibold cms-ink-primary cms-tabular-nums text-nowrap">@fd.BalanceInr.ToString("N2", CultureInfo.InvariantCulture)</td>
-                            <td class="text-nowrap">
+                            <td class="text-nowrap d-none d-sm-table-cell">
                                 <span class="cms-portal-status-indicator">
                                     <span class="cms-portal-status-dot @fdDot" aria-hidden="true"></span>
                                     <span>@fd.DemandStatus</span>
@@ -349,10 +375,10 @@
                 <thead>
                     <tr>
                         <th scope="col" class="text-nowrap">Receipt #</th>
-                        <th scope="col" class="text-nowrap">Demand</th>
-                        <th scope="col" class="text-nowrap">Mode</th>
+                        <th scope="col" class="text-nowrap d-none d-md-table-cell">Demand</th>
+                        <th scope="col" class="text-nowrap d-none d-md-table-cell">Mode</th>
                         <th scope="col" class="text-end text-nowrap">Amount (INR)</th>
-                        <th scope="col" class="text-nowrap">Clearance</th>
+                        <th scope="col" class="text-nowrap d-none d-md-table-cell">Clearance</th>
                         <th scope="col" class="text-end text-nowrap cms-no-print">Receipt</th>
                     </tr>
                 </thead>
@@ -361,10 +387,10 @@
                     {
                         <tr>
                             <td class="text-nowrap"><span class="cms-portal-tag font-monospace">@fp.ReceiptNo</span></td>
-                            <td class="font-monospace small cms-ink-secondary text-nowrap">@fp.DemandNo</td>
-                            <td class="small cms-ink-secondary text-nowrap">@fp.PaymentMode</td>
+                            <td class="font-monospace small cms-ink-secondary text-nowrap d-none d-md-table-cell">@fp.DemandNo</td>
+                            <td class="small cms-ink-secondary text-nowrap d-none d-md-table-cell">@fp.PaymentMode</td>
                             <td class="text-end fw-semibold cms-ink-primary cms-tabular-nums text-nowrap">@fp.AmountInr.ToString("N2", CultureInfo.InvariantCulture)</td>
-                            <td class="text-nowrap">
+                            <td class="text-nowrap d-none d-md-table-cell">
                                 <span class="cms-portal-status-indicator">
                                     <span class="cms-portal-status-dot @(fp.ClearanceStatus == "Cleared" ? "cms-portal-status-dot--ready" : "cms-portal-status-dot--warning")" aria-hidden="true"></span>
                                     <span>@fp.ClearanceStatus</span>

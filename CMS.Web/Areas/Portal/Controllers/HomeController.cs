@@ -133,7 +133,7 @@ namespace CMS.Web.Areas.Portal.Controllers
                 {
                     DemandId = demandId,
                     AmountInr = amountInr,
-                    PaymentMode = "UPI",
+                    PaymentMode = "Online",
                     GatewayOrderId = "RZP-ORD-" + stamp,
                     GatewayPaymentId = "RZP-PAY-" + stamp,
                     Remarks = "Online UPI payment via Student Portal"

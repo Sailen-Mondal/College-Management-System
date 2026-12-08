@@ -5,8 +5,8 @@
 
 @if (Model.CanManageCommunication)
 {
-    <div class="collapse mb-3 cms-no-print" id="commNoticeFormPanel">
-        <section class="cms-solid-panel p-3 p-md-4">
+    <div class="collapse cms-no-print" id="commNoticeFormPanel">
+        <section class="cms-solid-panel p-3 p-md-4 mb-3">
             <div class="d-flex justify-content-between align-items-center pb-2 mb-3 border-bottom">
                 <div>
                     <h2 class="h6 fw-bold cms-ink-primary mb-0">Publish Targeted Notice / Circular</h2>
@@ -140,7 +140,7 @@
             <span class="small cms-ink-muted">Official announcements and role-targeted circulars</span>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2 cms-no-print">
-            @using (Html.BeginForm("Index", "Home", new { area = "Communication" }, FormMethod.Get, new { @class = "d-flex flex-nowrap align-items-center gap-2 m-0" }))
+            @using (Html.BeginForm("Index", "Home", new { area = "Communication" }, FormMethod.Get, new { @class = "d-flex flex-wrap align-items-center gap-2 m-0" }))
             {
                 <input type="hidden" name="tab" value="notices" />
                 <select name="category" class="form-select form-select-sm cms-input-solid" style="width: auto;" aria-label="Filter category">
@@ -150,7 +150,7 @@
                         <option value="@cat" @(Model.FilterCategory == cat ? "selected" : "")>@cat</option>
                     }
                 </select>
-                <input type="text" name="search" value="@Model.SearchTerm" class="form-control form-control-sm cms-input-solid" style="width: 190px;" placeholder="Search circular..." aria-label="Search circular" />
+                <input type="text" name="search" value="@Model.SearchTerm" class="form-control form-control-sm cms-input-solid" style="width: min(100%, 190px);" placeholder="Search circular..." aria-label="Search circular" />
                 <button type="submit" class="btn btn-sm btn-light border cms-ink-primary cms-comm-action-btn text-nowrap">Filter</button>
             }
             @if (Model.CanManageCommunication)
@@ -168,9 +168,9 @@
                 <tr>
                     <th scope="col" class="text-nowrap">Circular</th>
                     <th scope="col">Title &amp; Summary</th>
-                    <th scope="col" class="text-nowrap">Category</th>
-                    <th scope="col">Audience</th>
-                    <th scope="col" class="text-nowrap">Status</th>
+                    <th scope="col" class="text-nowrap d-none d-md-table-cell">Category</th>
+                    <th scope="col" class="d-none d-md-table-cell">Audience</th>
+                    <th scope="col" class="text-nowrap d-none d-md-table-cell">Status</th>
                     <th scope="col" class="text-end text-nowrap cms-no-print">Actions</th>
                 </tr>
             </thead>
@@ -206,15 +206,15 @@
                             <div class="fw-semibold cms-ink-primary">@n.Title</div>
                             <div class="small cms-ink-muted">@(!string.IsNullOrWhiteSpace(n.Summary) ? n.Summary : "-")</div>
                         </td>
-                        <td class="text-nowrap">
+                        <td class="text-nowrap d-none d-md-table-cell">
                             <span class="cms-comm-tag">@n.Category</span>
                             @if (!string.Equals(n.Priority, "Normal", StringComparison.OrdinalIgnoreCase))
                             {
                                 <span class="cms-comm-tag cms-comm-tag--warn ms-1">@n.Priority</span>
                             }
                         </td>
-                        <td class="small cms-ink-secondary">@targetText</td>
-                        <td class="text-nowrap">
+                        <td class="small cms-ink-secondary d-none d-md-table-cell">@targetText</td>
+                        <td class="text-nowrap d-none d-md-table-cell">
                             <span class="cms-comm-status-indicator">
                                 <span class="cms-comm-status-dot @nDot" aria-hidden="true"></span>
                                 <span>@n.Status</span>

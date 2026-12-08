@@ -111,6 +111,55 @@ namespace CMS.Tests.Exams
             Assert.Equal("Pass", captured.ResultStatus);
         }
 
+        [Fact]
+        public async Task RenderHallTicketPdf_BlocksDetainedStudentUnlessPrincipalOverride()
+        {
+            var examRepo = new Mock<IExamRepository>();
+            var mstRepo = new Mock<IMasterDataRepository>();
+            var stuRepo = new Mock<IStudentRepository>();
+            var attReader = new Mock<IAttendanceEligibilityReader>();
+            var feeGateway = new Mock<IFeeDuesGateway>();
+
+            examRepo.Setup(r => r.ListCyclesAsync(null, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[] { new ExamCycleDto { ExamCycleId = 1, AcademicYearId = 1, SemesterNumber = 1, CycleCode = "DEC-2026-SEM1" } });
+            examRepo.Setup(r => r.ListDateSheetAsync(1, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(Array.Empty<ExamDateSheetItemDto>());
+
+            examRepo.Setup(r => r.ListHallTicketsAsync(1, 1004, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[]
+                {
+                    new HallTicketDto
+                    {
+                        HallTicketId = 1, ExamCycleId = 1, StudentId = 1004, EnrolmentNo = "VITM26CSE004",
+                        StudentName = "Sneha Mukherjee", HallTicketNo = "HT-1-VITM26CSE004",
+                        IsPrincipalOverride = false, EligibilityStatus = "Issued"
+                    }
+                });
+
+            attReader.Setup(a => a.GetExamEligibilitySummaryAsync(1, 1, null, 1004, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[] { new ExamAttendanceEligibilityDto { StudentId = 1004, OverallPercent = 50.00m, EligibilityStatus = "Detained" } });
+
+            var studentUser = CreateUser(10, SecurityConstants.STUDENT);
+            studentUser.SetupGet(u => u.StudentId).Returns(1004);
+            var service = new ExamService(examRepo.Object, mstRepo.Object, stuRepo.Object, attReader.Object, feeGateway.Object, new QuestPdfDocumentRenderer(), studentUser.Object);
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => service.RenderHallTicketPdfAsync(1, 1004));
+
+            examRepo.Setup(r => r.ListHallTicketsAsync(1, 1004, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[]
+                {
+                    new HallTicketDto
+                    {
+                        HallTicketId = 1, ExamCycleId = 1, StudentId = 1004, EnrolmentNo = "VITM26CSE004",
+                        StudentName = "Sneha Mukherjee", HallTicketNo = "HT-1-VITM26CSE004",
+                        IsPrincipalOverride = true, EligibilityStatus = "Issued"
+                    }
+                });
+
+            var pdf = await service.RenderHallTicketPdfAsync(1, 1004);
+            Assert.NotEmpty(pdf);
+        }
+
         private static Mock<ICurrentUserContext> CreateUser(long userId, string role)
         {
             var mock = new Mock<ICurrentUserContext>();

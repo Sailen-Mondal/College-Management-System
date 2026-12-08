@@ -59,8 +59,8 @@
         </div>
 
         <div class="col-6 col-md-2">
-            <label class="form-label small fw-semibold cms-ink-secondary" for="action">Action</label>
-            <input id="action" name="action" list="auditActionSuggestions" value="@Model.Action" class="form-control form-control-sm cms-input-solid" placeholder="e.g. LOGIN" maxlength="32" />
+            <label class="form-label small fw-semibold cms-ink-secondary" for="auditAction">Action</label>
+            <input id="auditAction" name="auditAction" list="auditActionSuggestions" value="@Model.Action" class="form-control form-control-sm cms-input-solid" placeholder="e.g. LOGIN" maxlength="32" />
             <datalist id="auditActionSuggestions">
                 @foreach (var act in Model.ActionOptions)
                 {
@@ -209,7 +209,7 @@
             <div>
                 @if (Model.Logs.HasPreviousPage)
                 {
-                    <a href="@Url.Action("Index", "Home", new { area = "Reports", moduleCode = Model.ModuleCode, entityName = Model.EntityName, action = Model.Action, fromUtc = Model.FromUtc, toUtc = Model.ToUtc, searchTerm = Model.SearchTerm, correlationId = Model.CorrelationId, pageNumber = Model.Logs.PageNumber - 1, pageSize = Model.PageSize })"
+                    <a href="@Url.Action("Index", "Home", new { area = "Reports", moduleCode = Model.ModuleCode, entityName = Model.EntityName, auditAction = Model.Action, fromUtc = Model.FromUtc, toUtc = Model.ToUtc, searchTerm = Model.SearchTerm, correlationId = Model.CorrelationId, pageNumber = Model.Logs.PageNumber - 1, pageSize = Model.PageSize })"
                        class="btn btn-sm btn-outline-secondary">Previous</a>
                 }
             </div>
@@ -217,7 +217,7 @@
             <div>
                 @if (Model.Logs.HasNextPage)
                 {
-                    <a href="@Url.Action("Index", "Home", new { area = "Reports", moduleCode = Model.ModuleCode, entityName = Model.EntityName, action = Model.Action, fromUtc = Model.FromUtc, toUtc = Model.ToUtc, searchTerm = Model.SearchTerm, correlationId = Model.CorrelationId, pageNumber = Model.Logs.PageNumber + 1, pageSize = Model.PageSize })"
+                    <a href="@Url.Action("Index", "Home", new { area = "Reports", moduleCode = Model.ModuleCode, entityName = Model.EntityName, auditAction = Model.Action, fromUtc = Model.FromUtc, toUtc = Model.ToUtc, searchTerm = Model.SearchTerm, correlationId = Model.CorrelationId, pageNumber = Model.Logs.PageNumber + 1, pageSize = Model.PageSize })"
                        class="btn btn-sm btn-outline-secondary">Next</a>
                 }
             </div>

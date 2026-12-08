@@ -180,6 +180,23 @@ namespace CMS.Business.Exams
                 throw new InvalidOperationException($"Hall ticket is withheld ({ht.EligibilityStatus}).");
             }
 
+            if (!ht.IsPrincipalOverride)
+            {
+                var cycles = await _repository.ListCyclesAsync(null, cancellationToken).ConfigureAwait(false);
+                var cycle = cycles.FirstOrDefault(c => c.ExamCycleId == examCycleId);
+                if (cycle != null)
+                {
+                    var attList = await _attendanceReader.GetExamEligibilitySummaryAsync(cycle.AcademicYearId, cycle.SemesterNumber, null, studentId, cancellationToken).ConfigureAwait(false);
+                    var attSummary = attList.FirstOrDefault();
+                    if (attSummary != null
+                        && !string.Equals(attSummary.EligibilityStatus, "Eligible", StringComparison.OrdinalIgnoreCase)
+                        && !string.Equals(attSummary.EligibilityStatus, "CondonationApproved", StringComparison.OrdinalIgnoreCase))
+                    {
+                        throw new InvalidOperationException($"Hall ticket is withheld due to attendance ({attSummary.EligibilityStatus}).");
+                    }
+                }
+            }
+
             var sheet = await _repository.ListDateSheetAsync(examCycleId, cancellationToken).ConfigureAwait(false);
 
             return _pdfRenderer.RenderDocument(new PdfDocumentRequest

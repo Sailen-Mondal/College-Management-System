@@ -40,5 +40,11 @@ BEGIN
     VALUES (1001, N'Rahul Sharma', N'AcademicAndExamProcessing', 1, 1, NULL);
 END
 
+IF NOT EXISTS (SELECT 1 FROM [audit].[AuditLog])
+BEGIN
+    INSERT INTO [audit].[AuditLog] ([ModuleCode], [EntityName], [EntityId], [Action], [UserName], [UserRole], [NewValuesJson], [IpAddress], [CorrelationId])
+    VALUES (N'RPT', N'audit.AuditLog', N'1', N'SEED_INIT', N'system.seed', N'SUPER_ADMIN', N'{"status":"baseline_initialized"}', N'127.0.0.1', N'seed-init-0001');
+END
+
 PRINT N'[14_ReportsAudit_Menu_Seed] Idempotent Reports, MIS/NAAC, and DPDP baseline applied.';
 GO

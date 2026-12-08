@@ -120,11 +120,18 @@ body.cms-body-shell {
 }
 
 .cms-glass-drawer {
+    --bs-offcanvas-width: min(88vw, 340px);
+    width: min(88vw, 340px);
+    max-width: 100vw;
     background: var(--cms-glass-modal-bg);
     -webkit-backdrop-filter: var(--cms-glass-blur);
     backdrop-filter: var(--cms-glass-blur);
     border-left: 1px solid var(--cms-glass-edge);
     box-shadow: -12px 0 36px rgba(15, 23, 42, 0.12);
+}
+
+.collapse.collapsing {
+    overflow: hidden;
 }
 
 .cms-glass-pill {
@@ -539,6 +546,7 @@ input[type="file"].form-control::file-selector-button:hover {
 .cms-glass-navbar .btn-light,
 .cms-glass-navbar .btn-outline-secondary,
 .cms-glass-surface .btn-outline-secondary,
+.cms-glass-drawer .btn-outline-secondary,
 .cms-glass-modal .btn-outline-secondary,
 .cms-solid-panel .btn-outline-secondary {
     color: var(--cms-ink-secondary);
@@ -549,6 +557,7 @@ input[type="file"].form-control::file-selector-button:hover {
 .cms-glass-navbar .btn-light:hover,
 .cms-glass-navbar .btn-outline-secondary:hover,
 .cms-glass-surface .btn-outline-secondary:hover,
+.cms-glass-drawer .btn-outline-secondary:hover,
 .cms-glass-modal .btn-outline-secondary:hover,
 .cms-solid-panel .btn-outline-secondary:hover {
     color: var(--cms-ink-primary);
@@ -1537,6 +1546,9 @@ html.cms-flyout-open .cms-apple-flyout {
 /* Layout Structure */
 .cms-shell-wrapper {
     display: flex;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
     min-height: calc(100vh - var(--cms-navbar-height));
 }
 
@@ -1566,8 +1578,15 @@ html.cms-flyout-open .cms-apple-flyout {
     padding: 1.5rem;
 }
 
-.cms-solid-panel {
+.cms-solid-panel,
+.cms-glass-surface {
     min-width: 0;
+    max-width: 100%;
+}
+
+.table-responsive {
+    width: 100%;
+    max-width: 100%;
 }
 
 .cms-avatar-initials {
@@ -1957,13 +1976,19 @@ html.cms-flyout-open .cms-apple-flyout {
     }
 
     .cms-glass-navbar {
-        padding-left: 0.65rem !important;
-        padding-right: 0.65rem !important;
+        padding-left: 0.55rem !important;
+        padding-right: 0.55rem !important;
+    }
+
+    .cms-glass-navbar .navbar-brand {
+        min-width: 0;
+        overflow: hidden;
+        margin-right: 0.25rem;
     }
 
     .cms-glass-navbar .navbar-brand span {
-        font-size: 0.94rem;
-        max-width: 150px;
+        font-size: 0.9rem;
+        max-width: 120px;
         overflow: hidden;
         text-overflow: ellipsis;
     }
@@ -1978,6 +2003,18 @@ html.cms-flyout-open .cms-apple-flyout {
     .offcanvas.cms-glass-sidebar.showing,
     .offcanvas.cms-glass-sidebar.show:not(.hiding) {
         transform: none;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .cms-glass-navbar {
+        padding-left: 0.45rem !important;
+        padding-right: 0.45rem !important;
+    }
+
+    .cms-glass-navbar .navbar-brand span {
+        max-width: 108px;
+        font-size: 0.86rem;
     }
 }
 

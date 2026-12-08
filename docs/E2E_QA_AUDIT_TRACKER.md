@@ -87,3 +87,22 @@
    - Batch 2 (`P2`/`P3`): `QA-08` .. `QA-14`
 3. Note on untested destructive mutations (left clean intentionally during audit):
    - Roll-call `Save` POST, Exam marks save/publish POST, Offline Fee recording/Concession apply POST, Hostel allocate/vacate POST, Bulk Semester Promotion POST, and Public `Upload Document` binary POST were intentionally not submitted to avoid mutating seed state before handoff.
+
+---
+
+## 4. Resolution Log (`2026-12-07`, Branch `anushka`)
+
+All prioritized items `QA-01` through `QA-14` have been fixed and verified:
+
+- **QA-01 (Fixed):** Updated `08_Exams_Seed.sql` so Sneha Mukherjee (`1004`) reflects `50.00%` (`Detained`) / `BlockedBoth` (removing the stale `Medical condonation approved` override), gated `/Portal` `Hall Ticket PDF` strictly on `Issued` tickets (`Hall Ticket Withheld` pill otherwise), and added live attendance verification in `ExamService.RenderHallTicketPdfAsync`.
+- **QA-02 (Fixed):** Added `CanManageLibrary` role gating (`SUPER_ADMIN`, `PRINCIPAL`, `REGISTRAR`, `LIBRARIAN`) in `CMS.Web/Areas/Library` (`HomeController`, `LibraryWorkspaceViewModel`, `Views/Home/Index.cshtml`) to hide staff book/issue/return/fine forms from students while preserving student self-service reservations and active loan renewal.
+- **QA-03 (Fixed):** Updated `Portal/Controllers/HomeController.cs` (`PayDemandOnline`) to send `PaymentMode = "Online"`, and updated `FeeService.RecordPaymentAsync` to permit `STUDENT`/`PARENT` `Online` payments strictly for their own or linked-ward demands.
+- **QA-04 (Fixed):** Updated `AccountController.RedirectToLocal` (with `User.IsInRole` fallback) so non-Student/non-Parent roles signing in with `returnUrl=/Portal` land on `/` (`Campus Home`).
+- **QA-05 & QA-12 (Fixed):** Co-located the `/Admissions?tab=scrutiny` search filter inside the queue panel, hardened `cms-shell.js` table/chip scope lookup, and displayed `@item.Category` on all 5 quota summary cards.
+- **QA-06 (Fixed):** Renamed `/Reports` filter parameter from `action` to `auditAction` (avoiding MVC `{action}` route token collision with `"Index"`) while keeping `action=` in the API query string, and added an idempotent baseline entry in `14_ReportsAudit_Menu_Seed.sql`.
+- **QA-07 (Fixed):** Normalized `data-cms-toggle-password` in `ChangePassword.cshtml`, `ResetPassword.cshtml`, and `cms-shell.js` (`replace(/^#/, "")`).
+- **QA-08 (Fixed):** Removed the divergent `ViewBag.SidebarMenu` override in `AccountController.ChangePassword` so student sidebar navigation is consistent across all pages.
+- **QA-09 (Fixed):** Added a visible warning banner on `/Admissions?tab=track` when a submitted application number + mobile yields no match.
+- **QA-10 (Fixed):** Added `openedByClickKey` state tracking in `cms-shell.js` `initAppleGlobalFlyout` so clicking a hover-opened trigger pins the flyout open instead of toggling it shut.
+- **QA-11 & QA-13 (Fixed):** Constrained `.cms-glass-drawer` width (`min(88vw, 340px)`), tightened mobile navbar (`< 576px`), wrapped inline filter forms, hid secondary table columns at `< 768px` (`< 576px` for Portal Status), and moved `mb-3` inside `.collapse` panels with `.collapse.collapsing { overflow: hidden; }`.
+- **QA-14 (Fixed):** Verified `0` `img[src=""]` tags on `/`, verified `/Faculty` `Print A4 Summary` (`data-cms-action="print"`), added an Exam Cycle selector on `/Exams` + seeded sample result for `1001` in `08_Exams_Seed.sql`, and seeded `Admitted` status on `ADM26-001-0012` in `03_Admissions_Seed.sql` so `/Reports/Mis` conversion funnel renders non-zero bars.
