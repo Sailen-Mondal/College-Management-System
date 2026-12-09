@@ -29,7 +29,8 @@ BEGIN
         u.[CreatedAtUtc],
         u.[UpdatedAtUtc],
         rolesAgg.[RoleCodesCsv],
-        permsAgg.[PermissionCodesCsv]
+        permsAgg.[PermissionCodesCsv],
+        wardsAgg.[WardStudentIdsCsv]
     FROM [auth].[Users] AS u
     OUTER APPLY
     (
@@ -61,6 +62,13 @@ BEGIN
             WHERE ur.[UserId] = u.[UserId]
         ) AS dp
     ) AS permsAgg
+    OUTER APPLY
+    (
+        SELECT
+            STRING_AGG(CAST(psm.[StudentId] AS NVARCHAR(20)), N',') WITHIN GROUP (ORDER BY psm.[IsPrimary] DESC, psm.[StudentId] ASC) AS [WardStudentIdsCsv]
+        FROM [sis].[ParentStudentMap] AS psm
+        WHERE psm.[ParentUserId] = u.[UserId]
+    ) AS wardsAgg
     WHERE u.[Username] = @UsernameOrEmail
        OR u.[Email] = @UsernameOrEmail;
 END;

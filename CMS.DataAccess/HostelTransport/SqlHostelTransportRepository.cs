@@ -225,6 +225,18 @@ namespace CMS.DataAccess.HostelTransport
                 cancellationToken).ConfigureAwait(false);
         }
 
+        public async Task<int> MarkHostelChargeSyncedAsync(long chargeId, long feeDemandId, CancellationToken cancellationToken = default)
+        {
+            return await _sqlHelper.ExecuteScalarAsync<int>(
+                "[ht].[usp_HT_HostelCharge_MarkSynced]",
+                new[]
+                {
+                    SqlParameterHelper.InputBigInt("@ChargeId", chargeId),
+                    SqlParameterHelper.InputBigInt("@FeeDemandId", feeDemandId)
+                },
+                cancellationToken).ConfigureAwait(false);
+        }
+
         public Task<IReadOnlyList<TransportRouteDto>> ListTransportRoutesAsync(bool? activeOnly = true, CancellationToken cancellationToken = default)
         {
             return _sqlHelper.ExecuteReaderAsync(

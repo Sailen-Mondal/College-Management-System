@@ -42,8 +42,9 @@ namespace CMS.Web.Areas.Fees.Controllers
                 Task<List<StudentFeeDemandDto>> demandsTask = GetApiAsync<List<StudentFeeDemandDto>>(FeesApi + "/demands");
                 Task<List<FeePaymentDto>> payTask = GetApiAsync<List<FeePaymentDto>>(FeesApi + "/payments");
                 Task<List<FeeConcessionDto>> concTask = TryGetApiAsync<List<FeeConcessionDto>>(FeesApi + "/concessions");
+                Task<List<FeeRefundDto>> refundsTask = TryGetApiAsync<List<FeeRefundDto>>(FeesApi + "/refunds");
 
-                await Task.WhenAll(yearsTask, progsTask, structTask, demandsTask, payTask, concTask).ConfigureAwait(false);
+                await Task.WhenAll(yearsTask, progsTask, structTask, demandsTask, payTask, concTask, refundsTask).ConfigureAwait(false);
 
                 model.AcademicYears = yearsTask.Result ?? new List<AcademicYearDto>();
                 model.Programs = progsTask.Result ?? new List<ProgramDto>();
@@ -51,6 +52,7 @@ namespace CMS.Web.Areas.Fees.Controllers
                 model.Demands = demandsTask.Result ?? new List<StudentFeeDemandDto>();
                 model.Payments = payTask.Result ?? new List<FeePaymentDto>();
                 model.Concessions = concTask.Result ?? new List<FeeConcessionDto>();
+                model.Refunds = refundsTask.Result ?? new List<FeeRefundDto>();
                 model.ApiConnected = true;
             }
             catch (Exception ex)
@@ -67,9 +69,26 @@ namespace CMS.Web.Areas.Fees.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        public async Task<ActionResult> SaveStructure(UpsertFeeStructureRequest request)
+        {
+            await PostActionAsync(FeesApi + "/structures", request, "Fee structure saved.").ConfigureAwait(false);
+            return RedirectToAction("Index", new { tab = "structures" });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<ActionResult> GenerateDemands(GenerateTermDemandsRequest request)
         {
             await PostActionAsync(FeesApi + "/demands/generate", request, "Term demands generated.").ConfigureAwait(false);
+            return RedirectToAction("Index", new { tab = "demands" });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> SendDueReminders(long? academicYearId)
+        {
+            string url = FeesApi + "/demands/send-reminders" + (academicYearId.HasValue ? "?academicYearId=" + academicYearId.Value.ToString(CultureInfo.InvariantCulture) : string.Empty);
+            await PostActionAsync(url, new { }, "Overdue fee reminder notifications queued.").ConfigureAwait(false);
             return RedirectToAction("Index", new { tab = "demands" });
         }
 
@@ -91,10 +110,34 @@ namespace CMS.Web.Areas.Fees.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        public async Task<ActionResult> ApplyConcession(CreateConcessionRequest request)
+        {
+            await PostActionAsync(FeesApi + "/concessions", request, "Fee concession application submitted.").ConfigureAwait(false);
+            return RedirectToAction("Index", new { tab = "concessions" });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<ActionResult> ReviewConcession(long concessionId, string status)
         {
             await PostActionAsync(FeesApi + "/concessions/" + concessionId + "/review", new ReviewConcessionRequest { Status = status }, "Concession decision saved.").ConfigureAwait(false);
             return RedirectToAction("Index", new { tab = "concessions" });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> CreateRefund(CreateRefundRequest request)
+        {
+            await PostActionAsync(FeesApi + "/refunds", request, "Fee refund request initiated.").ConfigureAwait(false);
+            return RedirectToAction("Index", new { tab = "refunds" });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> ReviewRefund(long refundId, string status)
+        {
+            await PostActionAsync(FeesApi + "/refunds/" + refundId + "/review", new ReviewConcessionRequest { Status = status }, "Refund decision saved.").ConfigureAwait(false);
+            return RedirectToAction("Index", new { tab = "refunds" });
         }
 
         [HttpGet]

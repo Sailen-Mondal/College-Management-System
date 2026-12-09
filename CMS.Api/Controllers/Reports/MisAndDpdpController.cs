@@ -24,34 +24,42 @@ namespace CMS.Api.Controllers.Reports
         }
 
         [HttpGet("kpis")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD + "," + SecurityConstants.EXAM_CONTROLLER + "," + SecurityConstants.ACCOUNTANT)]
         public async Task<ActionResult<ApiEnvelope<ExecutiveKpiSummaryDto>>> GetKpis(CancellationToken cancellationToken)
             => Ok(ApiEnvelope<ExecutiveKpiSummaryDto>.Ok(await _service.GetKpiSummaryAsync(cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
         [HttpGet("naac")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD + "," + SecurityConstants.EXAM_CONTROLLER + "," + SecurityConstants.ACCOUNTANT)]
         public async Task<ActionResult<ApiEnvelope<IReadOnlyList<NaacProgramProfileDto>>>> GetNaac(CancellationToken cancellationToken)
             => Ok(ApiEnvelope<IReadOnlyList<NaacProgramProfileDto>>.Ok(await _service.GetNaacProfileAsync(cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
         [HttpGet("naac/export-excel")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD + "," + SecurityConstants.EXAM_CONTROLLER + "," + SecurityConstants.ACCOUNTANT)]
         public async Task<IActionResult> ExportNaacExcel(CancellationToken cancellationToken)
             => File(await _service.ExportNaacExcelAsync(cancellationToken).ConfigureAwait(false), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "cms-naac-summary.xlsx");
 
         [HttpGet("naac/export-pdf")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD + "," + SecurityConstants.EXAM_CONTROLLER + "," + SecurityConstants.ACCOUNTANT)]
         public async Task<IActionResult> ExportNaacPdf(CancellationToken cancellationToken)
             => File(await _service.ExportNaacPdfAsync(cancellationToken).ConfigureAwait(false), "application/pdf", "cms-naac-summary.pdf");
 
         [HttpGet("dpdp/consents")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD + "," + SecurityConstants.EXAM_CONTROLLER + "," + SecurityConstants.ACCOUNTANT)]
         public async Task<ActionResult<ApiEnvelope<IReadOnlyList<DpdpConsentRecordDto>>>> ListConsents([FromQuery] long? studentId, CancellationToken cancellationToken)
             => Ok(ApiEnvelope<IReadOnlyList<DpdpConsentRecordDto>>.Ok(await _service.ListConsentsAsync(studentId, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
         [HttpPost("dpdp/consents")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.STUDENT + "," + SecurityConstants.PARENT)]
         public async Task<ActionResult<ApiEnvelope<long>>> RecordConsent([FromBody] RecordDpdpConsentRequest request, CancellationToken cancellationToken)
             => Ok(ApiEnvelope<long>.Ok(await _service.RecordConsentAsync(request, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
         [HttpGet("dpdp/erasures")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR)]
         public async Task<ActionResult<ApiEnvelope<IReadOnlyList<DpdpErasureRequestDto>>>> ListErasures(CancellationToken cancellationToken)
             => Ok(ApiEnvelope<IReadOnlyList<DpdpErasureRequestDto>>.Ok(await _service.ListErasuresAsync(cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
         [HttpPost("dpdp/erasure")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR)]
         public async Task<ActionResult<ApiEnvelope<long>>> ExecuteErasure([FromBody] ExecuteDpdpErasureRequest request, CancellationToken cancellationToken)
             => Ok(ApiEnvelope<long>.Ok(await _service.ExecuteDpdpErasureAsync(request, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 

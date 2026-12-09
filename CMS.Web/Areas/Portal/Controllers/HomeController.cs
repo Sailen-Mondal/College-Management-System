@@ -3,11 +3,13 @@
 // Purpose: Thin MVC 5 BFF controller for Module 13 Student and Parent Portal delegating to CMS.Api.
 
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
 using System.Web.Mvc;
+using CMS.Models.Attendance;
 using CMS.Models.Common;
 using CMS.Models.Fees;
 using CMS.Models.Portal;
@@ -38,6 +40,17 @@ namespace CMS.Web.Areas.Portal.Controllers
                 string url = PortalApi + "/dashboard" + (studentId.HasValue ? "?studentId=" + studentId.Value : string.Empty);
                 model.Dashboard = await GetApiAsync<StudentPortalDashboardDto>(url).ConfigureAwait(false) ?? new StudentPortalDashboardDto();
                 model.SelectedStudentId = model.Dashboard.Student != null ? model.Dashboard.Student.StudentId : studentId;
+                if (model.SelectedStudentId.HasValue && model.SelectedStudentId.Value > 0)
+                {
+                    try
+                    {
+                        model.SubjectAttendance = await GetApiAsync<List<StudentSubjectAttendanceDto>>("api/v1/attendance/percentages?studentId=" + model.SelectedStudentId.Value).ConfigureAwait(false) ?? new List<StudentSubjectAttendanceDto>();
+                    }
+                    catch
+                    {
+                        model.SubjectAttendance = new List<StudentSubjectAttendanceDto>();
+                    }
+                }
                 model.ApiConnected = true;
             }
             catch (Exception ex)

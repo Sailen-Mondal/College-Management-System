@@ -165,9 +165,13 @@ namespace CMS.Business.Portal
 
         private void EnsureAdminReviewer()
         {
-            if (_currentUser == null || !_currentUser.IsAuthenticated)
+            if (_currentUser == null)
             {
                 return;
+            }
+            if (!_currentUser.IsAuthenticated)
+            {
+                throw new UnauthorizedAccessException("Authentication is required to review profile update requests.");
             }
             if (!_currentUser.HasAnyRole(SecurityConstants.SUPER_ADMIN, SecurityConstants.PRINCIPAL, SecurityConstants.REGISTRAR))
             {
@@ -179,12 +183,16 @@ namespace CMS.Business.Portal
         {
             if (_currentUser == null || !_currentUser.IsAuthenticated)
             {
-                return requestedStudentId ?? 1001;
+                throw new UnauthorizedAccessException("Authentication is required to access the student portal.");
             }
 
             if (_currentUser.HasAnyRole(SecurityConstants.SUPER_ADMIN, SecurityConstants.PRINCIPAL, SecurityConstants.REGISTRAR, SecurityConstants.HOD))
             {
-                return requestedStudentId ?? 1001;
+                if (!requestedStudentId.HasValue || requestedStudentId.Value <= 0)
+                {
+                    throw new ArgumentException("A valid studentId is required when viewing the portal as staff.", nameof(requestedStudentId));
+                }
+                return requestedStudentId.Value;
             }
 
             if (_currentUser.IsInRole(SecurityConstants.STUDENT))

@@ -251,6 +251,44 @@ namespace CMS.Tests.Attendance
             Assert.Equal(1, result.DebouncedCount);
         }
 
+        [Fact]
+        public async Task AttendanceService_BlocksAccountantFromPercentages_AndAllowsAssignedSubstituteCapture()
+        {
+            var attRepo = new Mock<IAttendanceRepository>();
+            var ttRepo = new Mock<ITimetableRepository>();
+            var exporter = new Mock<IExcelExporter>();
+            var subDate = new DateTime(2026, 9, 10);
+
+            var accountant = CreateCurrentUser(20, SecurityConstants.ACCOUNTANT);
+            var accService = new AttendanceService(attRepo.Object, ttRepo.Object, exporter.Object, accountant.Object);
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => accService.ListStudentPercentagesAsync());
+
+            ttRepo.Setup(r => r.GetEntryByIdAsync(101, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new TimetableEntryDto { TimetableEntryId = 101, AcademicYearId = 1, SectionId = 2, CourseId = 3, FacultyId = 5, DepartmentId = 1, IsActive = true });
+            ttRepo.Setup(r => r.ListSubstitutesAsync(1, null, null, 9, subDate, subDate, null, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[] { new TimetableSubstituteDto { TimetableEntryId = 101, SubstituteFacultyId = 9, SubstitutionDate = subDate, Status = "Confirmed" } });
+            attRepo.Setup(r => r.ListSessionsAsync(1, 2, 3, 5, subDate, subDate, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(Array.Empty<AttendanceSessionSummaryDto>());
+            attRepo.Setup(r => r.SaveSessionMarkingsAsync(101, subDate, It.IsAny<DateTime>(), 21, false, null, It.IsAny<IReadOnlyList<StudentAttendanceMarkInput>>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(999L);
+            attRepo.Setup(r => r.ListStudentPercentagesAsync(1, 2, 3, null, 75.00m, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(Array.Empty<StudentSubjectAttendanceDto>());
+
+            var subFaculty = CreateCurrentUser(21, SecurityConstants.FACULTY, facultyId: 9, departmentId: 1);
+            var subService = new AttendanceService(attRepo.Object, ttRepo.Object, exporter.Object, subFaculty.Object);
+            var res = await subService.CapturePeriodAttendanceAsync(new CapturePeriodAttendanceRequest
+            {
+                TimetableEntryId = 101,
+                AttendanceDate = subDate,
+                Markings = new List<StudentAttendanceMarkInput>
+                {
+                    new StudentAttendanceMarkInput { StudentId = 1001, EnrolmentNo = "VITM26CSE001", StudentName = "Rahul Sharma", Status = "P" }
+                }
+            });
+
+            Assert.Equal(999L, res.SessionId);
+        }
+
         private static Mock<ICurrentUserContext> CreateCurrentUser(
             long userId,
             string role,

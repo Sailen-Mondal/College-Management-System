@@ -100,7 +100,7 @@ namespace CMS.Business.HostelTransport
                 var charges = await _repository.ListHostelChargesAsync(request.AcademicYearId, null, request.BillingMonth, cancellationToken).ConfigureAwait(false);
                 foreach (var c in charges.Where(x => x.FeeSyncStatus == "Pending"))
                 {
-                    await _feeDemandIssuer.CreateDemandFromServiceAsync(
+                    var demand = await _feeDemandIssuer.CreateDemandFromServiceAsync(
                         new ServiceFeeDemandRequest
                         {
                             StudentId = c.StudentId,
@@ -114,6 +114,11 @@ namespace CMS.Business.HostelTransport
                             DueDate = DateTime.UtcNow.Date.AddDays(10)
                         },
                         cancellationToken).ConfigureAwait(false);
+
+                    if (demand != null && demand.DemandId > 0)
+                    {
+                        await _repository.MarkHostelChargeSyncedAsync(c.ChargeId, demand.DemandId, cancellationToken).ConfigureAwait(false);
+                    }
                 }
             }
 
@@ -219,9 +224,13 @@ namespace CMS.Business.HostelTransport
 
         private void EnsureWardenOrAdmin()
         {
-            if (_currentUser == null || !_currentUser.IsAuthenticated)
+            if (_currentUser == null)
             {
                 return;
+            }
+            if (!_currentUser.IsAuthenticated)
+            {
+                throw new UnauthorizedAccessException("Authentication is required.");
             }
 
             if (!_currentUser.HasAnyRole(SecurityConstants.WARDEN, SecurityConstants.SUPER_ADMIN, SecurityConstants.PRINCIPAL, SecurityConstants.REGISTRAR))
@@ -232,9 +241,13 @@ namespace CMS.Business.HostelTransport
 
         private long? EnforceStudentOrWardReadScope(long? requestedStudentId)
         {
-            if (_currentUser == null || !_currentUser.IsAuthenticated)
+            if (_currentUser == null)
             {
                 return requestedStudentId;
+            }
+            if (!_currentUser.IsAuthenticated)
+            {
+                throw new UnauthorizedAccessException("Authentication is required.");
             }
 
             if (_currentUser.HasAnyRole(SecurityConstants.WARDEN, SecurityConstants.SUPER_ADMIN, SecurityConstants.PRINCIPAL, SecurityConstants.REGISTRAR, SecurityConstants.ACCOUNTANT))

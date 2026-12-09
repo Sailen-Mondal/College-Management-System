@@ -11,7 +11,9 @@ using System.Threading.Tasks;
 using System.Web;
 using System.Web.Mvc;
 using CMS.Models.Common;
+using CMS.Models.Exams;
 using CMS.Models.MasterData;
+using CMS.Models.Portal;
 using CMS.Models.Students;
 using CMS.Web.Areas.Students.Models;
 using CMS.Web.Infrastructure;
@@ -26,12 +28,23 @@ namespace CMS.Web.Areas.Students.Controllers
         private const string MasterApi = "api/v1/master-data";
 
         [HttpGet]
-        public async Task<ActionResult> Index(string tab = "directory", string searchTerm = "", long? studentId = null)
+        public async Task<ActionResult> Index(
+            string tab = "directory",
+            string searchTerm = "",
+            long? programId = null,
+            long? academicYearId = null,
+            int? semesterNumber = null,
+            string status = "",
+            long? studentId = null)
         {
             StudentsWorkspaceViewModel model = new StudentsWorkspaceViewModel
             {
                 ActiveTab = string.IsNullOrWhiteSpace(tab) ? "directory" : tab.Trim().ToLowerInvariant(),
                 SearchTerm = searchTerm ?? string.Empty,
+                FilterProgramId = programId,
+                FilterAcademicYearId = academicYearId,
+                FilterSemesterNumber = semesterNumber,
+                FilterStatus = status ?? string.Empty,
                 SelectedStudentId = studentId,
                 StatusMessage = TempData["StatusMessage"] as string ?? string.Empty,
                 ErrorMessage = TempData["ErrorMessage"] as string ?? string.Empty
@@ -39,24 +52,39 @@ namespace CMS.Web.Areas.Students.Controllers
 
             try
             {
-                string q = string.IsNullOrWhiteSpace(searchTerm) ? string.Empty : "?searchTerm=" + HttpUtility.UrlEncode(searchTerm.Trim());
+                List<string> queryParts = new List<string>();
+                if (!string.IsNullOrWhiteSpace(searchTerm)) { queryParts.Add("searchTerm=" + HttpUtility.UrlEncode(searchTerm.Trim())); }
+                if (programId.HasValue) { queryParts.Add("programId=" + programId.Value.ToString(CultureInfo.InvariantCulture)); }
+                if (academicYearId.HasValue) { queryParts.Add("academicYearId=" + academicYearId.Value.ToString(CultureInfo.InvariantCulture)); }
+                if (semesterNumber.HasValue) { queryParts.Add("semesterNumber=" + semesterNumber.Value.ToString(CultureInfo.InvariantCulture)); }
+                if (!string.IsNullOrWhiteSpace(status)) { queryParts.Add("status=" + HttpUtility.UrlEncode(status.Trim())); }
+                string q = queryParts.Count > 0 ? "?" + string.Join("&", queryParts) : string.Empty;
+
                 Task<List<AcademicYearDto>> yearsTask = TryGetApiAsync<List<AcademicYearDto>>(MasterApi + "/academic-years");
                 Task<List<ProgramDto>> progsTask = TryGetApiAsync<List<ProgramDto>>(MasterApi + "/programs?activeOnly=true");
+                Task<List<SectionDto>> sectionsTask = TryGetApiAsync<List<SectionDto>>(MasterApi + "/sections");
                 Task<List<StudentProfileDto>> studentsTask = GetApiAsync<List<StudentProfileDto>>(StudentsApi + q);
                 Task<List<CertificateRecordDto>> certsTask = TryGetApiAsync<List<CertificateRecordDto>>(StudentsApi + "/certificates");
+                Task<List<ProfileUpdateRequestDto>> profileReqTask = TryGetApiAsync<List<ProfileUpdateRequestDto>>("api/v1/portal/profile-requests");
 
-                await Task.WhenAll(yearsTask, progsTask, studentsTask, certsTask).ConfigureAwait(false);
+                await Task.WhenAll(yearsTask, progsTask, sectionsTask, studentsTask, certsTask, profileReqTask).ConfigureAwait(false);
 
                 model.AcademicYears = yearsTask.Result ?? new List<AcademicYearDto>();
                 model.Programs = progsTask.Result ?? new List<ProgramDto>();
+                model.Sections = sectionsTask.Result ?? new List<SectionDto>();
                 model.Students = studentsTask.Result ?? new List<StudentProfileDto>();
                 model.Certificates = certsTask.Result ?? new List<CertificateRecordDto>();
+                model.ProfileRequests = profileReqTask.Result ?? new List<ProfileUpdateRequestDto>();
 
                 long? targetId = model.SelectedStudentId ?? (model.Students.Count > 0 ? (long?)model.Students[0].StudentId : null);
                 if (targetId.HasValue)
                 {
                     model.SelectedStudentId = targetId.Value;
-                    model.SelectedStudent360 = await TryGetSingleAsync<Student360Dto>(StudentsApi + "/" + targetId.Value + "/360").ConfigureAwait(false);
+                    Task<Student360Dto> s360Task = TryGetSingleAsync<Student360Dto>(StudentsApi + "/" + targetId.Value + "/360");
+                    Task<List<StudentSemesterResultDto>> resTask = TryGetApiAsync<List<StudentSemesterResultDto>>("api/v1/exams/results?studentId=" + targetId.Value);
+                    await Task.WhenAll(s360Task, resTask).ConfigureAwait(false);
+                    model.SelectedStudent360 = s360Task.Result;
+                    model.ExamResults = resTask.Result ?? new List<StudentSemesterResultDto>();
                 }
 
                 model.ApiConnected = true;
@@ -79,6 +107,22 @@ namespace CMS.Web.Areas.Students.Controllers
         {
             await PostActionAsync(StudentsApi, request, "Student SIS record saved.").ConfigureAwait(false);
             return RedirectToAction("Index", new { tab = "directory" });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> UpdateStudentStatus(long studentId, string status)
+        {
+            await SendActionAsync(new HttpMethod("PATCH"), StudentsApi + "/" + studentId + "/status", new UpdateStudentStatusRequest { Status = status }, "Student lifecycle status updated to " + status + ".").ConfigureAwait(false);
+            return RedirectToAction("Index", new { tab = "student360", studentId });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> ReviewProfileRequest(long requestId, string status, string reviewerRemarks)
+        {
+            await PostActionAsync("api/v1/portal/profile-requests/" + requestId + "/review", new ReviewProfileUpdateRequest { Status = status, ReviewerRemarks = reviewerRemarks }, "Profile update request " + status + ".").ConfigureAwait(false);
+            return RedirectToAction("Index", new { tab = "requests" });
         }
 
         [HttpPost]
@@ -133,10 +177,15 @@ namespace CMS.Web.Areas.Students.Controllers
 
         private async Task PostActionAsync(string url, object payload, string successText)
         {
+            await SendActionAsync(HttpMethod.Post, url, payload, successText).ConfigureAwait(false);
+        }
+
+        private async Task SendActionAsync(HttpMethod method, string url, object payload, string successText)
+        {
             try
             {
                 string json = JsonConvert.SerializeObject(payload);
-                using (HttpRequestMessage req = new HttpRequestMessage(HttpMethod.Post, url))
+                using (HttpRequestMessage req = new HttpRequestMessage(method, url))
                 {
                     req.Content = new StringContent(json, Encoding.UTF8, "application/json");
                     HttpResponseMessage resp = await CmsApiClientFactory.Instance.SendAsync(req).ConfigureAwait(false);

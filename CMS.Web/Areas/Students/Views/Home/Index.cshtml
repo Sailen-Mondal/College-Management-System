@@ -41,23 +41,90 @@
     <li class="nav-item"><a class="nav-link @(tab == "student360" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "student360", studentId = Model.SelectedStudentId })">Student 360</a></li>
     <li class="nav-item"><a class="nav-link @(tab == "promotion" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "promotion" })">Semester Promotion</a></li>
     <li class="nav-item"><a class="nav-link @(tab == "certificates" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "certificates", studentId = Model.SelectedStudentId })">PDF Certificates</a></li>
+    <li class="nav-item"><a class="nav-link @(tab == "requests" ? "active fw-semibold" : "cms-ink-secondary")" href="@Url.Action("Index", new { tab = "requests" })">Profile Requests (@Model.ProfileRequests.Count(r => r.Status == "Pending"))</a></li>
 </ul>
 
 @if (tab == "directory")
 {
     <section class="cms-solid-panel p-4 mb-3 cms-no-print">
         <div class="cms-form-section">
-            <form method="get" action="@Url.Action("Index")" class="row g-3 align-items-end">
+            <form method="get" action="@Url.Action("Index")" class="row g-2 align-items-end">
                 <input type="hidden" name="tab" value="directory" />
-                <div class="col-12 col-md-8">
-                    <label class="form-label" for="StudentSearchTerm">Search Student Directory</label>
-                    <input id="StudentSearchTerm" name="searchTerm" value="@Model.SearchTerm" class="form-control" placeholder="Search enrolment no, name, or email..." />
+                <div class="col-12 col-md-3">
+                    <label class="form-label" for="StudentSearchTerm">Search</label>
+                    <input id="StudentSearchTerm" name="searchTerm" value="@Model.SearchTerm" class="form-control form-control-sm" placeholder="Enrolment, name, email..." />
                 </div>
-                <div class="col-12 col-md-4 d-flex gap-2">
-                    <button type="submit" class="btn btn-primary flex-fill">Search Students</button>
-                    <a class="btn btn-outline-secondary" href="@Url.Action("Index")">Reset</a>
+                <div class="col-6 col-md-2">
+                    <label class="form-label" for="FilterProgramId">Program</label>
+                    <select id="FilterProgramId" name="programId" class="form-select form-select-sm">
+                        <option value="">All Programs</option>
+                        @foreach (var p in Model.Programs)
+                        {
+                            <option value="@p.ProgramId" @(Model.FilterProgramId == p.ProgramId ? "selected=\"selected\"" : null)>@p.ProgramCode</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label" for="FilterAcademicYearId">Academic Year</label>
+                    <select id="FilterAcademicYearId" name="academicYearId" class="form-select form-select-sm">
+                        <option value="">All Years</option>
+                        @foreach (var ay in Model.AcademicYears)
+                        {
+                            <option value="@ay.AcademicYearId" @(Model.FilterAcademicYearId == ay.AcademicYearId ? "selected=\"selected\"" : null)>@ay.YearCode</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-4 col-md-1">
+                    <label class="form-label" for="FilterSemesterNumber">Sem</label>
+                    <input id="FilterSemesterNumber" type="number" name="semesterNumber" value="@Model.FilterSemesterNumber" min="1" max="12" class="form-control form-control-sm" placeholder="All" />
+                </div>
+                <div class="col-8 col-md-2">
+                    <label class="form-label" for="FilterStatus">Status</label>
+                    <select id="FilterStatus" name="status" class="form-select form-select-sm">
+                        <option value="">All Statuses</option>
+                        @foreach (var stOpt in CMS.Models.Students.StudentConstants.LifecycleStatuses)
+                        {
+                            <option value="@stOpt" @(string.Equals(Model.FilterStatus, stOpt, StringComparison.OrdinalIgnoreCase) ? "selected=\"selected\"" : null)>@stOpt</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12 col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-sm btn-primary flex-fill">Filter</button>
+                    <a class="btn btn-sm btn-outline-secondary" href="@Url.Action("Index")">Reset</a>
                 </div>
             </form>
+            <details class="mt-3 pt-2 border-top">
+                <summary class="small fw-semibold cms-ink-primary" style="cursor: pointer;">Enroll or Update Student Record (SIS)</summary>
+                @using (Html.BeginForm("SaveStudent", "Home", new { area = "Students" }, FormMethod.Post, new { @class = "row g-2 mt-2" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <div class="col-md-2"><input name="EnrolmentNo" class="form-control form-control-sm border-secondary" placeholder="Enrolment No" required /></div>
+                    <div class="col-md-3"><input name="FullName" class="form-control form-control-sm border-secondary" placeholder="Full Name" required /></div>
+                    <div class="col-md-2"><input name="Email" type="email" class="form-control form-control-sm border-secondary" placeholder="Email" required /></div>
+                    <div class="col-md-2"><input name="Mobile" class="form-control form-control-sm border-secondary" placeholder="+919830011223" required /></div>
+                    <div class="col-md-3"><input name="DateOfBirth" type="date" value="2007-01-15" class="form-control form-control-sm border-secondary" required /></div>
+                    <div class="col-md-2">
+                        <select name="AcademicYearId" class="form-select form-select-sm border-secondary">
+                            @foreach (var ay in Model.AcademicYears) { <option value="@ay.AcademicYearId">@ay.YearCode</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <select name="ProgramId" class="form-select form-select-sm border-secondary">
+                            @foreach (var p in Model.Programs) { <option value="@p.ProgramId">@p.ProgramCode</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <select name="SectionId" class="form-select form-select-sm border-secondary">
+                            <option value="">No Section</option>
+                            @foreach (var sec in Model.Sections) { <option value="@sec.SectionId">@sec.ProgramCode Sem @sec.SemesterNumber-@sec.SectionCode</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-1"><input name="CurrentSemester" type="number" min="1" max="12" value="1" class="form-control form-control-sm border-secondary" title="Semester" /></div>
+                    <div class="col-md-2"><input name="ApaarAbcId" class="form-control form-control-sm border-secondary" placeholder="APAAR / ABC ID" /></div>
+                    <div class="col-md-2"><input name="AadhaarNumber" class="form-control form-control-sm border-secondary" placeholder="12-digit Aadhaar (opt)" /></div>
+                    <div class="col-md-1 text-end"><button type="submit" class="btn btn-sm btn-primary w-100">Save</button></div>
+                }
+            </details>
         </div>
     </section>
 
@@ -99,29 +166,79 @@ else if (tab == "student360" && Model.SelectedStudent360 != null)
 {
     var st = Model.SelectedStudent360.Student;
     <section class="cms-solid-panel p-3 mb-3">
-        <h2 class="h5 fw-bold cms-ink-primary">@st.FullName (@st.EnrolmentNo)</h2>
-        <p class="cms-ink-secondary mb-2">
-            Program: <strong>@st.ProgramName</strong> | Semester: <strong>@st.CurrentSemester</strong> | Email: @st.Email | Mobile: @st.Mobile | Status: <strong>@st.Status</strong>
-        </p>
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-2">
+            <div>
+                <h2 class="h5 fw-bold cms-ink-primary mb-1">@st.FullName (@st.EnrolmentNo)</h2>
+                <p class="cms-ink-secondary mb-0">
+                    Program: <strong>@st.ProgramName</strong> | Semester: <strong>@st.CurrentSemester</strong> | Email: @st.Email | Mobile: @st.Mobile | Status: <strong>@st.Status</strong>
+                </p>
+            </div>
+            <div class="cms-no-print">
+                @using (Html.BeginForm("UpdateStudentStatus", "Home", new { area = "Students", studentId = st.StudentId }, FormMethod.Post, new { @class = "d-flex gap-1 align-items-center" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <select name="status" class="form-select form-select-sm border-secondary" aria-label="Update Student Status">
+                        @foreach (var stOpt in CMS.Models.Students.StudentConstants.LifecycleStatuses)
+                        {
+                            <option value="@stOpt" @(string.Equals(st.Status, stOpt, StringComparison.OrdinalIgnoreCase) ? "selected=\"selected\"" : null)>@stOpt</option>
+                        }
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Update Status</button>
+                }
+            </div>
+        </div>
         <div class="row g-3 mt-1">
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <div class="border rounded p-2">
                     <div class="small fw-semibold cms-ink-secondary">Attendance Eligibility</div>
                     <div class="fw-bold">@(Model.SelectedStudent360.AttendanceSummary.Count > 0 ? string.Format(CultureInfo.InvariantCulture, "{0:N2}% ({1})", Model.SelectedStudent360.AttendanceSummary[0].OverallPercent, Model.SelectedStudent360.AttendanceSummary[0].EligibilityStatus) : "No sessions yet")</div>
                 </div>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <div class="border rounded p-2">
-                    <div class="small fw-semibold cms-ink-secondary">Library Active Loans / Pending Fines</div>
+                    <div class="small fw-semibold cms-ink-secondary">Fee Clearance</div>
+                    <div class="fw-bold">@(Model.SelectedStudent360.FeeEligibility != null ? (Model.SelectedStudent360.FeeEligibility.IsCleared ? "Cleared" : string.Format(CultureInfo.InvariantCulture, "INR {0:N2} Pending", Model.SelectedStudent360.FeeEligibility.OutstandingAmountInr)) : "-")</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="border rounded p-2">
+                    <div class="small fw-semibold cms-ink-secondary">Library Active Loans / Fines</div>
                     <div class="fw-bold">@Model.SelectedStudent360.LibraryLoans.Count loans / @Model.SelectedStudent360.LibraryFines.FindAll(f => f.FineStatus == "Pending").Count fines</div>
                 </div>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <div class="border rounded p-2">
                     <div class="small fw-semibold cms-ink-secondary">Hostel / Transport</div>
                     <div class="fw-bold">@Model.SelectedStudent360.HostelAllocations.Count hostel / @Model.SelectedStudent360.TransportAllocations.Count bus pass</div>
                 </div>
             </div>
+        </div>
+    </section>
+
+    <section class="cms-solid-panel p-3 mb-3">
+        <h3 class="h6 fw-bold cms-ink-primary mb-2">Exam Results &amp; Progression (@Model.ExamResults.Count)</h3>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light"><tr><th>Cycle</th><th>Sem</th><th>Credits</th><th>SGPA</th><th>CGPA</th><th>Backlogs</th><th>Status</th></tr></thead>
+                <tbody>
+                    @foreach (var res in Model.ExamResults)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@res.CycleCode (@res.CycleName)</td>
+                            <td>@res.SemesterNumber</td>
+                            <td>@res.TotalCreditsEarned.ToString("0.##", CultureInfo.InvariantCulture) / @res.TotalCreditsRegistered.ToString("0.##", CultureInfo.InvariantCulture)</td>
+                            <td>@res.Sgpa.ToString("N2", CultureInfo.InvariantCulture)</td>
+                            <td>@res.Cgpa.ToString("N2", CultureInfo.InvariantCulture)</td>
+                            <td>@res.BacklogCount</td>
+                            <td>@res.ResultStatus</td>
+                        </tr>
+                    }
+                    @if (Model.ExamResults.Count == 0)
+                    {
+                        <tr><td colspan="7" class="text-center cms-ink-muted py-2">No exam results recorded for this student yet.</td></tr>
+                    }
+                </tbody>
+            </table>
         </div>
     </section>
 }
@@ -167,7 +284,7 @@ else if (tab == "promotion")
         </div>
     </section>
 }
-else
+else if (tab == "certificates")
 {
     <section class="cms-solid-panel p-4 mb-3 cms-no-print">
         <h2 class="h6 fw-bold cms-ink-primary mb-1">Generate Official Student Certificate PDF</h2>
@@ -179,7 +296,7 @@ else
                 <div class="col-md-4">
                     <label class="form-label" for="CertStudentId">Student</label>
                     <select id="CertStudentId" name="StudentId" class="form-select" required>
-                        @foreach (var s in Model.Students) { <option value="@s.StudentId">@s.EnrolmentNo - @s.FullName</option> }
+                        @foreach (var s in Model.Students) { <option value="@s.StudentId" @(Model.SelectedStudentId == s.StudentId ? "selected=\"selected\"" : null)>@s.EnrolmentNo - @s.FullName</option> }
                     </select>
                 </div>
                 <div class="col-md-3">
@@ -197,6 +314,77 @@ else
                 </div>
                 <div class="col-md-2"><button type="submit" class="btn btn-primary w-100">Issue PDF</button></div>
             }
+        </div>
+    </section>
+
+    <section class="cms-solid-panel p-3">
+        <h2 class="h6 fw-bold cms-ink-primary mb-2">Issued Certificate Register (@Model.Certificates.Count)</h2>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light"><tr><th>Certificate #</th><th>Student</th><th>Type</th><th>Purpose</th><th>Issued At</th></tr></thead>
+                <tbody>
+                    @foreach (var cert in Model.Certificates)
+                    {
+                        <tr>
+                            <td class="font-monospace small">@cert.CertificateNo</td>
+                            <td>@cert.EnrolmentNo - @cert.StudentName</td>
+                            <td>@cert.CertificateType</td>
+                            <td>@(cert.Purpose ?? "-")</td>
+                            <td>@cert.IssuedAtUtc.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture)</td>
+                        </tr>
+                    }
+                    @if (Model.Certificates.Count == 0)
+                    {
+                        <tr><td colspan="5" class="text-center cms-ink-muted py-2">No certificates issued yet.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+else
+{
+    <section class="cms-solid-panel p-3">
+        <h2 class="h6 fw-bold cms-ink-primary mb-2">Student &amp; Parent Profile Correction Requests (@Model.ProfileRequests.Count)</h2>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light"><tr><th>Student</th><th>Requested Mobile</th><th>Requested Email</th><th>Reason</th><th>Status</th><th class="text-end cms-no-print">Review</th></tr></thead>
+                <tbody>
+                    @foreach (var pr in Model.ProfileRequests)
+                    {
+                        <tr>
+                            <td><span class="font-monospace small">@pr.EnrolmentNo</span> - @pr.StudentName</td>
+                            <td>@(pr.RequestedMobile ?? "-")</td>
+                            <td>@(pr.RequestedEmail ?? "-")</td>
+                            <td>@pr.Reason</td>
+                            <td>@pr.Status</td>
+                            <td class="text-end cms-no-print text-nowrap">
+                                @if (pr.Status == "Pending")
+                                {
+                                    using (Html.BeginForm("ReviewProfileRequest", "Home", new { area = "Students", requestId = pr.RequestId, status = "Approved", reviewerRemarks = "Verified and approved by Registrar" }, FormMethod.Post, new { @class = "d-inline" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-success">Approve</button>
+                                    }
+                                    using (Html.BeginForm("ReviewProfileRequest", "Home", new { area = "Students", requestId = pr.RequestId, status = "Rejected", reviewerRemarks = "Insufficient verification detail" }, FormMethod.Post, new { @class = "d-inline" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="small cms-ink-muted">@(pr.ReviewerRemarks ?? pr.Status)</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    @if (Model.ProfileRequests.Count == 0)
+                    {
+                        <tr><td colspan="6" class="text-center cms-ink-muted py-2">No profile update requests submitted yet.</td></tr>
+                    }
+                </tbody>
+            </table>
         </div>
     </section>
 }

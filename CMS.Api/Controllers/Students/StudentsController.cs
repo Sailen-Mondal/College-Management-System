@@ -28,6 +28,7 @@ namespace CMS.Api.Controllers.Students
         }
 
         [HttpGet]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD + "," + SecurityConstants.FACULTY + "," + SecurityConstants.EXAM_CONTROLLER + "," + SecurityConstants.ACCOUNTANT + "," + SecurityConstants.LIBRARIAN + "," + SecurityConstants.WARDEN)]
         public async Task<ActionResult<ApiEnvelope<IReadOnlyList<StudentProfileDto>>>> ListStudents(
             [FromQuery] string? searchTerm,
             [FromQuery] long? programId,
@@ -42,14 +43,17 @@ namespace CMS.Api.Controllers.Students
         }
 
         [HttpGet("{studentId:long}")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD + "," + SecurityConstants.FACULTY + "," + SecurityConstants.EXAM_CONTROLLER + "," + SecurityConstants.ACCOUNTANT + "," + SecurityConstants.LIBRARIAN + "," + SecurityConstants.WARDEN + "," + SecurityConstants.STUDENT + "," + SecurityConstants.PARENT)]
         public async Task<ActionResult<ApiEnvelope<StudentProfileDto>>> GetStudent(long studentId, CancellationToken cancellationToken)
             => Ok(ApiEnvelope<StudentProfileDto>.Ok(await _service.GetStudentByIdAsync(studentId, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
         [HttpGet("{studentId:long}/360")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD + "," + SecurityConstants.FACULTY + "," + SecurityConstants.EXAM_CONTROLLER + "," + SecurityConstants.ACCOUNTANT + "," + SecurityConstants.LIBRARIAN + "," + SecurityConstants.WARDEN + "," + SecurityConstants.STUDENT + "," + SecurityConstants.PARENT)]
         public async Task<ActionResult<ApiEnvelope<Student360Dto>>> GetStudent360(long studentId, CancellationToken cancellationToken)
             => Ok(ApiEnvelope<Student360Dto>.Ok(await _service.GetStudent360Async(studentId, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
         [HttpPost]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR)]
         public async Task<ActionResult<ApiEnvelope<long>>> UpsertStudent([FromBody] UpsertStudentRequest request, CancellationToken cancellationToken)
         {
             await ValidateAsync(request, cancellationToken).ConfigureAwait(false);
@@ -57,6 +61,7 @@ namespace CMS.Api.Controllers.Students
         }
 
         [HttpPost("promote")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR)]
         public async Task<ActionResult<ApiEnvelope<int>>> BulkPromote([FromBody] BulkPromoteStudentsRequest request, CancellationToken cancellationToken)
         {
             await ValidateAsync(request, cancellationToken).ConfigureAwait(false);
@@ -64,14 +69,17 @@ namespace CMS.Api.Controllers.Students
         }
 
         [HttpPatch("{studentId:long}/status")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR)]
         public async Task<ActionResult<ApiEnvelope<int>>> UpdateStatus(long studentId, [FromBody] UpdateStudentStatusRequest request, CancellationToken cancellationToken)
             => Ok(ApiEnvelope<int>.Ok(await _service.UpdateStatusAsync(studentId, request, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
         [HttpGet("certificates")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD + "," + SecurityConstants.FACULTY + "," + SecurityConstants.EXAM_CONTROLLER + "," + SecurityConstants.ACCOUNTANT + "," + SecurityConstants.LIBRARIAN + "," + SecurityConstants.WARDEN + "," + SecurityConstants.STUDENT + "," + SecurityConstants.PARENT)]
         public async Task<ActionResult<ApiEnvelope<IReadOnlyList<CertificateRecordDto>>>> ListCertificates([FromQuery] long? studentId, CancellationToken cancellationToken)
             => Ok(ApiEnvelope<IReadOnlyList<CertificateRecordDto>>.Ok(await _service.ListCertificatesAsync(studentId, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
         [HttpPost("certificates/issue")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.STUDENT + "," + SecurityConstants.PARENT)]
         public async Task<IActionResult> IssueCertificate([FromBody] IssueCertificateRequest request, CancellationToken cancellationToken)
         {
             await ValidateAsync(request, cancellationToken).ConfigureAwait(false);
@@ -80,14 +88,17 @@ namespace CMS.Api.Controllers.Students
         }
 
         [HttpGet("parent-wards")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.PARENT)]
         public async Task<ActionResult<ApiEnvelope<IReadOnlyList<ParentWardDto>>>> ListParentWards([FromQuery] long? parentUserId, CancellationToken cancellationToken)
             => Ok(ApiEnvelope<IReadOnlyList<ParentWardDto>>.Ok(await _service.ListParentWardsAsync(parentUserId, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
         [HttpPost("parent-wards")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR)]
         public async Task<ActionResult<ApiEnvelope<long>>> LinkParentWard([FromBody] LinkParentWardRequest request, CancellationToken cancellationToken)
             => Ok(ApiEnvelope<long>.Ok(await _service.LinkParentWardAsync(request, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
         [HttpGet("export")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD + "," + SecurityConstants.FACULTY + "," + SecurityConstants.EXAM_CONTROLLER + "," + SecurityConstants.ACCOUNTANT)]
         public async Task<IActionResult> ExportStudents([FromQuery] string? searchTerm, [FromQuery] long? programId, [FromQuery] long? academicYearId, CancellationToken cancellationToken)
         {
             var bytes = await _service.ExportStudentsExcelAsync(searchTerm, programId, academicYearId, cancellationToken).ConfigureAwait(false);

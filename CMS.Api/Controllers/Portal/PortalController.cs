@@ -24,18 +24,22 @@ namespace CMS.Api.Controllers.Portal
         }
 
         [HttpGet("dashboard")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD + "," + SecurityConstants.STUDENT + "," + SecurityConstants.PARENT)]
         public async Task<ActionResult<ApiEnvelope<StudentPortalDashboardDto>>> GetDashboard([FromQuery] long? studentId, CancellationToken cancellationToken)
             => Ok(ApiEnvelope<StudentPortalDashboardDto>.Ok(await _service.GetDashboardAsync(studentId, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
         [HttpGet("profile-requests")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD + "," + SecurityConstants.STUDENT + "," + SecurityConstants.PARENT)]
         public async Task<ActionResult<ApiEnvelope<IReadOnlyList<ProfileUpdateRequestDto>>>> ListProfileRequests([FromQuery] long? studentId, [FromQuery] string? status, CancellationToken cancellationToken)
             => Ok(ApiEnvelope<IReadOnlyList<ProfileUpdateRequestDto>>.Ok(await _service.ListProfileRequestsAsync(studentId, status, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
         [HttpPost("profile-requests")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.STUDENT + "," + SecurityConstants.PARENT)]
         public async Task<ActionResult<ApiEnvelope<long>>> SubmitProfileRequest([FromBody] SubmitProfileUpdateRequest request, CancellationToken cancellationToken)
             => Ok(ApiEnvelope<long>.Ok(await _service.SubmitProfileRequestAsync(request, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
         [HttpPost("profile-requests/{requestId:long}/review")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR)]
         public async Task<ActionResult<ApiEnvelope<int>>> ReviewProfileRequest(long requestId, [FromBody] ReviewProfileUpdateRequest request, CancellationToken cancellationToken)
         {
             try

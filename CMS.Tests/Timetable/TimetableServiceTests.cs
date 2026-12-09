@@ -25,7 +25,7 @@ namespace CMS.Tests.Timetable
             repoMock.Setup(r => r.ListPeriodSlotsAsync(1, null, true, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new[] { BuildTeachingSlot(10, "P1", new TimeSpan(9, 30, 0), new TimeSpan(10, 25, 0)) });
 
-            repoMock.Setup(r => r.ListEntriesAsync(1, 1, null, null, null, null, 1, null, true, It.IsAny<CancellationToken>()))
+            repoMock.Setup(r => r.ListEntriesAsync(1, null, null, null, null, null, 1, null, true, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new[]
                 {
                     new TimetableEntryDto
@@ -89,7 +89,7 @@ namespace CMS.Tests.Timetable
                 .ReturnsAsync(new[] { new RoomDto { RoomId = 22, RoomCode = "CSE-LAB-2", IsActive = true } });
             repoMock.Setup(r => r.GetSectionLookupAsync(1, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new SectionLookupDto { SectionId = 1, AcademicYearId = 1, DepartmentId = 1, ProgramCode = "BTECH-CSE", SectionCode = "A", IsActive = true });
-            repoMock.Setup(r => r.ListEntriesAsync(1, 1, null, null, null, null, 1, null, true, It.IsAny<CancellationToken>()))
+            repoMock.Setup(r => r.ListEntriesAsync(1, null, null, null, null, null, 1, null, true, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new[]
                 {
                     new TimetableEntryDto
@@ -156,7 +156,7 @@ namespace CMS.Tests.Timetable
                 .ReturnsAsync(new[] { new RoomDto { RoomId = 31, RoomCode = "AB1-202", IsActive = true } });
             repoMock.Setup(r => r.GetSectionLookupAsync(2, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new SectionLookupDto { SectionId = 2, AcademicYearId = 1, DepartmentId = 1, ProgramCode = "BTECH-CSE", SectionCode = "B", IsActive = true });
-            repoMock.Setup(r => r.ListEntriesAsync(1, 1, null, null, null, null, 3, null, true, It.IsAny<CancellationToken>()))
+            repoMock.Setup(r => r.ListEntriesAsync(1, null, null, null, null, null, 3, null, true, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new[]
                 {
                     new TimetableEntryDto
@@ -292,7 +292,7 @@ namespace CMS.Tests.Timetable
 
             var repoMock = new Mock<ITimetableRepository>();
             repoMock.Setup(r => r.GetEntryByIdAsync(50, It.IsAny<CancellationToken>())).ReturnsAsync(entry);
-            repoMock.Setup(r => r.ListEntriesAsync(1, 1, null, 1, null, null, 1, null, true, It.IsAny<CancellationToken>()))
+            repoMock.Setup(r => r.ListEntriesAsync(1, null, null, 1, null, null, 1, null, true, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(Array.Empty<TimetableEntryDto>());
             repoMock.Setup(r => r.ListSubstitutesAsync(null, null, null, 1, monDate, monDate, null, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(Array.Empty<TimetableSubstituteDto>());
@@ -392,7 +392,7 @@ namespace CMS.Tests.Timetable
 
             var repoMock = new Mock<ITimetableRepository>();
             repoMock.Setup(r => r.GetEntryByIdAsync(50, It.IsAny<CancellationToken>())).ReturnsAsync(entry);
-            repoMock.Setup(r => r.ListEntriesAsync(1, 1, null, 3, null, null, 1, null, true, It.IsAny<CancellationToken>()))
+            repoMock.Setup(r => r.ListEntriesAsync(1, null, null, 3, null, null, 1, null, true, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new[]
                 {
                     new TimetableEntryDto
@@ -527,6 +527,97 @@ namespace CMS.Tests.Timetable
                 WorkingDaysCsv = "1,2,3,4,5,6",
                 IsActive = true
             }));
+        }
+
+        [Fact]
+        public async Task CheckClashesAsync_DetectsFacultyAndRoomClashesAcrossConcurrentOddSemesters()
+        {
+            var repoMock = new Mock<ITimetableRepository>();
+            repoMock.Setup(r => r.ListPeriodSlotsAsync(1, null, true, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[] { BuildTeachingSlot(10, "P1", new TimeSpan(9, 30, 0), new TimeSpan(10, 25, 0)) });
+
+            repoMock.Setup(r => r.ListEntriesAsync(1, null, null, null, null, null, 1, null, true, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[]
+                {
+                    new TimetableEntryDto
+                    {
+                        TimetableEntryId = 100,
+                        AcademicYearId = 1,
+                        SemesterNumber = 1,
+                        DayOfWeek = 1,
+                        PeriodSlotId = 10,
+                        SlotCode = "P1",
+                        StartTime = new TimeSpan(9, 30, 0),
+                        EndTime = new TimeSpan(10, 25, 0),
+                        SectionId = 1,
+                        CourseId = 1,
+                        FacultyId = 5,
+                        RoomId = 20,
+                        LabBatchCode = "ALL",
+                        IsActive = true
+                    }
+                });
+
+            var service = new TimetableService(repoMock.Object, new Mock<IFacultyRepository>().Object, new QuestPdfDocumentRenderer());
+            var result = await service.CheckClashesAsync(new UpsertTimetableEntryRequest
+            {
+                AcademicYearId = 1,
+                SemesterNumber = 3,
+                SectionId = 2,
+                CourseId = 4,
+                FacultyId = 5,
+                RoomId = 20,
+                PeriodSlotId = 10,
+                DayOfWeek = 1
+            });
+
+            Assert.True(result.HasClashes);
+            Assert.Contains(result.Clashes, c => c.ClashType == TimetableEntityConstants.ClashFaculty);
+            Assert.Contains(result.Clashes, c => c.ClashType == TimetableEntityConstants.ClashRoom);
+            Assert.DoesNotContain(result.Clashes, c => c.ClashType == TimetableEntityConstants.ClashSectionBatch);
+        }
+
+        [Fact]
+        public async Task SetEntryStatusAsync_DeactivatesAndValidatesClashesOnReactivation()
+        {
+            var repoMock = new Mock<ITimetableRepository>();
+            repoMock.Setup(r => r.GetEntryByIdAsync(101, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new TimetableEntryDto
+                {
+                    TimetableEntryId = 101,
+                    AcademicYearId = 1,
+                    SemesterNumber = 1,
+                    DayOfWeek = 2,
+                    PeriodSlotId = 10,
+                    SlotCode = "P1",
+                    StartTime = new TimeSpan(9, 15, 0),
+                    EndTime = new TimeSpan(10, 10, 0),
+                    SectionId = 1,
+                    ProgramCode = "BTECH-CSE",
+                    SectionCode = "A",
+                    CourseId = 1,
+                    CourseCode = "CS101",
+                    FacultyId = 5,
+                    RoomId = 20,
+                    LabBatchCode = "ALL",
+                    IsActive = false
+                });
+            repoMock.Setup(r => r.ListPeriodSlotsAsync(1, null, true, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[] { BuildTeachingSlot(10, "P1", new TimeSpan(9, 15, 0), new TimeSpan(10, 10, 0)) });
+            repoMock.Setup(r => r.ListEntriesAsync(1, null, null, null, null, null, 2, null, true, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(Array.Empty<TimetableEntryDto>());
+            repoMock.Setup(r => r.SetEntryStatusAsync(101, false, It.IsAny<CancellationToken>())).ReturnsAsync(1);
+            repoMock.Setup(r => r.SetEntryStatusAsync(101, true, It.IsAny<CancellationToken>())).ReturnsAsync(1);
+
+            var facRepoMock = new Mock<IFacultyRepository>();
+            facRepoMock.Setup(f => f.GetProfileByIdAsync(5, null, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new FacultyProfileDto { FacultyId = 5, DepartmentId = 1, FullName = "Faculty Five" });
+
+            var adminCtx = BuildUserMock(1, SecurityConstants.SUPER_ADMIN);
+            var service = new TimetableService(repoMock.Object, facRepoMock.Object, new QuestPdfDocumentRenderer(), currentUser: adminCtx.Object);
+
+            Assert.Equal(1, await service.SetEntryStatusAsync(101, false));
+            Assert.Equal(1, await service.SetEntryStatusAsync(101, true));
         }
 
         private static PeriodSlotDto BuildTeachingSlot(long id, string code, TimeSpan start, TimeSpan end)

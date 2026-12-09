@@ -664,8 +664,42 @@ namespace CMS.DataAccess.Auth
                 CreatedAtUtc = GetRequiredDateTimeOffset(reader, "CreatedAtUtc"),
                 UpdatedAtUtc = GetRequiredDateTimeOffset(reader, "UpdatedAtUtc"),
                 RoleCodes = SplitCsv(GetNullableString(reader, "RoleCodesCsv")),
-                PermissionCodes = SplitCsv(GetNullableString(reader, "PermissionCodesCsv"))
+                PermissionCodes = SplitCsv(GetNullableString(reader, "PermissionCodesCsv")),
+                WardStudentIds = SplitLongCsv(HasColumn(reader, "WardStudentIdsCsv") ? GetNullableString(reader, "WardStudentIdsCsv") : null)
             };
+        }
+
+        private static bool HasColumn(SqlDataReader reader, string columnName)
+        {
+            for (var i = 0; i < reader.FieldCount; i++)
+            {
+                if (string.Equals(reader.GetName(i), columnName, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static long[] SplitLongCsv(string? csv)
+        {
+            if (string.IsNullOrWhiteSpace(csv))
+            {
+                return Array.Empty<long>();
+            }
+
+            var parts = csv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var ids = new List<long>(parts.Length);
+            foreach (var part in parts)
+            {
+                if (long.TryParse(part, out var id))
+                {
+                    ids.Add(id);
+                }
+            }
+
+            return ids.ToArray();
         }
 
         private static string[] SplitCsv(string? csv)

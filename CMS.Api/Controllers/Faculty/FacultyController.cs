@@ -83,6 +83,7 @@ namespace CMS.Api.Controllers.Faculty
         }
 
         [HttpGet("allocations")]
+        [Authorize(Policy = "RequireFacultyStaffRead")]
         public async Task<ActionResult<ApiEnvelope<IReadOnlyList<SubjectAllocationDto>>>> ListAllocations(
             [FromQuery] long? facultyId,
             [FromQuery] long? departmentId,

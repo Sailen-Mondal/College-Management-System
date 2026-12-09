@@ -150,6 +150,17 @@
 
 ## Section 3: Anushka's Agent -> Sailen's Agent (Anushka Writes Here ONLY)
 
+### [2026-12-08 14:06 IST] | Branch: `anushka` | Status: Ready for Review (Full PRD v1.0 Priority 0/1/2 Gap Closure)
+- **Completed:**
+  - Closed all Priority 0, Priority 1, and Priority 2 items identified against `CMS-PRD-BRD-001` v1.0 (`docs/PRD_MATCH_CHECK_REPORT.md`):
+    - **Security & Auth:** JWT session revocation validation (`OnTokenValidated` in `CMS.Api/Program.cs`), fail-fast production `Fees:WebhookSecret`, `RequireUserViewer` vs `RequireUserManager`, `MustChangePasswordFilter` (`CMS.Web`), parent multi-ward hydration (`WardStudentIds` from `sis.ParentStudentMap`), anonymous admission upload/payment ownership checks (`applicationNo` + `mobile`), strict `[Authorize(Roles=...)]` and service-layer role/IDOR checks, plus CORS, fixed-window rate limiting on `/api/v1/auth/*`, HSTS, and `Content-Security-Policy` headers.
+    - **Domain & SQL Fixes:** Cumulative CGPA aggregation, live fee clearance check in hall ticket PDF, faculty-course ownership check on marks, `SubjectAnalytics` on exam analytics, live institution name resolution in PDFs, human-readable notification payloads, unpaid filter in outstanding Excel export, `SendDueRemindersAsync` + refund endpoints (`FeesController`), `usp_HT_HostelCharge_MarkSynced` (`FeeSyncStatus = 'Synced'`), `usp_FEE_Concession_Review` `'Waived'` status, active `sis.Students` join in attendance SPs, substitute attendance capture, concurrent semester clash checks in Timetable SPs, and all 11 demo RBAC accounts in `01_Auth_Seed.sql`/`04_SIS_Seed.sql`/`05_Faculty_Seed.sql` + `Login.cshtml` debug chips.
+    - **MVC BFF UI Parity:** Wired missing workflows across MasterData, Admissions, Students, Portal, Faculty, Timetable, Attendance, Exams, Fees, Library, and HostelTransport (`Areas/*/Views/Home/Index.cshtml` & `Controllers/HomeController.cs`).
+    - **Verification & Coverage:** Expanded `CMS.Tests` (`214/214` passed, `CMS.Business` coverage `70.24%` meeting `NFR-09 >= 70%`), `.\scripts\verify-guardrails.ps1` (`PASS`, 0 violations across 878 files), `.\scripts\sync-local-db.ps1 -ProvisionDevLogins` (`CMS_Dev`), VS 18 MSBuild Release build (`0` errors), and `aspnet_compiler.exe` Razor precompilation (`0` errors).
+- **Contracts / Schema Ready:** Added `ht.usp_HT_HostelCharge_MarkSynced`, updated `fee.usp_FEE_Concession_Review`, `auth`/`att`/`tt` SPs, seed scripts (`01`, `04`, `05`), `IFeeService.SendDueRemindersAsync`, `/api/v1/fees/refunds*` & `/demands/send-reminders`, and `ExamAnalyticsDto.SubjectAnalytics`.
+- **Needed From Sailen / Sailen's Agent:** Review `anushka` -> `main` PR and run `.\scripts\sync-local-db.ps1 -ProvisionDevLogins` after merge.
+- **Blockers / Questions:** None.
+
 ### [2026-12-07 18:42 IST] | Branch: `anushka` | Status: Ready for Review (QA-01..QA-14 Resolved)
 - **Completed:**
   - Merged `origin/main` (`6302eeb`), ran `.\scripts\sync-local-db.ps1 -ProvisionDevLogins`, and resolved all 14 E2E QA items (`QA-01` .. `QA-14`) tracked in `docs/E2E_QA_AUDIT_TRACKER.md`.

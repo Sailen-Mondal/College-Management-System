@@ -36,7 +36,9 @@ namespace CMS.Web.Areas.Timetable.Controllers
             long? sectionId = null,
             long? facultyId = null,
             long? roomId = null,
-            string labBatch = null)
+            string labBatch = null,
+            long? checkSubEntryId = null,
+            DateTime? checkSubDate = null)
         {
             string normalizedView = NormalizeViewType(viewType);
             TimetableWorkspaceViewModel model = new TimetableWorkspaceViewModel
@@ -49,6 +51,8 @@ namespace CMS.Web.Areas.Timetable.Controllers
                 SelectedFacultyId = facultyId,
                 SelectedRoomId = roomId,
                 SelectedLabBatch = string.IsNullOrWhiteSpace(labBatch) ? string.Empty : labBatch.Trim().ToUpperInvariant(),
+                CheckSubEntryId = checkSubEntryId,
+                CheckSubDate = checkSubDate,
                 StatusMessage = TempData["StatusMessage"] as string ?? string.Empty,
                 ErrorMessage = TempData["ErrorMessage"] as string ?? string.Empty
             };
@@ -134,6 +138,15 @@ namespace CMS.Web.Areas.Timetable.Controllers
                 model.AllEntries = allEntriesTask.Result ?? entries;
                 model.Substitutes = subsTask.Result ?? new List<TimetableSubstituteDto>();
                 model.ApprovedLeaves = leavesTask.Result ?? new List<FacultyLeaveRequestDto>();
+                if (model.ActiveTab == "substitutes" && checkSubEntryId.HasValue && checkSubEntryId.Value > 0 && checkSubDate.HasValue)
+                {
+                    model.AvailableSubstitutes = await TryGetApiAsync<List<AvailableSubstituteDto>>(
+                        BuildQuery(
+                            TimetableApiPrefix + "/substitutes/available",
+                            ("timetableEntryId", checkSubEntryId.Value),
+                            ("substitutionDate", checkSubDate.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))))
+                        .ConfigureAwait(false) ?? new List<AvailableSubstituteDto>();
+                }
                 model.ViewScopeLabel = BuildViewScopeLabel(model);
                 model.ApiConnected = true;
             }

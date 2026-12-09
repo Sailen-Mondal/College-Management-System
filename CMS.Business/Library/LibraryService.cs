@@ -233,7 +233,12 @@ namespace CMS.Business.Library
                             Channel = !string.IsNullOrWhiteSpace(result.PromotedEmail) ? "EMAIL" : "SMS",
                             Recipient = recipient,
                             Subject = $"Reserved Book Ready for Pickup: {result.BookTitle}",
-                            PayloadJson = JsonSerializer.Serialize(new { BookTitle = result.BookTitle, ReservationId = result.PromotedReservationId.Value }),
+                            PayloadJson = JsonSerializer.Serialize(new
+                            {
+                                Body = $"Your reserved book '{result.BookTitle}' is now available for pickup at the library counter (Reservation #{result.PromotedReservationId.Value}).",
+                                BookTitle = result.BookTitle,
+                                ReservationId = result.PromotedReservationId.Value
+                            }),
                             CorrelationId = _currentUser?.CorrelationId
                         },
                         cancellationToken).ConfigureAwait(false);
@@ -446,9 +451,13 @@ namespace CMS.Business.Library
 
         private void EnsureLibraryManager()
         {
-            if (_currentUser == null || !_currentUser.IsAuthenticated)
+            if (_currentUser == null)
             {
                 return;
+            }
+            if (!_currentUser.IsAuthenticated)
+            {
+                throw new UnauthorizedAccessException("Authentication is required.");
             }
 
             if (!_currentUser.HasAnyRole(SecurityConstants.LIBRARIAN, SecurityConstants.SUPER_ADMIN, SecurityConstants.PRINCIPAL, SecurityConstants.REGISTRAR))

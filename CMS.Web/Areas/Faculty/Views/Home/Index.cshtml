@@ -270,12 +270,24 @@
                         <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="MaxWeeklyHours">Max Hrs</label>
                         <input id="MaxWeeklyHours" name="MaxWeeklyHours" type="number" min="0" max="60" value="18" class="form-control form-control-sm cms-input-solid" />
                     </div>
+                    <div class="col-6 col-md-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="EmploymentStatus">Status</label>
+                        <select id="EmploymentStatus" name="EmploymentStatus" class="form-select form-select-sm cms-input-solid">
+                            @foreach (var es in FacultyEntityConstants.EmploymentStatuses)
+                            {
+                                <option value="@es">@es</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="OfficeRoom">Office Room</label>
+                        <input id="OfficeRoom" name="OfficeRoom" class="form-control form-control-sm cms-input-solid" placeholder="C-204" />
+                    </div>
                     <div class="col-12 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 pt-1">
                         <div class="form-check mb-0">
                             <input id="IsHod" name="IsHod" type="checkbox" value="true" class="form-check-input" />
                             <label class="form-check-label small cms-ink-secondary" for="IsHod">Mark as Department HOD</label>
                         </div>
-                        <input type="hidden" name="EmploymentStatus" value="Active" />
                         <button type="submit" class="btn btn-sm btn-primary fw-semibold px-4">Save Faculty Profile</button>
                     </div>
                 </div>
@@ -672,11 +684,23 @@ else if (tab == "leaves")
                                 @if (lr.Status == "Pending" || lr.Status == "HodApproved")
                                 {
                                     <div class="d-inline-flex gap-1">
+                                        @if (lr.Status == "Pending")
+                                        {
+                                            using (Html.BeginForm("ReviewLeave", "Home", new { area = "Faculty" }, FormMethod.Post, new { @class = "d-inline m-0" }))
+                                            {
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="leaveRequestId" value="@lr.LeaveRequestId" />
+                                                <input type="hidden" name="NewStatus" value="HodApproved" />
+                                                <input type="hidden" name="ReviewerRemarks" value="Recommended by HOD" />
+                                                <button type="submit" class="btn btn-sm btn-outline-primary cms-fac-action-btn">HOD Approve</button>
+                                            }
+                                        }
                                         @using (Html.BeginForm("ReviewLeave", "Home", new { area = "Faculty" }, FormMethod.Post, new { @class = "d-inline m-0" }))
                                         {
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="leaveRequestId" value="@lr.LeaveRequestId" />
                                             <input type="hidden" name="NewStatus" value="Approved" />
+                                            <input type="hidden" name="ReviewerRemarks" value="Approved" />
                                             <button type="submit" class="btn btn-sm btn-outline-success cms-fac-action-btn">Approve</button>
                                         }
                                         @using (Html.BeginForm("ReviewLeave", "Home", new { area = "Faculty" }, FormMethod.Post, new { @class = "d-inline m-0" }))
@@ -684,7 +708,15 @@ else if (tab == "leaves")
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="leaveRequestId" value="@lr.LeaveRequestId" />
                                             <input type="hidden" name="NewStatus" value="Rejected" />
+                                            <input type="hidden" name="ReviewerRemarks" value="Rejected by reviewer" />
                                             <button type="submit" class="btn btn-sm btn-outline-danger cms-fac-action-btn">Reject</button>
+                                        }
+                                        @using (Html.BeginForm("CancelLeave", "Home", new { area = "Faculty" }, FormMethod.Post, new { @class = "d-inline m-0" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="leaveRequestId" value="@lr.LeaveRequestId" />
+                                            <input type="hidden" name="reviewerRemarks" value="Cancelled by applicant/admin" />
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary cms-fac-action-btn">Cancel</button>
                                         }
                                     </div>
                                 }
@@ -705,9 +737,35 @@ else if (tab == "leaves")
     </section>
 
     <section class="cms-solid-panel p-3">
-        <div class="mb-3">
-            <h2 class="h5 fw-bold cms-ink-primary mb-0">Faculty Leave Balances (@Model.LeaveBalances.Count)</h2>
-            <span class="small cms-ink-muted">Annual leave quota utilization across leave categories</span>
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+            <div>
+                <h2 class="h5 fw-bold cms-ink-primary mb-0">Faculty Leave Balances (@Model.LeaveBalances.Count)</h2>
+                <span class="small cms-ink-muted">Annual leave quota utilization across leave categories</span>
+            </div>
+            <details class="cms-no-print">
+                <summary class="small fw-semibold cms-ink-primary" style="cursor: pointer;">+ Allocate / Update Leave Quota</summary>
+                @using (Html.BeginForm("SaveLeaveBalance", "Home", new { area = "Faculty" }, FormMethod.Post, new { @class = "row g-2 mt-2" }))
+                {
+                    @Html.AntiForgeryToken()
+                    <div class="col-md-3">
+                        <select name="FacultyId" class="form-select form-select-sm border-secondary" required>
+                            @foreach (var f in Model.Directory) { <option value="@f.FacultyId">@f.EmployeeCode - @f.FullName</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <select name="AcademicYearId" class="form-select form-select-sm border-secondary" required>
+                            @foreach (var y in Model.AcademicYears) { <option value="@y.AcademicYearId">@y.YearCode</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <select name="LeaveTypeId" class="form-select form-select-sm border-secondary" required>
+                            @foreach (var lt in Model.LeaveTypes) { <option value="@lt.LeaveTypeId">@lt.LeaveCode - @lt.LeaveName</option> }
+                        </select>
+                    </div>
+                    <div class="col-md-2"><input name="AllocatedDays" type="number" step="0.5" value="12" class="form-control form-control-sm border-secondary" placeholder="Allocated Days" required /></div>
+                    <div class="col-md-2"><button type="submit" class="btn btn-sm btn-primary w-100">Save Quota</button></div>
+                }
+            </details>
         </div>
         <div class="table-responsive">
             <table class="table table-hover align-middle cms-solid-table cms-fac-table mb-0">
@@ -772,7 +830,7 @@ else if (tab == "workload")
                     {
                         string wDot = w.WorkloadStatus == "Overloaded"
                             ? "cms-fac-status-dot--danger"
-                            : (w.WorkloadStatus == "Underutilized" ? "cms-fac-status-dot--warning" : "cms-fac-status-dot--ready");
+                            : (w.WorkloadStatus == "Underloaded" ? "cms-fac-status-dot--warning" : "cms-fac-status-dot--ready");
                         <tr>
                             <td>
                                 <div class="d-flex flex-wrap align-items-center gap-2">
@@ -962,14 +1020,26 @@ else
                 <h2 class="h5 fw-bold cms-ink-primary mb-0">Anonymous Subject Feedback Summary (@Model.FeedbackSummaries.Count)</h2>
                 <span class="small cms-ink-muted">Aggregated teaching evaluation metrics</span>
             </div>
-            <button type="button"
-                    class="btn btn-sm btn-primary fw-semibold px-3 text-nowrap cms-no-print"
-                    data-bs-toggle="collapse"
-                    data-bs-target="#facultyFeedbackFormPanel"
-                    aria-expanded="false"
-                    aria-controls="facultyFeedbackFormPanel">
-                + Submit Feedback
-            </button>
+            <div class="d-flex flex-wrap gap-2 cms-no-print">
+                <form method="get" action="@Url.Action("Index")" class="d-inline-flex gap-1 m-0">
+                    <input type="hidden" name="tab" value="feedback" />
+                    <select name="facultyId" class="form-select form-select-sm cms-input-solid" aria-label="View Comments for Faculty" onchange="this.form.submit()">
+                        <option value="">Inspect Faculty Comments...</option>
+                        @foreach (var f in Model.Directory)
+                        {
+                            <option value="@f.FacultyId" @(Model.SelectedFacultyId == f.FacultyId ? "selected=\"selected\"" : null)>@f.FullName</option>
+                        }
+                    </select>
+                </form>
+                <button type="button"
+                        class="btn btn-sm btn-primary fw-semibold px-3 text-nowrap"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#facultyFeedbackFormPanel"
+                        aria-expanded="false"
+                        aria-controls="facultyFeedbackFormPanel">
+                    + Submit Feedback
+                </button>
+            </div>
         </div>
         <div class="table-responsive">
             <table class="table table-hover align-middle cms-solid-table cms-fac-table mb-0">
@@ -1011,5 +1081,21 @@ else
                 </tbody>
             </table>
         </div>
+        @if (Model.FeedbackComments.Count > 0)
+        {
+            <div class="mt-3 pt-3 border-top">
+                <h3 class="h6 fw-bold cms-ink-primary mb-2">Anonymized Student Comments (@Model.FeedbackComments.Count)</h3>
+                <ul class="list-group list-group-flush small">
+                    @foreach (var fc in Model.FeedbackComments)
+                    {
+                        <li class="list-group-item px-0 py-2">
+                            <span class="cms-fac-tag font-monospace me-1">@fc.CourseCode</span>
+                            <strong>Sem @fc.SemesterNumber (@fc.OverallRating.ToString("0.00", CultureInfo.InvariantCulture)/5):</strong>
+                            <span class="cms-ink-secondary">@fc.Comments</span>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
     </section>
 }

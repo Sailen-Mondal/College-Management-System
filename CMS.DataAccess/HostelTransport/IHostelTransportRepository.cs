@@ -17,6 +17,7 @@ namespace CMS.DataAccess.HostelTransport
         Task<int> VacateHostelBedAsync(long allocationId, DateTime? vacatedDate = null, CancellationToken cancellationToken = default);
         Task<IReadOnlyList<HostelFeeChargeDto>> ListHostelChargesAsync(long? academicYearId = null, long? studentId = null, string? billingMonth = null, CancellationToken cancellationToken = default);
         Task<int> GenerateHostelChargesAsync(GenerateHostelChargesRequest request, CancellationToken cancellationToken = default);
+        Task<int> MarkHostelChargeSyncedAsync(long chargeId, long feeDemandId, CancellationToken cancellationToken = default);
 
         Task<IReadOnlyList<TransportRouteDto>> ListTransportRoutesAsync(bool? activeOnly = true, CancellationToken cancellationToken = default);
         Task<long> UpsertTransportRouteAsync(UpsertTransportRouteRequest request, CancellationToken cancellationToken = default);

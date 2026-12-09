@@ -26,8 +26,8 @@ BEGIN
             r.[StudentId],
             MAX(r.[EnrolmentNo]) AS [EnrolmentNo],
             MAX(r.[StudentName]) AS [StudentName],
-            MAX(sr.[StudentEmail]) AS [StudentEmail],
-            MAX(sr.[ParentMobile]) AS [ParentMobile],
+            MAX(COALESCE(sr.[StudentEmail], NULLIF(LTRIM(RTRIM(stu.[Email])), N''))) AS [StudentEmail],
+            MAX(COALESCE(sr.[ParentMobile], NULLIF(LTRIM(RTRIM(stu.[GuardianMobile])), N''), NULLIF(LTRIM(RTRIM(stu.[Mobile])), N''))) AS [ParentMobile],
             COUNT_BIG(*) AS [TotalClasses],
             SUM(CASE WHEN r.[Status] = N'P' THEN 1 ELSE 0 END) AS [PresentCount],
             SUM(CASE WHEN r.[Status] = N'A' THEN 1 ELSE 0 END) AS [AbsentCount],
@@ -45,6 +45,7 @@ BEGIN
         INNER JOIN [mst].[Sections] AS sec ON sec.[SectionId] = s.[SectionId]
         INNER JOIN [mst].[Programs] AS p ON p.[ProgramId] = sec.[ProgramId]
         INNER JOIN [mst].[Courses] AS c ON c.[CourseId] = s.[CourseId]
+        LEFT JOIN [sis].[Students] AS stu ON stu.[StudentId] = r.[StudentId]
         LEFT JOIN [att].[StudentRosters] AS sr
             ON sr.[StudentId] = r.[StudentId]
            AND sr.[SectionId] = s.[SectionId]

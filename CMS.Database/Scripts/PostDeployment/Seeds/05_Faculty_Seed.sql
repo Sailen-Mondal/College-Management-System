@@ -136,11 +136,11 @@ BEGIN
             VALUES (src.[FacultyId], src.[AcademicYearId], src.[LeaveTypeId], src.[FromDate], src.[ToDate], src.[TotalDays], src.[IsHalfDay], src.[Reason], src.[SubstituteFacultyId], src.[Status], src.[ReviewedByRole], src.[ReviewerRemarks], CASE WHEN src.[Status] = N'Approved' THEN SYSUTCDATETIME() ELSE NULL END);
     END
 
-    -- Link seeded faculty login account to FAC-CSE-001 so Faculty/Attendance RBAC self-scope works end-to-end.
+    -- Link seeded faculty & HOD login accounts to FAC-CSE-001 so Faculty/Attendance/Timetable RBAC self-scope works end-to-end.
     UPDATE [auth].[Users]
     SET [FacultyId]    = @Fac1Id,
         [DepartmentId] = @CseDeptId
-    WHERE [Username] = N'faculty.amit'
+    WHERE [Username] IN (N'faculty.amit', N'hod.arindam')
       AND ([FacultyId] IS NULL OR [FacultyId] <> @Fac1Id OR [DepartmentId] IS NULL OR [DepartmentId] <> @CseDeptId);
 END
 

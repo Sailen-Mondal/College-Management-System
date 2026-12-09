@@ -171,7 +171,7 @@ namespace CMS.Tests.Timetable
                         IsActive = true
                     }
                 });
-            ttRepo.Setup(r => r.ListEntriesAsync(1, 1, null, null, null, null, 1, null, true, It.IsAny<CancellationToken>()))
+            ttRepo.Setup(r => r.ListEntriesAsync(1, null, null, null, null, null, 1, null, true, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new[]
                 {
                     new TimetableEntryDto
@@ -256,7 +256,7 @@ namespace CMS.Tests.Timetable
                     FacultyName = "Prof. Debolina Sen",
                     IsActive = true
                 });
-            ttRepo.Setup(r => r.ListEntriesAsync(1, 1, null, 1, null, null, 1, null, true, It.IsAny<CancellationToken>()))
+            ttRepo.Setup(r => r.ListEntriesAsync(1, null, null, 1, null, null, 1, null, true, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(Array.Empty<TimetableEntryDto>());
             ttRepo.Setup(r => r.ListSubstitutesAsync(null, null, null, 1, monDate, monDate, null, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(Array.Empty<TimetableSubstituteDto>());

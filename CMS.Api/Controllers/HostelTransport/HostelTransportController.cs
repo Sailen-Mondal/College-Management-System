@@ -32,6 +32,7 @@ namespace CMS.Api.Controllers.HostelTransport
             => Ok(ApiEnvelope<IReadOnlyList<HostelDto>>.Ok(await _service.ListHostelsAsync(activeOnly, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
         [HttpPost("hostels")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.WARDEN)]
         public async Task<ActionResult<ApiEnvelope<long>>> UpsertHostel([FromBody] UpsertHostelRequest request, CancellationToken cancellationToken)
         {
             await ValidateAsync(request, cancellationToken).ConfigureAwait(false);
@@ -43,6 +44,7 @@ namespace CMS.Api.Controllers.HostelTransport
             => Ok(ApiEnvelope<IReadOnlyList<HostelRoomDto>>.Ok(await _service.ListHostelRoomsAsync(hostelId, availableOnly, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
         [HttpPost("hostel-rooms")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.WARDEN)]
         public async Task<ActionResult<ApiEnvelope<long>>> UpsertRoom([FromBody] UpsertHostelRoomRequest request, CancellationToken cancellationToken)
         {
             await ValidateAsync(request, cancellationToken).ConfigureAwait(false);
@@ -54,6 +56,7 @@ namespace CMS.Api.Controllers.HostelTransport
             => Ok(ApiEnvelope<IReadOnlyList<HostelAllocationDto>>.Ok(await _service.ListHostelAllocationsAsync(hostelId, academicYearId, studentId, status, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
         [HttpPost("hostel-allocations")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.WARDEN)]
         public async Task<ActionResult<ApiEnvelope<HostelAllocationResultDto>>> AllocateBed([FromBody] AllocateHostelBedRequest request, CancellationToken cancellationToken)
         {
             await ValidateAsync(request, cancellationToken).ConfigureAwait(false);
@@ -68,6 +71,7 @@ namespace CMS.Api.Controllers.HostelTransport
         }
 
         [HttpPost("hostel-allocations/{allocationId:long}/vacate")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.WARDEN)]
         public async Task<ActionResult<ApiEnvelope<int>>> VacateBed(long allocationId, CancellationToken cancellationToken)
             => Ok(ApiEnvelope<int>.Ok(await _service.VacateHostelBedAsync(allocationId, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
@@ -76,6 +80,7 @@ namespace CMS.Api.Controllers.HostelTransport
             => Ok(ApiEnvelope<IReadOnlyList<HostelFeeChargeDto>>.Ok(await _service.ListHostelChargesAsync(academicYearId, studentId, billingMonth, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
         [HttpPost("hostel-charges/generate")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.WARDEN)]
         public async Task<ActionResult<ApiEnvelope<int>>> GenerateHostelCharges([FromBody] GenerateHostelChargesRequest request, CancellationToken cancellationToken)
         {
             await ValidateAsync(request, cancellationToken).ConfigureAwait(false);
@@ -87,6 +92,7 @@ namespace CMS.Api.Controllers.HostelTransport
             => Ok(ApiEnvelope<IReadOnlyList<TransportRouteDto>>.Ok(await _service.ListTransportRoutesAsync(activeOnly, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
         [HttpPost("routes")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.WARDEN)]
         public async Task<ActionResult<ApiEnvelope<long>>> UpsertRoute([FromBody] UpsertTransportRouteRequest request, CancellationToken cancellationToken)
         {
             await ValidateAsync(request, cancellationToken).ConfigureAwait(false);
@@ -98,6 +104,7 @@ namespace CMS.Api.Controllers.HostelTransport
             => Ok(ApiEnvelope<IReadOnlyList<TransportStopDto>>.Ok(await _service.ListTransportStopsAsync(routeId, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
         [HttpPost("stops")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.WARDEN)]
         public async Task<ActionResult<ApiEnvelope<long>>> UpsertStop([FromBody] UpsertTransportStopRequest request, CancellationToken cancellationToken)
         {
             await ValidateAsync(request, cancellationToken).ConfigureAwait(false);
@@ -109,6 +116,7 @@ namespace CMS.Api.Controllers.HostelTransport
             => Ok(ApiEnvelope<IReadOnlyList<TransportVehicleDto>>.Ok(await _service.ListTransportVehiclesAsync(routeId, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
         [HttpPost("vehicles")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.WARDEN)]
         public async Task<ActionResult<ApiEnvelope<long>>> UpsertVehicle([FromBody] UpsertTransportVehicleRequest request, CancellationToken cancellationToken)
         {
             await ValidateAsync(request, cancellationToken).ConfigureAwait(false);
@@ -120,6 +128,7 @@ namespace CMS.Api.Controllers.HostelTransport
             => Ok(ApiEnvelope<IReadOnlyList<TransportAllocationDto>>.Ok(await _service.ListTransportAllocationsAsync(routeId, academicYearId, studentId, status, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
         [HttpPost("transport-allocations")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.WARDEN)]
         public async Task<ActionResult<ApiEnvelope<TransportAllocationResultDto>>> AssignTransport([FromBody] AssignTransportPassRequest request, CancellationToken cancellationToken)
         {
             await ValidateAsync(request, cancellationToken).ConfigureAwait(false);
@@ -134,6 +143,7 @@ namespace CMS.Api.Controllers.HostelTransport
         }
 
         [HttpPost("transport-allocations/{transportAllocationId:long}/vacate")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.WARDEN)]
         public async Task<ActionResult<ApiEnvelope<int>>> VacateTransport(long transportAllocationId, CancellationToken cancellationToken)
             => Ok(ApiEnvelope<int>.Ok(await _service.VacateTransportPassAsync(transportAllocationId, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
