@@ -55,10 +55,17 @@ BEGIN
 
     DECLARE @ParentUserId BIGINT = (SELECT TOP (1) [UserId] FROM [auth].[Users] WHERE [Username] = N'parent.sharma' OR [Username] LIKE N'%parent%');
     IF @ParentUserId IS NOT NULL
-       AND NOT EXISTS (SELECT 1 FROM [sis].[ParentStudentMap] WHERE [ParentUserId] = @ParentUserId AND [StudentId] = 1001)
     BEGIN
-        INSERT INTO [sis].[ParentStudentMap] ([ParentUserId], [StudentId], [Relationship], [IsPrimary])
-        VALUES (@ParentUserId, 1001, N'Father', 1);
+        IF NOT EXISTS (SELECT 1 FROM [sis].[ParentStudentMap] WHERE [ParentUserId] = @ParentUserId AND [StudentId] = 1001)
+        BEGIN
+            INSERT INTO [sis].[ParentStudentMap] ([ParentUserId], [StudentId], [Relationship], [IsPrimary])
+            VALUES (@ParentUserId, 1001, N'Father', 1);
+        END
+        IF NOT EXISTS (SELECT 1 FROM [sis].[ParentStudentMap] WHERE [ParentUserId] = @ParentUserId AND [StudentId] = 1004)
+        BEGIN
+            INSERT INTO [sis].[ParentStudentMap] ([ParentUserId], [StudentId], [Relationship], [IsPrimary])
+            VALUES (@ParentUserId, 1004, N'Guardian', 0);
+        END
     END
 
     IF NOT EXISTS (SELECT 1 FROM [sis].[CertificateRequests] WHERE [CertificateNo] = N'CERT-BON-001001-SEED')

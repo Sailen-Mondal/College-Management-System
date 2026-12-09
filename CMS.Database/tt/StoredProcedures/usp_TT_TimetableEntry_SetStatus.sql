@@ -57,7 +57,7 @@ BEGIN
             WHERE te.[IsActive] = 1
               AND te.[TimetableEntryId] <> @TimetableEntryId
               AND te.[AcademicYearId] = @AcademicYearId
-              AND te.[SemesterNumber] = @SemesterNumber
+              AND (te.[SemesterNumber] % 2) = (@SemesterNumber % 2)
               AND te.[DayOfWeek] = @DayOfWeek
               AND ps.[StartTime] < @SlotEndTime
               AND ps.[EndTime] > @SlotStartTime
@@ -77,7 +77,7 @@ BEGIN
             WHERE te.[IsActive] = 1
               AND te.[TimetableEntryId] <> @TimetableEntryId
               AND te.[AcademicYearId] = @AcademicYearId
-              AND te.[SemesterNumber] = @SemesterNumber
+              AND (te.[SemesterNumber] % 2) = (@SemesterNumber % 2)
               AND te.[DayOfWeek] = @DayOfWeek
               AND ps.[StartTime] < @SlotEndTime
               AND ps.[EndTime] > @SlotStartTime

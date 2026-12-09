@@ -10,6 +10,7 @@ using CMS.Models.Common;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace CMS.Api.Controllers.Auth
 {
@@ -37,6 +38,7 @@ namespace CMS.Api.Controllers.Auth
 
         [HttpPost("login")]
         [AllowAnonymous]
+        [EnableRateLimiting("auth")]
         public async Task<ActionResult<ApiEnvelope<AuthSessionResponseDto>>> Login(
             [FromBody] LoginRequestDto request,
             CancellationToken cancellationToken)
@@ -60,6 +62,7 @@ namespace CMS.Api.Controllers.Auth
 
         [HttpPost("verify-otp")]
         [AllowAnonymous]
+        [EnableRateLimiting("auth")]
         public async Task<ActionResult<ApiEnvelope<AuthSessionResponseDto>>> VerifyOtp(
             [FromBody] VerifyTwoFactorRequestDto request,
             CancellationToken cancellationToken)
@@ -83,6 +86,7 @@ namespace CMS.Api.Controllers.Auth
 
         [HttpPost("refresh")]
         [AllowAnonymous]
+        [EnableRateLimiting("auth")]
         public async Task<ActionResult<ApiEnvelope<AuthSessionResponseDto>>> Refresh(
             [FromBody] RefreshTokenRequestDto request,
             CancellationToken cancellationToken)

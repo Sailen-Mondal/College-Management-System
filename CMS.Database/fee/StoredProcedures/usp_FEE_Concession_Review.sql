@@ -44,7 +44,8 @@ BEGIN
                 ELSE [ConcessionAmountInr] + @Amount
             END,
             [DemandStatus] = CASE
-                WHEN ([PaidAmountInr] + CASE WHEN ([ConcessionAmountInr] + @Amount) > ([AmountInr] - [PaidAmountInr]) THEN ([AmountInr] - [PaidAmountInr]) ELSE [ConcessionAmountInr] + @Amount END) >= [AmountInr] THEN N'Paid'
+                WHEN ([PaidAmountInr] + CASE WHEN ([ConcessionAmountInr] + @Amount) > ([AmountInr] - [PaidAmountInr]) THEN ([AmountInr] - [PaidAmountInr]) ELSE [ConcessionAmountInr] + @Amount END) >= [AmountInr]
+                    THEN (CASE WHEN [PaidAmountInr] > 0 THEN N'Paid' ELSE N'Waived' END)
                 ELSE [DemandStatus]
             END,
             [UpdatedAtUtc] = SYSUTCDATETIME()

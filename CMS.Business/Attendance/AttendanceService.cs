@@ -132,7 +132,24 @@ namespace CMS.Business.Attendance
 
             if (_currentUser != null && IsFacultyOnly() && _currentUser.FacultyId != entry.FacultyId)
             {
-                throw new UnauthorizedAccessException("Faculty may only capture attendance for their own scheduled classes.");
+                var substitutes = await _timetableRepository.ListSubstitutesAsync(
+                    academicYearId: entry.AcademicYearId,
+                    substituteFacultyId: _currentUser.FacultyId,
+                    fromDate: request.AttendanceDate.Date,
+                    toDate: request.AttendanceDate.Date,
+                    cancellationToken: cancellationToken).ConfigureAwait(false);
+
+                var isAssignedSubstitute = substitutes != null && substitutes.Any(s =>
+                    s.TimetableEntryId == entry.TimetableEntryId
+                    && s.SubstituteFacultyId == _currentUser.FacultyId
+                    && s.SubstitutionDate.Date == request.AttendanceDate.Date
+                    && (string.Equals(s.Status, "Assigned", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(s.Status, "Confirmed", StringComparison.OrdinalIgnoreCase)));
+
+                if (!isAssignedSubstitute)
+                {
+                    throw new UnauthorizedAccessException("Faculty may only capture attendance for their own scheduled classes or approved substitute sessions.");
+                }
             }
 
             if (_currentUser != null && IsHodOnly() && _currentUser.DepartmentId.HasValue && entry.DepartmentId != _currentUser.DepartmentId.Value)
@@ -533,24 +550,43 @@ namespace CMS.Business.Attendance
 
                 if (_notificationDispatcher != null)
                 {
+                    var messageBody = $"Alert: Attendance for {item.StudentName} in {item.CourseCode} is {item.AttendancePercent:0.##}% (below {threshold:0.##}%). Please ensure regular attendance.";
                     var payload = JsonSerializer.Serialize(new
                     {
-                        Body = $"Alert: Attendance for {item.StudentName} in {item.CourseCode} is {item.AttendancePercent:0.##}% (below {threshold:0.##}%). Please ensure regular attendance.",
+                        Body = messageBody,
                         TemplateCode = "ATT_LOW_ATTENDANCE_ALERT",
                         DltTemplateId = "DLT-TMPL-ATT-75"
                     });
 
-                    await _notificationDispatcher.EnqueueAsync(
-                        new NotificationDispatchRequest
-                        {
-                            JobType = "ATT_LOW_ATTENDANCE_ALERT",
-                            Channel = channel,
-                            Recipient = recipient,
-                            Subject = $"Low Attendance Alert - {item.CourseCode}",
-                            PayloadJson = payload,
-                            CorrelationId = _currentUser?.CorrelationId
-                        },
-                        cancellationToken).ConfigureAwait(false);
+                    if (!string.IsNullOrWhiteSpace(item.ParentMobile))
+                    {
+                        await _notificationDispatcher.EnqueueAsync(
+                            new NotificationDispatchRequest
+                            {
+                                JobType = "ATT_LOW_ATTENDANCE_ALERT",
+                                Channel = "SMS",
+                                Recipient = item.ParentMobile,
+                                Subject = $"Low Attendance Alert - {item.CourseCode}",
+                                PayloadJson = payload,
+                                CorrelationId = _currentUser?.CorrelationId
+                            },
+                            cancellationToken).ConfigureAwait(false);
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(item.StudentEmail))
+                    {
+                        await _notificationDispatcher.EnqueueAsync(
+                            new NotificationDispatchRequest
+                            {
+                                JobType = "ATT_LOW_ATTENDANCE_ALERT",
+                                Channel = "EMAIL",
+                                Recipient = item.StudentEmail,
+                                Subject = $"Low Attendance Alert - {item.CourseCode}",
+                                PayloadJson = payload,
+                                CorrelationId = _currentUser?.CorrelationId
+                            },
+                            cancellationToken).ConfigureAwait(false);
+                    }
                 }
 
                 dispatched++;
@@ -597,14 +633,29 @@ namespace CMS.Business.Attendance
                 return requestedStudentId ?? _currentUser.WardStudentIds[0];
             }
 
+            if (!_currentUser.HasAnyRole(
+                SecurityConstants.SUPER_ADMIN,
+                SecurityConstants.PRINCIPAL,
+                SecurityConstants.REGISTRAR,
+                SecurityConstants.HOD,
+                SecurityConstants.FACULTY,
+                SecurityConstants.EXAM_CONTROLLER))
+            {
+                throw new UnauthorizedAccessException("Insufficient permissions to view student attendance.");
+            }
+
             return requestedStudentId;
         }
 
         private void EnsureStaffReader()
         {
-            if (_currentUser == null || !_currentUser.IsAuthenticated)
+            if (_currentUser == null)
             {
                 return;
+            }
+            if (!_currentUser.IsAuthenticated)
+            {
+                throw new UnauthorizedAccessException("Authentication is required.");
             }
 
             if (!_currentUser.HasAnyRole(
@@ -621,9 +672,13 @@ namespace CMS.Business.Attendance
 
         private void EnsureAttendanceMarker()
         {
-            if (_currentUser == null || !_currentUser.IsAuthenticated)
+            if (_currentUser == null)
             {
                 return;
+            }
+            if (!_currentUser.IsAuthenticated)
+            {
+                throw new UnauthorizedAccessException("Authentication is required.");
             }
 
             if (!_currentUser.HasAnyRole(
@@ -639,9 +694,13 @@ namespace CMS.Business.Attendance
 
         private void EnsureAdminStaff()
         {
-            if (_currentUser == null || !_currentUser.IsAuthenticated)
+            if (_currentUser == null)
             {
                 return;
+            }
+            if (!_currentUser.IsAuthenticated)
+            {
+                throw new UnauthorizedAccessException("Authentication is required.");
             }
 
             if (!_currentUser.HasAnyRole(SecurityConstants.SUPER_ADMIN, SecurityConstants.PRINCIPAL, SecurityConstants.REGISTRAR, SecurityConstants.HOD))

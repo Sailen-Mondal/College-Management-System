@@ -8,7 +8,7 @@
     ViewBag.Title = "Admissions Portal and Scrutiny Desk";
     ViewBag.Breadcrumb = "Admissions";
     string tab = Model.ActiveTab ?? "apply";
-    bool canViewScrutiny = Request.IsAuthenticated && User != null && (User.IsInRole("SUPER_ADMIN") || User.IsInRole("PRINCIPAL") || User.IsInRole("REGISTRAR") || User.IsInRole("ACCOUNTANT"));
+    bool canViewScrutiny = Request.IsAuthenticated && User != null && (User.IsInRole("SUPER_ADMIN") || User.IsInRole("PRINCIPAL") || User.IsInRole("REGISTRAR") || User.IsInRole("HOD") || User.IsInRole("ACCOUNTANT"));
     AdmissionsApplicationInputModel form = Model.ApplicationForm ?? new AdmissionsApplicationInputModel();
     string maxDobAttr = DateTime.Today.AddYears(-14).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     string dobValue = form.DateOfBirth.HasValue ? form.DateOfBirth.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : string.Empty;
@@ -153,6 +153,41 @@
                         <div class="invalid-feedback">@errorOrDefault("City", "City / Town must not exceed 80 characters.")</div>
                     </div>
                 </div>
+                <details class="mt-3">
+                    <summary class="small fw-semibold cms-ink-secondary" style="cursor: pointer;">Additional Personal, Guardian &amp; Address Details (Optional)</summary>
+                    <div class="row g-3 mt-1">
+                        <div class="col-6 col-md-3">
+                            <label class="form-label" for="Gender">Gender</label>
+                            <select id="Gender" name="Gender" class="form-select">
+                                <option value="Male" @(form.Gender == "Male" ? "selected=\"selected\"" : null)>Male</option>
+                                <option value="Female" @(form.Gender == "Female" ? "selected=\"selected\"" : null)>Female</option>
+                                <option value="Other" @(form.Gender == "Other" ? "selected=\"selected\"" : null)>Other</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-3 d-flex align-items-end">
+                            <div class="form-check mb-2">
+                                <input id="IsPwD" name="IsPwD" type="checkbox" value="true" class="form-check-input" @(form.IsPwD ? "checked=\"checked\"" : null) />
+                                <label class="form-check-label small" for="IsPwD">PwD Category</label>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <label class="form-label" for="GuardianName">Guardian Name</label>
+                            <input id="GuardianName" name="GuardianName" value="@form.GuardianName" class="form-control" maxlength="150" placeholder="Parent / Guardian" />
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <label class="form-label" for="GuardianMobile">Guardian Mobile</label>
+                            <input id="GuardianMobile" name="GuardianMobile" value="@form.GuardianMobile" class="form-control" maxlength="20" placeholder="+919830011223" />
+                        </div>
+                        <div class="col-12 col-md-8">
+                            <label class="form-label" for="AddressLine">Residential Address</label>
+                            <input id="AddressLine" name="AddressLine" value="@form.AddressLine" class="form-control" maxlength="250" placeholder="House / Street / Locality" />
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label" for="State">State</label>
+                            <input id="State" name="State" value="@form.State" class="form-control" maxlength="80" placeholder="e.g. West Bengal" />
+                        </div>
+                    </div>
+                </details>
             </div>
 
             <div class="cms-form-section">
@@ -326,18 +361,59 @@ else
         </div>
     }
 
-    if (Model.Cycles.Count > 0)
-    {
-        <section class="cms-solid-panel p-3 mb-3 cms-no-print">
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-                @using (Html.BeginForm("GenerateMeritList", "Home", new { area = "Admissions", cycleId = Model.Cycles[0].CycleId }, FormMethod.Post, new { @class = "d-inline", data_cms_confirm = "Run Open-First quota merit allocation for cycle " + Model.Cycles[0].CycleCode + "?" }))
-                {
-                    @Html.AntiForgeryToken()
-                    <button type="submit" class="btn btn-sm btn-primary">Run Open-First Quota Merit Allocation (@Model.Cycles[0].CycleCode)</button>
-                }
+    <section class="cms-solid-panel p-3 mb-3 cms-no-print">
+        <div class="row g-3 align-items-end">
+            @if (Model.Cycles.Count > 0)
+            {
+                <div class="col-12 col-lg-6">
+                    @using (Html.BeginForm("GenerateMeritList", "Home", new { area = "Admissions" }, FormMethod.Post, new { @class = "d-flex flex-wrap gap-2 align-items-end", data_cms_confirm = "Run Open-First quota merit allocation for the selected intake cycle?" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <div>
+                            <label class="form-label small fw-semibold cms-ink-secondary mb-1" for="MeritCycleSelect">Merit Allocation Cycle</label>
+                            <select id="MeritCycleSelect" name="cycleId" class="form-select form-select-sm border-secondary">
+                                @foreach (var cy in Model.Cycles)
+                                {
+                                    <option value="@cy.CycleId">@cy.CycleCode - @cy.Title</option>
+                                }
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-primary">Run Open-First Merit List</button>
+                    }
+                </div>
+            }
+            <div class="col-12 col-lg-6">
+                <details>
+                    <summary class="small fw-semibold cms-ink-primary" style="cursor: pointer;">Configure / Add Admission Intake Cycle</summary>
+                    @using (Html.BeginForm("SaveCycle", "Home", new { area = "Admissions" }, FormMethod.Post, new { @class = "row g-2 mt-2" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <div class="col-4">
+                            <select name="AcademicYearId" class="form-select form-select-sm border-secondary" required>
+                                @foreach (var ay in Model.AcademicYears) { <option value="@ay.AcademicYearId">@ay.YearCode</option> }
+                            </select>
+                        </div>
+                        <div class="col-4">
+                            <select name="ProgramId" class="form-select form-select-sm border-secondary" required>
+                                @foreach (var pr in Model.Programs) { <option value="@pr.ProgramId">@pr.ProgramCode</option> }
+                            </select>
+                        </div>
+                        <div class="col-4"><input name="CycleCode" class="form-control form-control-sm border-secondary" placeholder="ADM27-CSE" required /></div>
+                        <div class="col-6"><input name="Title" class="form-control form-control-sm border-secondary" placeholder="B.Tech CSE Intake Title" required /></div>
+                        <div class="col-3"><input name="OpenDate" type="date" class="form-control form-control-sm border-secondary" required /></div>
+                        <div class="col-3"><input name="CloseDate" type="date" class="form-control form-control-sm border-secondary" required /></div>
+                        <div class="col-2"><input name="ApplicationFeeInr" type="number" step="1" value="500" class="form-control form-control-sm border-secondary" title="Fee INR" /></div>
+                        <div class="col-2"><input name="TotalIntake" type="number" value="60" class="form-control form-control-sm border-secondary" title="Total Seats" /></div>
+                        <div class="col-2"><input name="GeneralSeats" type="number" value="30" class="form-control form-control-sm border-secondary" title="General" /></div>
+                        <div class="col-2"><input name="ObcNclSeats" type="number" value="16" class="form-control form-control-sm border-secondary" title="OBC-NCL" /></div>
+                        <div class="col-2"><input name="ScSeats" type="number" value="9" class="form-control form-control-sm border-secondary" title="SC" /></div>
+                        <div class="col-2"><input name="StSeats" type="number" value="5" class="form-control form-control-sm border-secondary" title="ST" /></div>
+                        <div class="col-12 text-end"><button type="submit" class="btn btn-sm btn-outline-primary">Save Intake Cycle</button></div>
+                    }
+                </details>
             </div>
-        </section>
-    }
+        </div>
+    </section>
 
     <section class="cms-solid-panel p-3">
         <div class="cms-table-toolbar">
@@ -395,13 +471,41 @@ else
                                         @Html.AntiForgeryToken()
                                         <button type="submit" class="btn btn-sm btn-outline-primary">Verify</button>
                                     }
+                                    using (Html.BeginForm("TransitionStage", "Home", new { area = "Admissions", applicationId = a.ApplicationId, toStatus = "Rejected", remarks = "Rejected during document scrutiny." }, FormMethod.Post, new { @class = "d-inline", data_cms_confirm = "Reject application " + a.ApplicationNo + "?" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+                                    }
                                 }
-                                else if (a.ScrutinyStatus == "Verified" || a.ScrutinyStatus == "Shortlisted")
+                                else if (a.ScrutinyStatus == "Verified")
+                                {
+                                    using (Html.BeginForm("TransitionStage", "Home", new { area = "Admissions", applicationId = a.ApplicationId, toStatus = "Shortlisted" }, FormMethod.Post, new { @class = "d-inline" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-info">Shortlist</button>
+                                    }
+                                    using (Html.BeginForm("TransitionStage", "Home", new { area = "Admissions", applicationId = a.ApplicationId, toStatus = "Admitted" }, FormMethod.Post, new { @class = "d-inline", data_cms_confirm = "Confirm admission and create SIS student record for " + a.FullName + "?" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-success">Confirm Admission</button>
+                                    }
+                                    using (Html.BeginForm("TransitionStage", "Home", new { area = "Admissions", applicationId = a.ApplicationId, toStatus = "Rejected", remarks = "Not selected during scrutiny." }, FormMethod.Post, new { @class = "d-inline", data_cms_confirm = "Reject application " + a.ApplicationNo + "?" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+                                    }
+                                }
+                                else if (a.ScrutinyStatus == "Shortlisted")
                                 {
                                     using (Html.BeginForm("TransitionStage", "Home", new { area = "Admissions", applicationId = a.ApplicationId, toStatus = "Admitted" }, FormMethod.Post, new { @class = "d-inline", data_cms_confirm = "Confirm admission and create SIS student record for " + a.FullName + "?" }))
                                     {
                                         @Html.AntiForgeryToken()
                                         <button type="submit" class="btn btn-sm btn-outline-success">Confirm Admission</button>
+                                    }
+                                    using (Html.BeginForm("TransitionStage", "Home", new { area = "Admissions", applicationId = a.ApplicationId, toStatus = "Rejected", remarks = "Offer declined or rejected." }, FormMethod.Post, new { @class = "d-inline", data_cms_confirm = "Reject application " + a.ApplicationNo + "?" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
                                     }
                                 }
                             </td>

@@ -13,7 +13,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace CMS.Api.Controllers.Auth
 {
     [ApiController]
-    [Authorize(Policy = "RequireUserManager")]
+    [Authorize(Policy = "RequireUserViewer")]
     [Route("api/v1/auth")]
     public sealed class UsersController : ControllerBase
     {
@@ -54,6 +54,7 @@ namespace CMS.Api.Controllers.Auth
         }
 
         [HttpPost("users")]
+        [Authorize(Policy = "RequireUserManager")]
         public async Task<ActionResult<ApiEnvelope<long>>> UpsertUser(
             [FromBody] UpsertUserRequestDto request,
             CancellationToken cancellationToken)
@@ -88,6 +89,7 @@ namespace CMS.Api.Controllers.Auth
         }
 
         [HttpPatch("users/{id:long}/status")]
+        [Authorize(Policy = "RequireUserManager")]
         public async Task<ActionResult<ApiEnvelope<bool>>> SetUserStatus(
             long id,
             [FromBody] SetUserStatusRequestDto request,
@@ -103,6 +105,7 @@ namespace CMS.Api.Controllers.Auth
         }
 
         [HttpPost("users/{id:long}/reset-password")]
+        [Authorize(Policy = "RequireUserManager")]
         public async Task<ActionResult<ApiEnvelope<AdminResetPasswordResponseDto>>> AdminResetPassword(
             long id,
             [FromBody] AdminResetPasswordRequestDto request,

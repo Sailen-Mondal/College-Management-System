@@ -66,7 +66,7 @@ namespace CMS.Business.Admissions
 
         public Task<IReadOnlyList<AdmissionApplicationDto>> ListApplicationsAsync(long? cycleId = null, long? programId = null, string? scrutinyStatus = null, string? category = null, string? searchTerm = null, CancellationToken cancellationToken = default)
         {
-            EnsureAdmissionsStaff();
+            EnsureAdmissionsReader();
             return _repository.ListApplicationsAsync(cycleId, programId, scrutinyStatus, category, searchTerm, cancellationToken);
         }
 
@@ -104,7 +104,13 @@ namespace CMS.Business.Admissions
                         Channel = "EMAIL",
                         Recipient = request.Email,
                         Subject = $"Application Received - {result.ApplicationNo}",
-                        PayloadJson = JsonSerializer.Serialize(new { result.ApplicationNo, Stage = "Submitted", request.FullName }),
+                        PayloadJson = JsonSerializer.Serialize(new
+                        {
+                            Body = $"Dear {request.FullName}, we have received your admission application {result.ApplicationNo}. Track your application status anytime on the Admissions Portal.",
+                            result.ApplicationNo,
+                            Stage = "Submitted",
+                            request.FullName
+                        }),
                         CorrelationId = _currentUser?.CorrelationId
                     },
                     cancellationToken).ConfigureAwait(false);
@@ -222,7 +228,13 @@ namespace CMS.Business.Admissions
                         Channel = "EMAIL",
                         Recipient = app.Email,
                         Subject = $"Admission Status Updated: {app.ApplicationNo} -> {request.ToStatus}",
-                        PayloadJson = JsonSerializer.Serialize(new { app.ApplicationNo, request.ToStatus, EnrolmentNo = enrolmentNo }),
+                        PayloadJson = JsonSerializer.Serialize(new
+                        {
+                            Body = $"Dear {app.FullName}, your admission application {app.ApplicationNo} status has been updated to {request.ToStatus}." + (string.IsNullOrWhiteSpace(enrolmentNo) ? string.Empty : $" Enrolment No: {enrolmentNo}."),
+                            app.ApplicationNo,
+                            request.ToStatus,
+                            EnrolmentNo = enrolmentNo
+                        }),
                         CorrelationId = _currentUser?.CorrelationId
                     },
                     cancellationToken).ConfigureAwait(false);
@@ -304,15 +316,36 @@ namespace CMS.Business.Admissions
 
         public Task<IReadOnlyList<AdmissionAnalyticsItemDto>> GetAnalyticsSummaryAsync(long? academicYearId = null, CancellationToken cancellationToken = default)
         {
-            EnsureAdmissionsStaff();
+            EnsureAdmissionsReader();
             return _repository.GetAnalyticsSummaryAsync(academicYearId, cancellationToken);
+        }
+
+        private void EnsureAdmissionsReader()
+        {
+            if (_currentUser == null)
+            {
+                return;
+            }
+            if (!_currentUser.IsAuthenticated)
+            {
+                throw new UnauthorizedAccessException("Authentication is required for admissions scrutiny.");
+            }
+
+            if (!_currentUser.HasAnyRole(SecurityConstants.SUPER_ADMIN, SecurityConstants.PRINCIPAL, SecurityConstants.REGISTRAR, SecurityConstants.HOD, SecurityConstants.ACCOUNTANT))
+            {
+                throw new UnauthorizedAccessException("Admissions Admin, Registrar, HOD, Principal, or Accountant role is required.");
+            }
         }
 
         private void EnsureAdmissionsStaff()
         {
-            if (_currentUser == null || !_currentUser.IsAuthenticated)
+            if (_currentUser == null)
             {
                 return;
+            }
+            if (!_currentUser.IsAuthenticated)
+            {
+                throw new UnauthorizedAccessException("Authentication is required for admissions management.");
             }
 
             if (!_currentUser.HasAnyRole(SecurityConstants.SUPER_ADMIN, SecurityConstants.PRINCIPAL, SecurityConstants.REGISTRAR, SecurityConstants.HOD))

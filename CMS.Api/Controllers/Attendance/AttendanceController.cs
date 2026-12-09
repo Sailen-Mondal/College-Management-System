@@ -30,6 +30,7 @@ namespace CMS.Api.Controllers.Attendance
         }
 
         [HttpGet("roster")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD + "," + SecurityConstants.FACULTY + "," + SecurityConstants.EXAM_CONTROLLER)]
         public async Task<ActionResult<ApiEnvelope<IReadOnlyList<StudentRosterItemDto>>>> ListRoster(
             [FromQuery] long academicYearId,
             [FromQuery] long sectionId,
@@ -41,6 +42,7 @@ namespace CMS.Api.Controllers.Attendance
         }
 
         [HttpGet("sessions")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD + "," + SecurityConstants.FACULTY + "," + SecurityConstants.EXAM_CONTROLLER)]
         public async Task<ActionResult<ApiEnvelope<IReadOnlyList<AttendanceSessionSummaryDto>>>> ListSessions(
             [FromQuery] long? academicYearId,
             [FromQuery] long? sectionId,
@@ -55,6 +57,7 @@ namespace CMS.Api.Controllers.Attendance
         }
 
         [HttpGet("sessions/{sessionId:long}")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD + "," + SecurityConstants.FACULTY + "," + SecurityConstants.EXAM_CONTROLLER)]
         public async Task<ActionResult<ApiEnvelope<AttendanceSessionDetailDto>>> GetSessionDetail(
             long sessionId,
             CancellationToken cancellationToken)
@@ -64,6 +67,7 @@ namespace CMS.Api.Controllers.Attendance
         }
 
         [HttpPost("capture")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD + "," + SecurityConstants.FACULTY)]
         public async Task<ActionResult<ApiEnvelope<CapturePeriodAttendanceResultDto>>> CaptureAttendance(
             [FromBody] CapturePeriodAttendanceRequest request,
             CancellationToken cancellationToken)
@@ -81,6 +85,7 @@ namespace CMS.Api.Controllers.Attendance
         }
 
         [HttpGet("percentages")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD + "," + SecurityConstants.FACULTY + "," + SecurityConstants.EXAM_CONTROLLER + "," + SecurityConstants.STUDENT + "," + SecurityConstants.PARENT)]
         public async Task<ActionResult<ApiEnvelope<IReadOnlyList<StudentSubjectAttendanceDto>>>> ListPercentages(
             [FromQuery] long? academicYearId,
             [FromQuery] long? sectionId,
@@ -94,6 +99,7 @@ namespace CMS.Api.Controllers.Attendance
         }
 
         [HttpGet("shortage")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD + "," + SecurityConstants.FACULTY + "," + SecurityConstants.EXAM_CONTROLLER + "," + SecurityConstants.STUDENT + "," + SecurityConstants.PARENT)]
         public async Task<ActionResult<ApiEnvelope<IReadOnlyList<StudentSubjectAttendanceDto>>>> ListShortage(
             [FromQuery] long? academicYearId,
             [FromQuery] long? sectionId,
@@ -106,6 +112,7 @@ namespace CMS.Api.Controllers.Attendance
         }
 
         [HttpGet("daily-absentees")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD + "," + SecurityConstants.FACULTY + "," + SecurityConstants.EXAM_CONTROLLER)]
         public async Task<ActionResult<ApiEnvelope<IReadOnlyList<DailyAbsenteeItemDto>>>> ListDailyAbsentees(
             [FromQuery] DateTime? attendanceDate,
             [FromQuery] long? academicYearId,
@@ -119,6 +126,7 @@ namespace CMS.Api.Controllers.Attendance
         }
 
         [HttpGet("monthly-register")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD + "," + SecurityConstants.FACULTY + "," + SecurityConstants.EXAM_CONTROLLER)]
         public async Task<ActionResult<ApiEnvelope<IReadOnlyList<MonthlyRegisterEntryDto>>>> ListMonthlyRegister(
             [FromQuery] long academicYearId,
             [FromQuery] int yearNumber,
@@ -132,6 +140,7 @@ namespace CMS.Api.Controllers.Attendance
         }
 
         [HttpGet("monthly-register/export")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD + "," + SecurityConstants.FACULTY + "," + SecurityConstants.EXAM_CONTROLLER)]
         public async Task<IActionResult> ExportMonthlyRegister(
             [FromQuery] long academicYearId,
             [FromQuery] int yearNumber,
@@ -145,6 +154,7 @@ namespace CMS.Api.Controllers.Attendance
         }
 
         [HttpGet("exam-eligibility")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD + "," + SecurityConstants.FACULTY + "," + SecurityConstants.EXAM_CONTROLLER + "," + SecurityConstants.STUDENT + "," + SecurityConstants.PARENT)]
         public async Task<ActionResult<ApiEnvelope<IReadOnlyList<ExamAttendanceEligibilityDto>>>> GetExamEligibility(
             [FromQuery] long academicYearId,
             [FromQuery] int? semesterNumber,
@@ -157,6 +167,7 @@ namespace CMS.Api.Controllers.Attendance
         }
 
         [HttpGet("condonations")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD + "," + SecurityConstants.FACULTY + "," + SecurityConstants.EXAM_CONTROLLER + "," + SecurityConstants.STUDENT + "," + SecurityConstants.PARENT)]
         public async Task<ActionResult<ApiEnvelope<IReadOnlyList<CondonationRequestDto>>>> ListCondonations(
             [FromQuery] long? academicYearId,
             [FromQuery] string? status,
@@ -168,6 +179,7 @@ namespace CMS.Api.Controllers.Attendance
         }
 
         [HttpPost("condonations")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD + "," + SecurityConstants.FACULTY + "," + SecurityConstants.STUDENT + "," + SecurityConstants.PARENT)]
         public async Task<ActionResult<ApiEnvelope<long>>> CreateCondonation(
             [FromBody] CreateCondonationRequest request,
             CancellationToken cancellationToken)
@@ -178,6 +190,7 @@ namespace CMS.Api.Controllers.Attendance
         }
 
         [HttpPost("condonations/{condonationRequestId:long}/review")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD)]
         public async Task<ActionResult<ApiEnvelope<int>>> ReviewCondonation(
             long condonationRequestId,
             [FromBody] ReviewCondonationRequest request,
@@ -196,6 +209,7 @@ namespace CMS.Api.Controllers.Attendance
         }
 
         [HttpPost("biometric/import")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD)]
         public async Task<ActionResult<ApiEnvelope<BiometricImportResultDto>>> ImportBiometricPunches(
             [FromBody] BiometricBatchImportRequest request,
             CancellationToken cancellationToken)
@@ -206,6 +220,7 @@ namespace CMS.Api.Controllers.Attendance
         }
 
         [HttpPost("biometric/import-csv")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD)]
         public async Task<ActionResult<ApiEnvelope<BiometricImportResultDto>>> ImportBiometricCsv(
             IFormFile file,
             CancellationToken cancellationToken)
@@ -221,6 +236,7 @@ namespace CMS.Api.Controllers.Attendance
         }
 
         [HttpGet("biometric/logs")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD + "," + SecurityConstants.FACULTY + "," + SecurityConstants.EXAM_CONTROLLER)]
         public async Task<ActionResult<ApiEnvelope<IReadOnlyList<BiometricPunchLogDto>>>> ListBiometricLogs(
             [FromQuery] string? employeeCode,
             [FromQuery] int maxRows = 100,

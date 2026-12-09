@@ -15,11 +15,13 @@ using CMS.Business.Exams;
 using CMS.Business.Reporting;
 using CMS.DataAccess.Core;
 using CMS.DataAccess.Exams;
+using CMS.DataAccess.Faculty;
 using CMS.DataAccess.MasterData;
 using CMS.DataAccess.Students;
 using CMS.Models.Attendance;
 using CMS.Models.Common;
 using CMS.Models.Exams;
+using CMS.Models.Faculty;
 using CMS.Models.MasterData;
 using CMS.Models.Students;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -160,6 +162,43 @@ namespace CMS.Tests.Exams
             Assert.NotEmpty(pdf);
         }
 
+        [Fact]
+        public async Task ProcessCycleResults_ComputesCumulativeCgpaAcrossPriorSemesters()
+        {
+            var examRepo = new Mock<IExamRepository>();
+            var mstRepo = new Mock<IMasterDataRepository>();
+            var stuRepo = new Mock<IStudentRepository>();
+
+            examRepo.Setup(r => r.ListCyclesAsync(null, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[] { new ExamCycleDto { ExamCycleId = 2, AcademicYearId = 1, SemesterNumber = 2, RegulationId = 1 } });
+            mstRepo.Setup(m => m.ListGradingSchemeByRegulationAsync(1, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(Array.Empty<GradingSchemeEntryDto>());
+            examRepo.Setup(r => r.ListMarksAsync(2, null, null, null, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[]
+                {
+                    new ExamMarkDto { ExamCycleId = 2, ExamTypeId = 4, WeightagePercent = 100m, CourseId = 3, CourseCode = "CS201", CourseTitle = "DSA", Credits = 4.0m, StudentId = 1001, EnrolmentNo = "VITM26CSE001", StudentName = "Rahul Sharma", MaxMarks = 100m, MarksObtained = 82m }
+                });
+            examRepo.Setup(r => r.ListSemesterResultsAsync(null, 1001, false, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[]
+                {
+                    new StudentSemesterResultDto { ExamCycleId = 1, SemesterNumber = 1, StudentId = 1001, TotalCreditsRegistered = 4.0m, Sgpa = 10.00m, Cgpa = 10.00m }
+                });
+
+            StudentSemesterResultDto? captured = null;
+            examRepo.Setup(r => r.SaveCourseAndSemesterResultAsync(It.IsAny<StudentSemesterResultDto>(), It.IsAny<StudentCourseResultDto>(), It.IsAny<CancellationToken>()))
+                .Callback<StudentSemesterResultDto, StudentCourseResultDto, CancellationToken>((s, _, _) => captured = s)
+                .Returns(Task.CompletedTask);
+
+            var user = CreateUser(1, SecurityConstants.EXAM_CONTROLLER);
+            var service = new ExamService(examRepo.Object, mstRepo.Object, stuRepo.Object, new Mock<IAttendanceEligibilityReader>().Object, new Mock<IFeeDuesGateway>().Object, new QuestPdfDocumentRenderer(), user.Object);
+
+            await service.ProcessCycleResultsAsync(2);
+
+            Assert.NotNull(captured);
+            Assert.Equal(9.00m, captured!.Sgpa);
+            Assert.Equal(9.50m, captured.Cgpa);
+        }
+
         private static Mock<ICurrentUserContext> CreateUser(long userId, string role)
         {
             var mock = new Mock<ICurrentUserContext>();
@@ -169,6 +208,95 @@ namespace CMS.Tests.Exams
             mock.Setup(c => c.IsInRole(It.IsAny<string>())).Returns<string>(r => string.Equals(r, role, StringComparison.OrdinalIgnoreCase));
             mock.Setup(c => c.HasAnyRole(It.IsAny<string[]>())).Returns<string[]>(roles => roles.Any(r => string.Equals(r, role, StringComparison.OrdinalIgnoreCase)));
             return mock;
+        }
+
+        [Fact]
+        public async Task GetResultAnalyticsAndPublish_ReturnsSubjectAnalyticsAndQueuesNotifications()
+        {
+            var examRepo = new Mock<IExamRepository>();
+            examRepo.Setup(r => r.ListCyclesAsync(null, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[] { new ExamCycleDto { ExamCycleId = 1, CycleCode = "DEC-2026", CycleName = "End Sem" } });
+            examRepo.Setup(r => r.ListSemesterResultsAsync(1, null, It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[]
+                {
+                    new StudentSemesterResultDto { StudentId = 1001, StudentName = "Rahul Sharma", Sgpa = 9.0m, ResultStatus = "Pass", BacklogCount = 0 },
+                    new StudentSemesterResultDto { StudentId = 1002, StudentName = "Priya Roy", Sgpa = 6.5m, ResultStatus = "Backlog", BacklogCount = 1 }
+                });
+            examRepo.Setup(r => r.ListCourseResultsAsync(1, null, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[]
+                {
+                    new StudentCourseResultDto { CourseId = 10, CourseCode = "CS101", CourseTitle = "Programming", StudentId = 1001, TotalWeightedMarks = 88m, IsPass = true, IsBacklog = false },
+                    new StudentCourseResultDto { CourseId = 10, CourseCode = "CS101", CourseTitle = "Programming", StudentId = 1002, TotalWeightedMarks = 32m, IsPass = false, IsBacklog = true }
+                });
+            examRepo.Setup(r => r.PublishCycleResultsAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(2);
+
+            var stuRepo = new Mock<IStudentRepository>();
+            stuRepo.Setup(s => s.GetStudentByIdAsync(1001, null, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new StudentProfileDto { StudentId = 1001, Email = "rahul@vitmkolkata.edu.in" });
+            stuRepo.Setup(s => s.GetStudentByIdAsync(1002, null, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new StudentProfileDto { StudentId = 1002, Email = "priya@vitmkolkata.edu.in" });
+
+            var dispatcher = new Mock<INotificationDispatcher>();
+            dispatcher.Setup(d => d.EnqueueAsync(It.IsAny<NotificationDispatchRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(1L);
+
+            var controllerUser = CreateUser(1, SecurityConstants.EXAM_CONTROLLER);
+            var service = new ExamService(
+                examRepo.Object,
+                new Mock<IMasterDataRepository>().Object,
+                stuRepo.Object,
+                new Mock<IAttendanceEligibilityReader>().Object,
+                new Mock<IFeeDuesGateway>().Object,
+                new QuestPdfDocumentRenderer(),
+                controllerUser.Object,
+                notificationDispatcher: dispatcher.Object);
+
+            var analytics = await service.GetResultAnalyticsAsync(1);
+            Assert.Equal(2, analytics.TotalStudents);
+            Assert.Equal(50.00m, analytics.PassPercent);
+            Assert.Single(analytics.SubjectAnalytics);
+            Assert.Equal("CS101", analytics.SubjectAnalytics[0].CourseCode);
+            Assert.Equal(88m, analytics.SubjectAnalytics[0].HighestWeightedMarks);
+
+            var published = await service.PublishCycleResultsAsync(1);
+            Assert.Equal(2, published);
+            dispatcher.Verify(d => d.EnqueueAsync(It.Is<NotificationDispatchRequest>(n => n.JobType == "EXM_RESULT_PUBLISHED"), It.IsAny<CancellationToken>()), Times.Exactly(2));
+        }
+
+        [Fact]
+        public async Task ImportMarksExcel_ParsesWorkbookAndUpsertsRows()
+        {
+            var examRepo = new Mock<IExamRepository>();
+            examRepo.Setup(r => r.UpsertMarkAsync(It.IsAny<SaveExamMarkRequest>(), null, It.IsAny<CancellationToken>()))
+                .ReturnsAsync((0, "Saved", 99L));
+
+            var stuRepo = new Mock<IStudentRepository>();
+            stuRepo.Setup(s => s.ListStudentsAsync(null, null, null, null, null, null, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[] { new StudentProfileDto { StudentId = 1001, EnrolmentNo = "VITM26CSE001", FullName = "Rahul Sharma" } });
+
+            using var wb = new ClosedXML.Excel.XLWorkbook();
+            var ws = wb.Worksheets.Add("Marks");
+            ws.Cell(1, 1).Value = "EnrolmentNo";
+            ws.Cell(1, 2).Value = "Marks";
+            ws.Cell(1, 3).Value = "Absent";
+            ws.Cell(2, 1).Value = "VITM26CSE001";
+            ws.Cell(2, 2).Value = 86m;
+            ws.Cell(2, 3).Value = false;
+            using var ms = new MemoryStream();
+            wb.SaveAs(ms);
+            ms.Position = 0;
+
+            var controllerUser = CreateUser(1, SecurityConstants.EXAM_CONTROLLER);
+            var service = new ExamService(
+                examRepo.Object,
+                new Mock<IMasterDataRepository>().Object,
+                stuRepo.Object,
+                new Mock<IAttendanceEligibilityReader>().Object,
+                new Mock<IFeeDuesGateway>().Object,
+                new QuestPdfDocumentRenderer(),
+                controllerUser.Object);
+
+            var count = await service.ImportMarksExcelAsync(1, 4, 1, ms);
+            Assert.Equal(1, count);
         }
     }
 
@@ -186,6 +314,9 @@ namespace CMS.Tests.Exams
             var repo = new Mock<IExamRepository>();
             repo.Setup(r => r.UpsertMarkAsync(It.IsAny<SaveExamMarkRequest>(), It.IsAny<long?>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync((-3, "Marks are locked; use Moderation / Revaluation workflow to revise.", 11L));
+            var facRepo = new Mock<IFacultyRepository>();
+            facRepo.Setup(r => r.ListSubjectAllocationsAsync(5, null, null, null, null, true, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[] { new SubjectAllocationDto { FacultyId = 5, CourseId = 1, IsActive = true } });
 
             using var factory = _baseFactory.WithWebHostBuilder(b =>
             {
@@ -194,6 +325,8 @@ namespace CMS.Tests.Exams
                 {
                     s.RemoveAll<IExamRepository>();
                     s.AddScoped(_ => repo.Object);
+                    s.RemoveAll<IFacultyRepository>();
+                    s.AddScoped(_ => facRepo.Object);
                     s.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, o =>
                     {
                         o.TokenValidationParameters = new TokenValidationParameters
@@ -212,12 +345,19 @@ namespace CMS.Tests.Exams
             });
 
             using var client = factory.CreateClient();
-            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", CreateJwt(SecurityConstants.FACULTY));
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", CreateJwt(SecurityConstants.FACULTY, facultyId: 5));
             var lockResp = await client.PostAsJsonAsync("/api/v1/exams/marks", new SaveExamMarkRequest
             {
                 ExamCycleId = 1, ExamTypeId = 4, CourseId = 1, StudentId = 1001, MarksObtained = 80m
             });
             Assert.Equal(HttpStatusCode.Conflict, lockResp.StatusCode);
+
+            // Unassigned course must return 403 Forbidden for Faculty.
+            var unownedResp = await client.PostAsJsonAsync("/api/v1/exams/marks", new SaveExamMarkRequest
+            {
+                ExamCycleId = 1, ExamTypeId = 4, CourseId = 99, StudentId = 1001, MarksObtained = 80m
+            });
+            Assert.Equal(HttpStatusCode.Forbidden, unownedResp.StatusCode);
 
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", CreateJwt(SecurityConstants.STUDENT, 1001));
             var stuProcResp = await client.PostAsync("/api/v1/exams/cycles/1/process-results", null);
@@ -237,12 +377,13 @@ namespace CMS.Tests.Exams
             Assert.True(marks.Count >= 3);
         }
 
-        private static string CreateJwt(string role, long? studentId = null)
+        private static string CreateJwt(string role, long? studentId = null, long? facultyId = null)
         {
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(TestSigningKey));
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
             var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, "801"), new(ClaimTypes.Role, role) };
             if (studentId.HasValue) claims.Add(new Claim("cms_student_id", studentId.Value.ToString(CultureInfo.InvariantCulture)));
+            if (facultyId.HasValue) claims.Add(new Claim("cms_faculty_id", facultyId.Value.ToString(CultureInfo.InvariantCulture)));
             var token = new JwtSecurityToken("CMS.Api", "CMS.Web", claims, expires: DateTime.UtcNow.AddMinutes(15), signingCredentials: creds);
             return new JwtSecurityTokenHandler().WriteToken(token);
         }

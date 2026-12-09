@@ -90,6 +90,24 @@ namespace CMS.Web.Areas.Library.Controllers
         [HttpPost]
         [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.LIBRARIAN)]
         [ValidateAntiForgeryToken]
+        public async Task<ActionResult> SaveMember(UpsertLibraryMemberRequest request)
+        {
+            await PostActionAsync(LibraryApi + "/members", request, "Library member profile saved.").ConfigureAwait(false);
+            return RedirectToAction("Index", new { tab = "opac" });
+        }
+
+        [HttpPost]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.LIBRARIAN)]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> SavePolicy(UpsertBorrowingPolicyRequest request)
+        {
+            await PostActionAsync(LibraryApi + "/policies", request, "Borrowing policy updated.").ConfigureAwait(false);
+            return RedirectToAction("Index", new { tab = "opac" });
+        }
+
+        [HttpPost]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.LIBRARIAN)]
+        [ValidateAntiForgeryToken]
         public async Task<ActionResult> IssueLoan(IssueBookRequest request)
         {
             await PostActionAsync(LibraryApi + "/loans/issue", request, "Book issued successfully.").ConfigureAwait(false);

@@ -33,6 +33,7 @@ namespace CMS.Api.Controllers.Admissions
             => Ok(ApiEnvelope<IReadOnlyList<AdmissionCycleDto>>.Ok(await _service.ListCyclesAsync(academicYearId, activeOnly, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
         [HttpPost("cycles")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD)]
         public async Task<ActionResult<ApiEnvelope<long>>> UpsertCycle([FromBody] UpsertAdmissionCycleRequest request, CancellationToken cancellationToken)
         {
             await ValidateAsync(request, cancellationToken).ConfigureAwait(false);
@@ -40,6 +41,7 @@ namespace CMS.Api.Controllers.Admissions
         }
 
         [HttpGet("applications")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD + "," + SecurityConstants.ACCOUNTANT)]
         public async Task<ActionResult<ApiEnvelope<IReadOnlyList<AdmissionApplicationDto>>>> ListApplications(
             [FromQuery] long? cycleId,
             [FromQuery] long? programId,
@@ -64,8 +66,15 @@ namespace CMS.Api.Controllers.Admissions
 
         [AllowAnonymous]
         [HttpPost("applications/{applicationId:long}/documents")]
-        public async Task<ActionResult<ApiEnvelope<long>>> UploadDocument(long applicationId, [FromQuery] string documentType, IFormFile file, CancellationToken cancellationToken)
+        public async Task<ActionResult<ApiEnvelope<long>>> UploadDocument(
+            long applicationId,
+            [FromQuery] string documentType,
+            IFormFile file,
+            [FromQuery] string? applicationNo = null,
+            [FromQuery] string? mobile = null,
+            CancellationToken cancellationToken = default)
         {
+            await EnsureApplicantOrStaffOwnershipAsync(applicationId, applicationNo, mobile, cancellationToken).ConfigureAwait(false);
             if (file == null || file.Length == 0 || file.Length > 2 * 1024 * 1024)
             {
                 throw new ArgumentException("A valid file up to 2 MB is required.");
@@ -78,9 +87,14 @@ namespace CMS.Api.Controllers.Admissions
         [AllowAnonymous]
         [HttpPost("applications/{applicationId:long}/payment")]
         public async Task<ActionResult<ApiEnvelope<int>>> RecordPayment(long applicationId, [FromBody] RecordApplicationPaymentRequest request, CancellationToken cancellationToken)
-            => Ok(ApiEnvelope<int>.Ok(await _service.RecordApplicationPaymentAsync(applicationId, request, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
+        {
+            ArgumentNullException.ThrowIfNull(request);
+            await EnsureApplicantOrStaffOwnershipAsync(applicationId, request.ApplicationNo, request.Mobile, cancellationToken).ConfigureAwait(false);
+            return Ok(ApiEnvelope<int>.Ok(await _service.RecordApplicationPaymentAsync(applicationId, request, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
+        }
 
         [HttpPost("applications/{applicationId:long}/stage")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD)]
         public async Task<ActionResult<ApiEnvelope<AdmissionApplicationDto>>> TransitionStage(long applicationId, [FromBody] TransitionScrutinyStageRequest request, CancellationToken cancellationToken)
         {
             try
@@ -94,12 +108,48 @@ namespace CMS.Api.Controllers.Admissions
         }
 
         [HttpPost("cycles/{cycleId:long}/merit-list")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD)]
         public async Task<ActionResult<ApiEnvelope<MeritGenerationResultDto>>> GenerateMeritList(long cycleId, CancellationToken cancellationToken)
             => Ok(ApiEnvelope<MeritGenerationResultDto>.Ok(await _service.GenerateMeritListAsync(cycleId, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
         [HttpGet("analytics")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.HOD + "," + SecurityConstants.ACCOUNTANT)]
         public async Task<ActionResult<ApiEnvelope<IReadOnlyList<AdmissionAnalyticsItemDto>>>> GetAnalytics([FromQuery] long? academicYearId, CancellationToken cancellationToken)
             => Ok(ApiEnvelope<IReadOnlyList<AdmissionAnalyticsItemDto>>.Ok(await _service.GetAnalyticsSummaryAsync(academicYearId, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
+
+        private async Task EnsureApplicantOrStaffOwnershipAsync(long applicationId, string? applicationNo, string? mobile, CancellationToken cancellationToken)
+        {
+            var isStaff = User?.Identity?.IsAuthenticated == true
+                && (User.IsInRole(SecurityConstants.SUPER_ADMIN)
+                    || User.IsInRole(SecurityConstants.PRINCIPAL)
+                    || User.IsInRole(SecurityConstants.REGISTRAR)
+                    || User.IsInRole(SecurityConstants.ACCOUNTANT)
+                    || User.HasClaim("cms_perm", "ADM.MANAGE"));
+            if (isStaff)
+            {
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(applicationNo) || string.IsNullOrWhiteSpace(mobile))
+            {
+                throw new UnauthorizedAccessException("Application number and registered mobile number are required.");
+            }
+
+            AdmissionApplicationDto tracked;
+            try
+            {
+                tracked = await _service.TrackApplicationAsync(applicationNo, mobile, cancellationToken).ConfigureAwait(false);
+            }
+            catch (KeyNotFoundException)
+            {
+                throw new UnauthorizedAccessException("Application verification failed.");
+            }
+
+            if (tracked.ApplicationId != applicationId)
+            {
+                throw new UnauthorizedAccessException("Application verification does not match the requested application.");
+            }
+        }
 
         private async Task ValidateAsync<T>(T model, CancellationToken cancellationToken)
         {

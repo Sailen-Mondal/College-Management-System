@@ -122,6 +122,8 @@ namespace CMS.Models.Admissions
     public sealed class RecordApplicationPaymentRequest
     {
         public string PaymentReference { get; set; } = string.Empty;
+        public string? ApplicationNo { get; set; }
+        public string? Mobile { get; set; }
     }
 
     public sealed class TransitionScrutinyStageRequest

@@ -9,6 +9,8 @@ using System.Text;
 using System.Text.Json;
 using CMS.Business.Common;
 using CMS.DataAccess.Fees;
+using CMS.DataAccess.MasterData;
+using CMS.DataAccess.Students;
 using CMS.Models.Common;
 using CMS.Models.Fees;
 using Microsoft.Extensions.Options;
@@ -23,6 +25,9 @@ namespace CMS.Business.Fees
         private readonly ICurrentUserContext? _currentUser;
         private readonly IAuditService? _auditService;
         private readonly FeeOptions _options;
+        private readonly IMasterDataRepository? _masterDataRepository;
+        private readonly IStudentRepository? _studentRepository;
+        private readonly INotificationDispatcher? _notificationDispatcher;
 
         public FeeService(
             IFeeRepository repository,
@@ -30,7 +35,10 @@ namespace CMS.Business.Fees
             IExcelExporter excelExporter,
             ICurrentUserContext? currentUser = null,
             IAuditService? auditService = null,
-            IOptions<FeeOptions>? options = null)
+            IOptions<FeeOptions>? options = null,
+            IMasterDataRepository? masterDataRepository = null,
+            IStudentRepository? studentRepository = null,
+            INotificationDispatcher? notificationDispatcher = null)
         {
             ArgumentNullException.ThrowIfNull(repository);
             ArgumentNullException.ThrowIfNull(pdfRenderer);
@@ -42,6 +50,9 @@ namespace CMS.Business.Fees
             _currentUser = currentUser;
             _auditService = auditService;
             _options = options?.Value ?? new FeeOptions();
+            _masterDataRepository = masterDataRepository;
+            _studentRepository = studentRepository;
+            _notificationDispatcher = notificationDispatcher;
         }
 
         public Task<IReadOnlyList<FeeStructureDto>> ListStructuresAsync(long? academicYearId = null, long? programId = null, CancellationToken cancellationToken = default)
@@ -168,6 +179,14 @@ namespace CMS.Business.Fees
         public async Task<WebhookProcessResultDto> ProcessVerifiedWebhookAsync(string rawBody, string signatureHeader, PaymentWebhookPayload payload, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(payload);
+            var isUnconfigured = string.IsNullOrWhiteSpace(_options.WebhookSecret)
+                || _options.WebhookSecret.StartsWith("REPLACE_", StringComparison.OrdinalIgnoreCase)
+                || (!_options.AllowNonProdFallbackSecret
+                    && string.Equals(_options.WebhookSecret, "CMS_Dev_Webhook_Hmac_Secret", StringComparison.Ordinal));
+            if (isUnconfigured && !_options.AllowNonProdFallbackSecret)
+            {
+                throw new InvalidOperationException("Fees:WebhookSecret must be configured in Production.");
+            }
             var secret = string.IsNullOrWhiteSpace(_options.WebhookSecret) ? "CMS_Dev_Webhook_Hmac_Secret" : _options.WebhookSecret;
 
             using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret));
@@ -195,11 +214,12 @@ namespace CMS.Business.Fees
             var p = payments.FirstOrDefault(x => x.PaymentId == paymentId)
                 ?? throw new KeyNotFoundException($"Fee receipt payment {paymentId} was not found.");
 
+            var institutionName = await ResolveInstitutionNameAsync(cancellationToken).ConfigureAwait(false);
             return _pdfRenderer.RenderDocument(new PdfDocumentRequest
             {
                 Title = "Official Fee Payment Receipt",
                 Subtitle = $"Receipt No: {p.ReceiptNo} | Date: {p.PaidAtUtc:dd-MMM-yyyy}",
-                InstitutionName = "Vivekananda Institute of Technology and Management",
+                InstitutionName = institutionName,
                 GeneratedBy = _currentUser?.Username ?? "Accounts Counter",
                 BodyParagraphs = new[]
                 {
@@ -238,10 +258,108 @@ namespace CMS.Business.Fees
             return id;
         }
 
+        public async Task<int> SendDueRemindersAsync(long? academicYearId = null, CancellationToken cancellationToken = default)
+        {
+            EnsureAccountantOrAdmin();
+            var overdueDemands = await _repository.ListDemandsAsync(academicYearId, null, null, true, cancellationToken).ConfigureAwait(false);
+            var openOverdue = overdueDemands
+                .Where(d => d.BalanceInr > 0m
+                    && !string.Equals(d.DemandStatus, "Paid", StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(d.DemandStatus, "Waived", StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(d.DemandStatus, "Cancelled", StringComparison.OrdinalIgnoreCase))
+                .GroupBy(d => d.StudentId)
+                .ToList();
+
+            var notifiedCount = 0;
+            if (_notificationDispatcher != null && openOverdue.Count > 0)
+            {
+                foreach (var group in openOverdue)
+                {
+                    var sample = group.First();
+                    var totalBalance = group.Sum(x => x.BalanceInr);
+                    var demandNos = string.Join(", ", group.Select(x => x.DemandNo));
+                    var student = _studentRepository != null
+                        ? await _studentRepository.GetStudentByIdAsync(group.Key, null, cancellationToken).ConfigureAwait(false)
+                        : null;
+
+                    var body = $"Fee reminder for {sample.StudentName} ({sample.EnrolmentNo}): Overdue balance INR {totalBalance:N2} against demand(s) {demandNos}. Please clear dues at the earliest.";
+                    var payloadJson = JsonSerializer.Serialize(new
+                    {
+                        studentId = group.Key,
+                        enrolmentNo = sample.EnrolmentNo,
+                        studentName = sample.StudentName,
+                        totalBalanceInr = totalBalance,
+                        overdueCount = group.Count(),
+                        demandNos,
+                        body
+                    });
+
+                    var sentAny = false;
+                    if (!string.IsNullOrWhiteSpace(student?.Email))
+                    {
+                        await _notificationDispatcher.EnqueueAsync(
+                            new NotificationDispatchRequest
+                            {
+                                JobType = "FEE_DUE_REMINDER",
+                                Channel = "EMAIL",
+                                Recipient = student.Email,
+                                Subject = $"Fee Due Reminder: INR {totalBalance:N2} Overdue",
+                                PayloadJson = payloadJson,
+                                CorrelationId = _currentUser?.CorrelationId
+                            },
+                            cancellationToken).ConfigureAwait(false);
+                        sentAny = true;
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(student?.Mobile))
+                    {
+                        await _notificationDispatcher.EnqueueAsync(
+                            new NotificationDispatchRequest
+                            {
+                                JobType = "FEE_DUE_REMINDER",
+                                Channel = "SMS",
+                                Recipient = student.Mobile,
+                                Subject = "Fee Due Reminder",
+                                PayloadJson = payloadJson,
+                                CorrelationId = _currentUser?.CorrelationId
+                            },
+                            cancellationToken).ConfigureAwait(false);
+                        sentAny = true;
+                    }
+
+                    if (!sentAny)
+                    {
+                        await _notificationDispatcher.EnqueueAsync(
+                            new NotificationDispatchRequest
+                            {
+                                JobType = "FEE_DUE_REMINDER",
+                                Channel = "IN_APP",
+                                Recipient = group.Key.ToString(CultureInfo.InvariantCulture),
+                                Subject = $"Fee Due Reminder: INR {totalBalance:N2} Overdue",
+                                PayloadJson = payloadJson,
+                                CorrelationId = _currentUser?.CorrelationId
+                            },
+                            cancellationToken).ConfigureAwait(false);
+                    }
+
+                    notifiedCount++;
+                }
+            }
+
+            await TryAuditAsync("SEND_DUE_REMINDERS", "fee.StudentFeeDemands", academicYearId ?? 0, new { academicYearId, studentsMatched = openOverdue.Count, notifiedCount }, cancellationToken).ConfigureAwait(false);
+            return notifiedCount;
+        }
+
         public async Task<byte[]> ExportOutstandingExcelAsync(long? academicYearId = null, CancellationToken cancellationToken = default)
         {
             EnsureAccountantOrAdmin();
-            var rows = await _repository.ListDemandsAsync(academicYearId, null, null, false, cancellationToken).ConfigureAwait(false);
+            var allRows = await _repository.ListDemandsAsync(academicYearId, null, null, false, cancellationToken).ConfigureAwait(false);
+            var rows = allRows
+                .Where(d => d.BalanceInr > 0m
+                    && !string.Equals(d.DemandStatus, "Paid", StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(d.DemandStatus, "Waived", StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(d.DemandStatus, "Cancelled", StringComparison.OrdinalIgnoreCase))
+                .ToList();
             return _excelExporter.Export(new ExcelExportRequest
             {
                 SheetName = "Fee_Demands_Outstanding",
@@ -275,11 +393,28 @@ namespace CMS.Business.Fees
             return sb.ToString();
         }
 
+        private async Task<string> ResolveInstitutionNameAsync(CancellationToken cancellationToken)
+        {
+            if (_masterDataRepository == null)
+            {
+                return "Vidyasagar Institute of Technology and Management";
+            }
+
+            var profile = await _masterDataRepository.GetInstitutionProfileAsync(cancellationToken).ConfigureAwait(false);
+            return !string.IsNullOrWhiteSpace(profile?.InstitutionName)
+                ? profile.InstitutionName
+                : "Vidyasagar Institute of Technology and Management";
+        }
+
         private void EnsureAccountantOrAdmin()
         {
-            if (_currentUser == null || !_currentUser.IsAuthenticated)
+            if (_currentUser == null)
             {
                 return;
+            }
+            if (!_currentUser.IsAuthenticated)
+            {
+                throw new UnauthorizedAccessException("Authentication is required.");
             }
             if (!_currentUser.HasAnyRole(SecurityConstants.ACCOUNTANT, SecurityConstants.SUPER_ADMIN, SecurityConstants.PRINCIPAL, SecurityConstants.REGISTRAR))
             {
@@ -289,9 +424,13 @@ namespace CMS.Business.Fees
 
         private async Task EnsureCanRecordPaymentAsync(RecordFeePaymentRequest request, CancellationToken cancellationToken)
         {
-            if (_currentUser == null || !_currentUser.IsAuthenticated)
+            if (_currentUser == null)
             {
                 return;
+            }
+            if (!_currentUser.IsAuthenticated)
+            {
+                throw new UnauthorizedAccessException("Authentication is required to record payment.");
             }
 
             if (_currentUser.HasAnyRole(SecurityConstants.ACCOUNTANT, SecurityConstants.SUPER_ADMIN, SecurityConstants.PRINCIPAL, SecurityConstants.REGISTRAR))
@@ -341,9 +480,13 @@ namespace CMS.Business.Fees
 
         private void EnsureApprover()
         {
-            if (_currentUser == null || !_currentUser.IsAuthenticated)
+            if (_currentUser == null)
             {
                 return;
+            }
+            if (!_currentUser.IsAuthenticated)
+            {
+                throw new UnauthorizedAccessException("Authentication is required.");
             }
             if (!_currentUser.HasAnyRole(SecurityConstants.SUPER_ADMIN, SecurityConstants.PRINCIPAL, SecurityConstants.REGISTRAR))
             {

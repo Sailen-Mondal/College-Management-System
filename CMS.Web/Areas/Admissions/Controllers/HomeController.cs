@@ -14,6 +14,7 @@ using System.Web;
 using System.Web.Mvc;
 using CMS.Models.Admissions;
 using CMS.Models.Common;
+using CMS.Models.MasterData;
 using CMS.Web.Areas.Admissions.Models;
 using CMS.Web.Infrastructure;
 using Newtonsoft.Json;
@@ -69,9 +70,15 @@ namespace CMS.Web.Areas.Admissions.Controllers
             {
                 CycleId = form.CycleId.GetValueOrDefault(),
                 FullName = form.FullName,
+                Gender = string.IsNullOrWhiteSpace(form.Gender) ? "Male" : form.Gender.Trim(),
+                IsPwD = form.IsPwD,
                 Category = form.Category,
                 DateOfBirth = form.DateOfBirth.GetValueOrDefault(),
+                GuardianName = string.IsNullOrWhiteSpace(form.GuardianName) ? null : form.GuardianName.Trim(),
+                GuardianMobile = string.IsNullOrWhiteSpace(form.GuardianMobile) ? null : form.GuardianMobile.Trim(),
+                AddressLine = string.IsNullOrWhiteSpace(form.AddressLine) ? null : form.AddressLine.Trim(),
                 City = string.IsNullOrWhiteSpace(form.City) ? null : form.City,
+                State = string.IsNullOrWhiteSpace(form.State) ? null : form.State.Trim(),
                 Email = form.Email,
                 Mobile = form.Mobile,
                 TwelfthPercent = form.TwelfthPercent.GetValueOrDefault(),
@@ -113,7 +120,7 @@ namespace CMS.Web.Areas.Admissions.Controllers
             return User != null
                 && User.Identity != null
                 && User.Identity.IsAuthenticated
-                && (User.IsInRole("SUPER_ADMIN") || User.IsInRole("PRINCIPAL") || User.IsInRole("REGISTRAR") || User.IsInRole("ACCOUNTANT"));
+                && (User.IsInRole("SUPER_ADMIN") || User.IsInRole("PRINCIPAL") || User.IsInRole("REGISTRAR") || User.IsInRole("HOD") || User.IsInRole("ACCOUNTANT"));
         }
 
         private async Task<AdmissionsWorkspaceViewModel> BuildWorkspaceViewModelAsync(string activeTab, long? cycleId, string trackNo, string trackMobile)
@@ -134,19 +141,27 @@ namespace CMS.Web.Areas.Admissions.Controllers
 
             try
             {
-                Task<List<AdmissionCycleDto>> cyclesTask = GetApiAsync<List<AdmissionCycleDto>>(AdmissionsApi + "/cycles?activeOnly=true");
+                Task<List<AdmissionCycleDto>> cyclesTask = GetApiAsync<List<AdmissionCycleDto>>(AdmissionsApi + "/cycles?activeOnly=" + (canViewScrutiny ? "false" : "true"));
                 Task<List<AdmissionApplicationDto>> appsTask = canViewScrutiny
                     ? TryGetApiAsync<List<AdmissionApplicationDto>>(AdmissionsApi + "/applications")
                     : Task.FromResult(new List<AdmissionApplicationDto>());
                 Task<List<AdmissionAnalyticsItemDto>> analyticsTask = canViewScrutiny
                     ? TryGetApiAsync<List<AdmissionAnalyticsItemDto>>(AdmissionsApi + "/analytics")
                     : Task.FromResult(new List<AdmissionAnalyticsItemDto>());
+                Task<List<AcademicYearDto>> yearsTask = canViewScrutiny
+                    ? TryGetApiAsync<List<AcademicYearDto>>("api/v1/master-data/academic-years")
+                    : Task.FromResult(new List<AcademicYearDto>());
+                Task<List<ProgramDto>> progsTask = canViewScrutiny
+                    ? TryGetApiAsync<List<ProgramDto>>("api/v1/master-data/programs?activeOnly=true")
+                    : Task.FromResult(new List<ProgramDto>());
 
-                await Task.WhenAll(cyclesTask, appsTask, analyticsTask).ConfigureAwait(false);
+                await Task.WhenAll(cyclesTask, appsTask, analyticsTask, yearsTask, progsTask).ConfigureAwait(false);
 
                 model.Cycles = cyclesTask.Result ?? new List<AdmissionCycleDto>();
                 model.Applications = appsTask.Result ?? new List<AdmissionApplicationDto>();
                 model.Analytics = analyticsTask.Result ?? new List<AdmissionAnalyticsItemDto>();
+                model.AcademicYears = yearsTask.Result ?? new List<AcademicYearDto>();
+                model.Programs = progsTask.Result ?? new List<ProgramDto>();
 
                 if (activeTab == "track" && (!string.IsNullOrWhiteSpace(cleanTrackNo) || !string.IsNullOrWhiteSpace(cleanTrackMobile)))
                 {
@@ -267,6 +282,14 @@ namespace CMS.Web.Areas.Admissions.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        public async Task<ActionResult> SaveCycle(UpsertAdmissionCycleRequest request)
+        {
+            await PostActionAsync(AdmissionsApi + "/cycles", request, "Admission cycle saved.").ConfigureAwait(false);
+            return RedirectToAction("Index", new { tab = "scrutiny" });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<ActionResult> GenerateMeritList(long cycleId)
         {
             await PostActionAsync(AdmissionsApi + "/cycles/" + cycleId + "/merit-list", new { }, "Open-First quota merit list generated.").ConfigureAwait(false);
@@ -291,7 +314,10 @@ namespace CMS.Web.Areas.Admissions.Controllers
                 {
                     fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(documentFile.ContentType ?? "application/octet-stream");
                     form.Add(fileContent, "file", System.IO.Path.GetFileName(documentFile.FileName));
-                    string url = AdmissionsApi + "/applications/" + applicationId.ToString(CultureInfo.InvariantCulture) + "/documents?documentType=" + HttpUtility.UrlEncode(documentType ?? "Photo");
+                    string url = AdmissionsApi + "/applications/" + applicationId.ToString(CultureInfo.InvariantCulture)
+                        + "/documents?documentType=" + HttpUtility.UrlEncode(documentType ?? "Photo")
+                        + "&applicationNo=" + HttpUtility.UrlEncode(trackNo ?? string.Empty)
+                        + "&mobile=" + HttpUtility.UrlEncode(trackMobile ?? string.Empty);
                     using (HttpRequestMessage req = new HttpRequestMessage(HttpMethod.Post, url))
                     {
                         req.Content = form;
@@ -318,7 +344,12 @@ namespace CMS.Web.Areas.Admissions.Controllers
             string refCode = "RZP-ADM-" + DateTime.UtcNow.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture);
             await PostActionAsync(
                 AdmissionsApi + "/applications/" + applicationId.ToString(CultureInfo.InvariantCulture) + "/payment",
-                new RecordApplicationPaymentRequest { PaymentReference = refCode },
+                new RecordApplicationPaymentRequest
+                {
+                    PaymentReference = refCode,
+                    ApplicationNo = trackNo,
+                    Mobile = trackMobile
+                },
                 "Application fee paid (Ref: " + refCode + ").").ConfigureAwait(false);
 
             return RedirectToAction("Index", new { tab = "track", trackNo, trackMobile });

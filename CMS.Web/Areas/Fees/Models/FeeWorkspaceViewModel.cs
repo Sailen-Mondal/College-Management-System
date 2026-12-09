@@ -20,5 +20,6 @@ namespace CMS.Web.Areas.Fees.Models
         public List<StudentFeeDemandDto> Demands { get; set; } = new List<StudentFeeDemandDto>();
         public List<FeePaymentDto> Payments { get; set; } = new List<FeePaymentDto>();
         public List<FeeConcessionDto> Concessions { get; set; } = new List<FeeConcessionDto>();
+        public List<FeeRefundDto> Refunds { get; set; } = new List<FeeRefundDto>();
     }
 }

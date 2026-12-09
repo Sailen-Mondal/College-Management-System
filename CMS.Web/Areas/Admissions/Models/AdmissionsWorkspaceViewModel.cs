@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using CMS.Models.Admissions;
+using CMS.Models.MasterData;
 
 namespace CMS.Web.Areas.Admissions.Models
 {
@@ -20,6 +21,13 @@ namespace CMS.Web.Areas.Admissions.Models
         [StringLength(150, MinimumLength = 2, ErrorMessage = "Full name must be between 2 and 150 characters.")]
         [Display(Name = "Full Name")]
         public string FullName { get; set; } = string.Empty;
+
+        [StringLength(16)]
+        [Display(Name = "Gender")]
+        public string Gender { get; set; } = "Male";
+
+        [Display(Name = "Person with Benchmark Disability (PwD)")]
+        public bool IsPwD { get; set; }
 
         [Required(ErrorMessage = "Admission category is required.")]
         [StringLength(24)]
@@ -56,6 +64,18 @@ namespace CMS.Web.Areas.Admissions.Models
         [Range(0.0, 9999.99, ErrorMessage = "Entrance score must be between 0 and 9999.99.")]
         [Display(Name = "Entrance Score")]
         public decimal? EntranceScore { get; set; }
+
+        [StringLength(150)]
+        public string GuardianName { get; set; } = string.Empty;
+
+        [StringLength(20)]
+        public string GuardianMobile { get; set; } = string.Empty;
+
+        [StringLength(250)]
+        public string AddressLine { get; set; } = string.Empty;
+
+        [StringLength(80)]
+        public string State { get; set; } = string.Empty;
     }
 
     public sealed class AdmissionsWorkspaceViewModel
@@ -68,6 +88,8 @@ namespace CMS.Web.Areas.Admissions.Models
         public string ErrorMessage { get; set; } = string.Empty;
         public bool ApiConnected { get; set; }
         public AdmissionsApplicationInputModel ApplicationForm { get; set; } = new AdmissionsApplicationInputModel();
+        public List<AcademicYearDto> AcademicYears { get; set; } = new List<AcademicYearDto>();
+        public List<ProgramDto> Programs { get; set; } = new List<ProgramDto>();
         public List<AdmissionCycleDto> Cycles { get; set; } = new List<AdmissionCycleDto>();
         public List<AdmissionApplicationDto> Applications { get; set; } = new List<AdmissionApplicationDto>();
         public AdmissionApplicationDto TrackedApplication { get; set; }

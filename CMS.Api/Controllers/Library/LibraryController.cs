@@ -40,6 +40,7 @@ namespace CMS.Api.Controllers.Library
         }
 
         [HttpPost("books")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.LIBRARIAN)]
         public async Task<ActionResult<ApiEnvelope<long>>> UpsertBook([FromBody] UpsertBookRequest request, CancellationToken cancellationToken)
         {
             await ValidateAsync(request, cancellationToken).ConfigureAwait(false);
@@ -66,6 +67,7 @@ namespace CMS.Api.Controllers.Library
         }
 
         [HttpPost("copies")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.LIBRARIAN)]
         public async Task<ActionResult<ApiEnvelope<long>>> UpsertCopy([FromBody] UpsertBookCopyRequest request, CancellationToken cancellationToken)
         {
             await ValidateAsync(request, cancellationToken).ConfigureAwait(false);
@@ -81,6 +83,7 @@ namespace CMS.Api.Controllers.Library
         }
 
         [HttpPost("policies")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.LIBRARIAN)]
         public async Task<ActionResult<ApiEnvelope<long>>> UpsertPolicy([FromBody] UpsertBorrowingPolicyRequest request, CancellationToken cancellationToken)
         {
             await ValidateAsync(request, cancellationToken).ConfigureAwait(false);
@@ -89,6 +92,7 @@ namespace CMS.Api.Controllers.Library
         }
 
         [HttpGet("members")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.LIBRARIAN + "," + SecurityConstants.STUDENT + "," + SecurityConstants.PARENT + "," + SecurityConstants.FACULTY)]
         public async Task<ActionResult<ApiEnvelope<IReadOnlyList<LibraryMemberDto>>>> ListMembers(
             [FromQuery] string? memberType,
             [FromQuery] long? studentId,
@@ -101,6 +105,7 @@ namespace CMS.Api.Controllers.Library
         }
 
         [HttpPost("members")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.LIBRARIAN)]
         public async Task<ActionResult<ApiEnvelope<long>>> UpsertMember([FromBody] UpsertLibraryMemberRequest request, CancellationToken cancellationToken)
         {
             await ValidateAsync(request, cancellationToken).ConfigureAwait(false);
@@ -121,6 +126,7 @@ namespace CMS.Api.Controllers.Library
         }
 
         [HttpPost("loans/issue")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.LIBRARIAN)]
         public async Task<ActionResult<ApiEnvelope<IssueBookResultDto>>> IssueLoan([FromBody] IssueBookRequest request, CancellationToken cancellationToken)
         {
             await ValidateAsync(request, cancellationToken).ConfigureAwait(false);
@@ -136,6 +142,7 @@ namespace CMS.Api.Controllers.Library
         }
 
         [HttpPost("loans/{loanId:long}/return")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.LIBRARIAN)]
         public async Task<ActionResult<ApiEnvelope<ReturnBookResultDto>>> ReturnLoan(long loanId, [FromBody] ReturnBookRequest request, CancellationToken cancellationToken)
         {
             try
@@ -209,6 +216,7 @@ namespace CMS.Api.Controllers.Library
         }
 
         [HttpPost("fines/{fineId:long}/status")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.LIBRARIAN)]
         public async Task<ActionResult<ApiEnvelope<int>>> UpdateFineStatus(long fineId, [FromBody] UpdateLibraryFineStatusRequest request, CancellationToken cancellationToken)
         {
             var updated = await _service.UpdateFineStatusAsync(fineId, request, cancellationToken).ConfigureAwait(false);

@@ -11,8 +11,12 @@ using CMS.Business.Fees;
 using CMS.Business.Reporting;
 using CMS.DataAccess.Core;
 using CMS.DataAccess.Fees;
+using CMS.DataAccess.MasterData;
+using CMS.DataAccess.Students;
 using CMS.Models.Common;
 using CMS.Models.Fees;
+using CMS.Models.MasterData;
+using CMS.Models.Students;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.SqlClient;
@@ -110,6 +114,75 @@ namespace CMS.Tests.Fees
 
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
                 parentService.RecordPaymentAsync(new RecordFeePaymentRequest { DemandId = 11, AmountInr = 2500m, PaymentMode = "Online" }));
+        }
+
+        [Fact]
+        public async Task FeeService_RemindersRefundsReceiptAndOutstandingFilter_WorkCorrectly()
+        {
+            var repo = new Mock<IFeeRepository>();
+            repo.Setup(r => r.ListDemandsAsync(1, null, null, true, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[]
+                {
+                    new StudentFeeDemandDto { DemandId = 1, DemandNo = "DEM-1", StudentId = 1001, EnrolmentNo = "VITM26CSE001", StudentName = "Rahul Sharma", BalanceInr = 15000m, DemandStatus = "Pending" },
+                    new StudentFeeDemandDto { DemandId = 2, DemandNo = "DEM-2", StudentId = 1002, EnrolmentNo = "VITM26CSE002", StudentName = "Priya Roy", BalanceInr = 0m, DemandStatus = "Paid" }
+                });
+            repo.Setup(r => r.ListDemandsAsync(1, null, null, false, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[]
+                {
+                    new StudentFeeDemandDto { DemandId = 1, DemandNo = "DEM-1", StudentId = 1001, EnrolmentNo = "VITM26CSE001", StudentName = "Rahul Sharma", FeeHeadCode = "TUITION", SourceModule = "Structure", AmountInr = 45000m, PaidAmountInr = 30000m, BalanceInr = 15000m, DemandStatus = "Partial" },
+                    new StudentFeeDemandDto { DemandId = 2, DemandNo = "DEM-2", StudentId = 1002, EnrolmentNo = "VITM26CSE002", StudentName = "Priya Roy", FeeHeadCode = "TUITION", SourceModule = "Structure", AmountInr = 45000m, PaidAmountInr = 45000m, BalanceInr = 0m, DemandStatus = "Paid" }
+                });
+            repo.Setup(r => r.ListPaymentsAsync(null, null, null, null, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[]
+                {
+                    new FeePaymentDto { PaymentId = 77, ReceiptNo = "REC-77", DemandNo = "DEM-1", StudentId = 1001, EnrolmentNo = "VITM26CSE001", StudentName = "Rahul Sharma", FeeHeadCode = "TUITION", PaymentMode = "Online", ClearanceStatus = "Cleared", AmountInr = 30000m, PaidAtUtc = DateTime.UtcNow }
+                });
+            repo.Setup(r => r.SaveOrReviewRefundAsync(null, 77L, 5000m, "Excess payment", "Pending", null, It.IsAny<CancellationToken>())).ReturnsAsync(12L);
+            repo.Setup(r => r.SaveOrReviewRefundAsync(12L, null, 0m, null, "Approved", 1L, It.IsAny<CancellationToken>())).ReturnsAsync(12L);
+
+            var mstRepo = new Mock<IMasterDataRepository>();
+            mstRepo.Setup(m => m.GetInstitutionProfileAsync(It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new InstitutionProfileDto { InstitutionName = "Vidyasagar Institute of Technology and Management" });
+
+            var stuRepo = new Mock<IStudentRepository>();
+            stuRepo.Setup(s => s.GetStudentByIdAsync(1001, null, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new StudentProfileDto { StudentId = 1001, Email = "rahul@vitmkolkata.edu.in", Mobile = "+919830011223" });
+
+            var dispatcher = new Mock<INotificationDispatcher>();
+            dispatcher.Setup(d => d.EnqueueAsync(It.IsAny<NotificationDispatchRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(501L);
+
+            var adminCtx = new Mock<ICurrentUserContext>();
+            adminCtx.SetupGet(c => c.IsAuthenticated).Returns(true);
+            adminCtx.SetupGet(c => c.UserId).Returns(1L);
+            adminCtx.SetupGet(c => c.Username).Returns("admin");
+            adminCtx.Setup(c => c.HasAnyRole(It.IsAny<string[]>())).Returns(true);
+
+            var service = new FeeService(
+                repo.Object,
+                new QuestPdfDocumentRenderer(),
+                new ClosedXmlExcelExporter(),
+                adminCtx.Object,
+                null,
+                null,
+                mstRepo.Object,
+                stuRepo.Object,
+                dispatcher.Object);
+
+            var sent = await service.SendDueRemindersAsync(1);
+            Assert.Equal(1, sent);
+            dispatcher.Verify(d => d.EnqueueAsync(It.Is<NotificationDispatchRequest>(n => n.JobType == "FEE_DUE_REMINDER" && n.Channel == "EMAIL"), It.IsAny<CancellationToken>()), Times.Once);
+            dispatcher.Verify(d => d.EnqueueAsync(It.Is<NotificationDispatchRequest>(n => n.JobType == "FEE_DUE_REMINDER" && n.Channel == "SMS"), It.IsAny<CancellationToken>()), Times.Once);
+
+            var xlsx = await service.ExportOutstandingExcelAsync(1);
+            Assert.True(xlsx.Length > 100);
+            Assert.Equal((byte)'P', xlsx[0]);
+
+            var refundId = await service.CreateRefundAsync(new CreateRefundRequest { PaymentId = 77L, AmountInr = 5000m, Reason = "Excess payment" });
+            Assert.Equal(12L, refundId);
+            Assert.Equal(12L, await service.ReviewRefundAsync(12L, new ReviewConcessionRequest { Status = "Approved" }));
+
+            var receiptPdf = await service.RenderReceiptPdfAsync(77L);
+            Assert.Equal((byte)'%', receiptPdf[0]);
         }
     }
 

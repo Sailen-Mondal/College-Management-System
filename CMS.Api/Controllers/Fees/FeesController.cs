@@ -30,10 +30,12 @@ namespace CMS.Api.Controllers.Fees
         }
 
         [HttpGet("structures")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.ACCOUNTANT + "," + SecurityConstants.STUDENT + "," + SecurityConstants.PARENT)]
         public async Task<ActionResult<ApiEnvelope<IReadOnlyList<FeeStructureDto>>>> ListStructures([FromQuery] long? academicYearId, [FromQuery] long? programId, CancellationToken cancellationToken)
             => Ok(ApiEnvelope<IReadOnlyList<FeeStructureDto>>.Ok(await _service.ListStructuresAsync(academicYearId, programId, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
         [HttpPost("structures")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.ACCOUNTANT)]
         public async Task<ActionResult<ApiEnvelope<long>>> UpsertStructure([FromBody] UpsertFeeStructureRequest request, CancellationToken cancellationToken)
         {
             await ValidateAsync(request, cancellationToken).ConfigureAwait(false);
@@ -41,26 +43,32 @@ namespace CMS.Api.Controllers.Fees
         }
 
         [HttpGet("demands")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.ACCOUNTANT + "," + SecurityConstants.STUDENT + "," + SecurityConstants.PARENT)]
         public async Task<ActionResult<ApiEnvelope<IReadOnlyList<StudentFeeDemandDto>>>> ListDemands([FromQuery] long? academicYearId, [FromQuery] long? studentId, [FromQuery] string? demandStatus, [FromQuery] bool overdueOnly = false, CancellationToken cancellationToken = default)
             => Ok(ApiEnvelope<IReadOnlyList<StudentFeeDemandDto>>.Ok(await _service.ListDemandsAsync(academicYearId, studentId, demandStatus, overdueOnly, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
         [HttpPost("demands/generate")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.ACCOUNTANT)]
         public async Task<ActionResult<ApiEnvelope<int>>> GenerateDemands([FromBody] GenerateTermDemandsRequest request, CancellationToken cancellationToken)
             => Ok(ApiEnvelope<int>.Ok(await _service.GenerateTermDemandsAsync(request, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
         [HttpGet("eligibility/{studentId:long}")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.ACCOUNTANT + "," + SecurityConstants.EXAM_CONTROLLER + "," + SecurityConstants.STUDENT + "," + SecurityConstants.PARENT)]
         public async Task<ActionResult<ApiEnvelope<FeeDuesEligibilityResult>>> GetEligibility(long studentId, [FromQuery] long? academicYearId, CancellationToken cancellationToken)
             => Ok(ApiEnvelope<FeeDuesEligibilityResult>.Ok(await _service.CheckStudentEligibilityAsync(studentId, academicYearId, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
         [HttpGet("concessions")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.ACCOUNTANT + "," + SecurityConstants.STUDENT + "," + SecurityConstants.PARENT)]
         public async Task<ActionResult<ApiEnvelope<IReadOnlyList<FeeConcessionDto>>>> ListConcessions([FromQuery] long? studentId, [FromQuery] string? status, CancellationToken cancellationToken)
             => Ok(ApiEnvelope<IReadOnlyList<FeeConcessionDto>>.Ok(await _service.ListConcessionsAsync(studentId, status, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
         [HttpPost("concessions")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.ACCOUNTANT)]
         public async Task<ActionResult<ApiEnvelope<long>>> CreateConcession([FromBody] CreateConcessionRequest request, CancellationToken cancellationToken)
             => Ok(ApiEnvelope<long>.Ok(await _service.CreateConcessionAsync(request, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
         [HttpPost("concessions/{concessionId:long}/review")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR)]
         public async Task<ActionResult<ApiEnvelope<int>>> ReviewConcession(long concessionId, [FromBody] ReviewConcessionRequest request, CancellationToken cancellationToken)
         {
             try
@@ -74,10 +82,12 @@ namespace CMS.Api.Controllers.Fees
         }
 
         [HttpGet("payments")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.ACCOUNTANT + "," + SecurityConstants.STUDENT + "," + SecurityConstants.PARENT)]
         public async Task<ActionResult<ApiEnvelope<IReadOnlyList<FeePaymentDto>>>> ListPayments([FromQuery] long? studentId, [FromQuery] string? clearanceStatus, CancellationToken cancellationToken)
             => Ok(ApiEnvelope<IReadOnlyList<FeePaymentDto>>.Ok(await _service.ListPaymentsAsync(studentId, clearanceStatus, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
 
         [HttpPost("payments")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.ACCOUNTANT + "," + SecurityConstants.STUDENT + "," + SecurityConstants.PARENT)]
         public async Task<ActionResult<ApiEnvelope<RecordFeePaymentResultDto>>> RecordPayment([FromBody] RecordFeePaymentRequest request, CancellationToken cancellationToken)
         {
             await ValidateAsync(request, cancellationToken).ConfigureAwait(false);
@@ -92,6 +102,7 @@ namespace CMS.Api.Controllers.Fees
         }
 
         [HttpPost("payments/{paymentId:long}/cheque-status")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.ACCOUNTANT)]
         public async Task<ActionResult<ApiEnvelope<int>>> UpdateChequeStatus(long paymentId, [FromBody] UpdateChequeStatusRequest request, CancellationToken cancellationToken)
         {
             try
@@ -105,6 +116,7 @@ namespace CMS.Api.Controllers.Fees
         }
 
         [HttpGet("payments/{paymentId:long}/receipt")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.ACCOUNTANT + "," + SecurityConstants.STUDENT + "," + SecurityConstants.PARENT)]
         public async Task<IActionResult> DownloadReceiptPdf(long paymentId, CancellationToken cancellationToken)
         {
             var pdf = await _service.RenderReceiptPdfAsync(paymentId, cancellationToken).ConfigureAwait(false);
@@ -132,7 +144,28 @@ namespace CMS.Api.Controllers.Fees
             }
         }
 
+        [HttpPost("demands/send-reminders")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.ACCOUNTANT)]
+        public async Task<ActionResult<ApiEnvelope<int>>> SendDueReminders([FromQuery] long? academicYearId, CancellationToken cancellationToken)
+            => Ok(ApiEnvelope<int>.Ok(await _service.SendDueRemindersAsync(academicYearId, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
+
+        [HttpGet("refunds")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.ACCOUNTANT + "," + SecurityConstants.STUDENT + "," + SecurityConstants.PARENT)]
+        public async Task<ActionResult<ApiEnvelope<IReadOnlyList<FeeRefundDto>>>> ListRefunds([FromQuery] long? studentId, [FromQuery] string? status, CancellationToken cancellationToken)
+            => Ok(ApiEnvelope<IReadOnlyList<FeeRefundDto>>.Ok(await _service.ListRefundsAsync(studentId, status, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
+
+        [HttpPost("refunds")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.ACCOUNTANT)]
+        public async Task<ActionResult<ApiEnvelope<long>>> CreateRefund([FromBody] CreateRefundRequest request, CancellationToken cancellationToken)
+            => Ok(ApiEnvelope<long>.Ok(await _service.CreateRefundAsync(request, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
+
+        [HttpPost("refunds/{refundId:long}/review")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR)]
+        public async Task<ActionResult<ApiEnvelope<long>>> ReviewRefund(long refundId, [FromBody] ReviewConcessionRequest request, CancellationToken cancellationToken)
+            => Ok(ApiEnvelope<long>.Ok(await _service.ReviewRefundAsync(refundId, request, cancellationToken).ConfigureAwait(false), GetCorrelationId()));
+
         [HttpGet("export/outstanding")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.ACCOUNTANT)]
         public async Task<IActionResult> ExportOutstanding([FromQuery] long? academicYearId, CancellationToken cancellationToken)
         {
             var bytes = await _service.ExportOutstandingExcelAsync(academicYearId, cancellationToken).ConfigureAwait(false);
@@ -140,6 +173,7 @@ namespace CMS.Api.Controllers.Fees
         }
 
         [HttpGet("export/tally-xml")]
+        [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.ACCOUNTANT)]
         public async Task<IActionResult> ExportTallyXml([FromQuery] DateTime? fromDate, [FromQuery] DateTime? toDate, CancellationToken cancellationToken)
         {
             var xml = await _service.ExportTallyXmlAsync(fromDate, toDate, cancellationToken).ConfigureAwait(false);

@@ -165,6 +165,11 @@ namespace CMS.Web.Areas.Auth.Models
                 new Claim(SecurityConstants.OwinSessionIdClaim, sessionData.SessionId)
             };
 
+            if (sessionData.RequiresPasswordChange)
+            {
+                claims.Add(new Claim("cms_must_change_pwd", "true"));
+            }
+
             if (sessionData.RoleCodes != null)
             {
                 foreach (string roleCode in sessionData.RoleCodes)
@@ -189,6 +194,33 @@ namespace CMS.Web.Areas.Auth.Models
             IAuthenticationManager authManager = httpContext.GetOwinContext().Authentication;
             authManager.SignOut(Startup.CookieAuthenticationType);
             authManager.SignIn(props, identity);
+        }
+
+        public static void ClearMustChangePasswordClaim(HttpContextBase httpContext)
+        {
+            if (httpContext == null || httpContext.User == null)
+            {
+                return;
+            }
+
+            ClaimsIdentity existing = httpContext.User.Identity as ClaimsIdentity;
+            if (existing == null || !existing.IsAuthenticated)
+            {
+                return;
+            }
+
+            List<Claim> remaining = new List<Claim>();
+            foreach (Claim claim in existing.Claims)
+            {
+                if (!string.Equals(claim.Type, "cms_must_change_pwd", StringComparison.OrdinalIgnoreCase))
+                {
+                    remaining.Add(claim);
+                }
+            }
+
+            ClaimsIdentity updated = new ClaimsIdentity(remaining, Startup.CookieAuthenticationType);
+            IAuthenticationManager authManager = httpContext.GetOwinContext().Authentication;
+            authManager.SignIn(new AuthenticationProperties { IsPersistent = false, AllowRefresh = true }, updated);
         }
 
         public static string GetCurrentSessionId(ClaimsPrincipal principal)

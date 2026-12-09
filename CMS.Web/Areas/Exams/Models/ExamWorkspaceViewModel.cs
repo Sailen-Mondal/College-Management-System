@@ -4,7 +4,10 @@
 
 using System.Collections.Generic;
 using CMS.Models.Exams;
+using CMS.Models.Faculty;
+using CMS.Models.MasterData;
 using CMS.Models.Students;
+using CMS.Models.Timetable;
 
 namespace CMS.Web.Areas.Exams.Models
 {
@@ -15,6 +18,11 @@ namespace CMS.Web.Areas.Exams.Models
         public string StatusMessage { get; set; } = string.Empty;
         public string ErrorMessage { get; set; } = string.Empty;
         public bool ApiConnected { get; set; }
+        public List<AcademicYearDto> AcademicYears { get; set; } = new List<AcademicYearDto>();
+        public List<RegulationDto> Regulations { get; set; } = new List<RegulationDto>();
+        public List<CourseDto> Courses { get; set; } = new List<CourseDto>();
+        public List<RoomDto> Rooms { get; set; } = new List<RoomDto>();
+        public List<FacultyDirectoryItemDto> FacultyDirectory { get; set; } = new List<FacultyDirectoryItemDto>();
         public List<ExamTypeDto> Types { get; set; } = new List<ExamTypeDto>();
         public List<ExamCycleDto> Cycles { get; set; } = new List<ExamCycleDto>();
         public List<ExamDateSheetItemDto> DateSheet { get; set; } = new List<ExamDateSheetItemDto>();

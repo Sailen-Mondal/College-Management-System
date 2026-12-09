@@ -5,6 +5,7 @@
 using System.Globalization;
 using System.Text.Json;
 using CMS.Business.Common;
+using CMS.DataAccess.MasterData;
 using CMS.DataAccess.Reports;
 using CMS.Models.Common;
 using CMS.Models.Reports;
@@ -30,13 +31,15 @@ namespace CMS.Business.Reports
         private readonly IExcelExporter _excelExporter;
         private readonly ICurrentUserContext? _currentUser;
         private readonly IAuditService? _auditService;
+        private readonly IMasterDataRepository? _masterDataRepository;
 
         public MisAndDpdpService(
             IMisAndDpdpRepository repository,
             IPdfDocumentRenderer pdfRenderer,
             IExcelExporter excelExporter,
             ICurrentUserContext? currentUser = null,
-            IAuditService? auditService = null)
+            IAuditService? auditService = null,
+            IMasterDataRepository? masterDataRepository = null)
         {
             ArgumentNullException.ThrowIfNull(repository);
             ArgumentNullException.ThrowIfNull(pdfRenderer);
@@ -46,6 +49,7 @@ namespace CMS.Business.Reports
             _excelExporter = excelExporter;
             _currentUser = currentUser;
             _auditService = auditService;
+            _masterDataRepository = masterDataRepository;
         }
 
         public Task<ExecutiveKpiSummaryDto> GetKpiSummaryAsync(CancellationToken cancellationToken = default)
@@ -79,11 +83,12 @@ namespace CMS.Business.Reports
         {
             var kpi = await GetKpiSummaryAsync(cancellationToken).ConfigureAwait(false);
             var rows = await GetNaacProfileAsync(cancellationToken).ConfigureAwait(false);
+            var institutionName = await ResolveInstitutionNameAsync(cancellationToken).ConfigureAwait(false);
             return _pdfRenderer.RenderDocument(new PdfDocumentRequest
             {
                 Title = "NAAC / AICTE Executive Summary Report",
                 Subtitle = $"Generated on {DateTime.UtcNow:dd-MMM-yyyy}",
-                InstitutionName = "Vivekananda Institute of Technology and Management",
+                InstitutionName = institutionName,
                 GeneratedBy = _currentUser?.Username ?? "IQAC / Registrar Office",
                 BodyParagraphs = new[]
                 {
@@ -135,9 +140,26 @@ namespace CMS.Business.Reports
             return reqId;
         }
 
+        private async Task<string> ResolveInstitutionNameAsync(CancellationToken cancellationToken)
+        {
+            if (_masterDataRepository == null)
+            {
+                return "Vidyasagar Institute of Technology and Management";
+            }
+
+            var profile = await _masterDataRepository.GetInstitutionProfileAsync(cancellationToken).ConfigureAwait(false);
+            return !string.IsNullOrWhiteSpace(profile?.InstitutionName)
+                ? profile.InstitutionName
+                : "Vidyasagar Institute of Technology and Management";
+        }
+
         private void EnsureReportsAccess()
         {
-            if (_currentUser == null || !_currentUser.IsAuthenticated) return;
+            if (_currentUser == null) return;
+            if (!_currentUser.IsAuthenticated)
+            {
+                throw new UnauthorizedAccessException("Authentication is required for MIS reports.");
+            }
             if (!_currentUser.HasAnyRole(SecurityConstants.SUPER_ADMIN, SecurityConstants.PRINCIPAL, SecurityConstants.REGISTRAR, SecurityConstants.HOD, SecurityConstants.EXAM_CONTROLLER, SecurityConstants.ACCOUNTANT))
             {
                 throw new UnauthorizedAccessException("Staff role is required for MIS reports.");
@@ -146,7 +168,11 @@ namespace CMS.Business.Reports
 
         private void EnsureDpdpAdmin()
         {
-            if (_currentUser == null || !_currentUser.IsAuthenticated) return;
+            if (_currentUser == null) return;
+            if (!_currentUser.IsAuthenticated)
+            {
+                throw new UnauthorizedAccessException("Authentication is required for DPDP erasure.");
+            }
             if (!_currentUser.HasAnyRole(SecurityConstants.SUPER_ADMIN, SecurityConstants.PRINCIPAL, SecurityConstants.REGISTRAR))
             {
                 throw new UnauthorizedAccessException("Super Admin, Principal, or Registrar authority required for DPDP erasure.");

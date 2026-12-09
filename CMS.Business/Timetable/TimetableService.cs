@@ -283,7 +283,7 @@ namespace CMS.Business.Timetable
             var sameDayEntries = await _repository
                 .ListEntriesAsync(
                     academicYearId: request.AcademicYearId,
-                    semesterNumber: request.SemesterNumber,
+                    semesterNumber: null,
                     dayOfWeek: request.DayOfWeek,
                     activeOnly: true,
                     cancellationToken: cancellationToken)
@@ -817,11 +817,11 @@ namespace CMS.Business.Timetable
                     });
             }
 
-            // 4. Verify substitute faculty has no regular scheduled class overlapping this time slot.
+            // 4. Verify substitute faculty has no regular scheduled class overlapping this time slot (including concurrent odd/even semesters).
             var subRegularClasses = await _repository
                 .ListEntriesAsync(
                     academicYearId: entry.AcademicYearId,
-                    semesterNumber: entry.SemesterNumber,
+                    semesterNumber: null,
                     facultyId: request.SubstituteFacultyId,
                     dayOfWeek: entry.DayOfWeek,
                     activeOnly: true,
@@ -830,6 +830,7 @@ namespace CMS.Business.Timetable
 
             var regularSlotClash = subRegularClasses.FirstOrDefault(e =>
                 e.TimetableEntryId != entry.TimetableEntryId
+                && (e.SemesterNumber % 2) == (entry.SemesterNumber % 2)
                 && TimesOverlap(e, entry.PeriodSlotId, entry.StartTime, entry.EndTime)
                 && (!e.EffectiveFrom.HasValue || e.EffectiveFrom.Value.Date <= targetDate)
                 && (!e.EffectiveTo.HasValue || e.EffectiveTo.Value.Date >= targetDate));
@@ -992,8 +993,14 @@ namespace CMS.Business.Timetable
                 }
 
                 if (existing.AcademicYearId != candidate.AcademicYearId
-                    || existing.SemesterNumber != candidate.SemesterNumber
                     || existing.DayOfWeek != candidate.DayOfWeek)
+                {
+                    continue;
+                }
+
+                bool sameConcurrentTerm = (existing.SemesterNumber % 2) == (candidate.SemesterNumber % 2);
+                bool sameSemester = existing.SemesterNumber == candidate.SemesterNumber;
+                if (!sameConcurrentTerm && !sameSemester)
                 {
                     continue;
                 }
@@ -1008,8 +1015,8 @@ namespace CMS.Business.Timetable
                     continue;
                 }
 
-                // 1. Faculty clash
-                if (existing.FacultyId == candidate.FacultyId)
+                // 1. Faculty clash (across concurrent odd/even semesters)
+                if (sameConcurrentTerm && existing.FacultyId == candidate.FacultyId)
                 {
                     clashes.Add(new TimetableClashItemDto
                     {
@@ -1019,8 +1026,8 @@ namespace CMS.Business.Timetable
                     });
                 }
 
-                // 2. Room clash
-                if (existing.RoomId == candidate.RoomId)
+                // 2. Room clash (across concurrent odd/even semesters)
+                if (sameConcurrentTerm && existing.RoomId == candidate.RoomId)
                 {
                     clashes.Add(new TimetableClashItemDto
                     {
@@ -1031,7 +1038,7 @@ namespace CMS.Business.Timetable
                 }
 
                 // 3. Section + Lab Batch A/B/C split clash
-                if (existing.SectionId == candidate.SectionId && LabBatchesConflict(existing.LabBatchCode, normBatch))
+                if (sameSemester && existing.SectionId == candidate.SectionId && LabBatchesConflict(existing.LabBatchCode, normBatch))
                 {
                     clashes.Add(new TimetableClashItemDto
                     {
@@ -1042,7 +1049,8 @@ namespace CMS.Business.Timetable
                 }
 
                 // 4. Open-Elective Cohort clash
-                if (normElective != null
+                if (sameSemester
+                    && normElective != null
                     && !string.IsNullOrWhiteSpace(existing.ElectiveGroupCode)
                     && string.Equals(existing.ElectiveGroupCode.Trim(), normElective, StringComparison.OrdinalIgnoreCase))
                 {

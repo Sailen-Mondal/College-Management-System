@@ -123,6 +123,67 @@
                     <button type="submit" class="btn btn-sm btn-primary w-100">Save Book</button>
                 </div>
             }
+            <hr class="my-3" />
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <details>
+                        <summary class="small fw-semibold cms-ink-primary" style="cursor: pointer;">+ Add Physical Copy (Barcode)</summary>
+                        @using (Html.BeginForm("SaveCopy", "Home", new { area = "Library" }, FormMethod.Post, new { @class = "row g-2 mt-2" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <div class="col-12">
+                                <select name="BookId" class="form-select form-select-sm border-secondary" required>
+                                    @foreach (var bk in Model.Books) { <option value="@bk.BookId">@bk.Title (@bk.ISBN13)</option> }
+                                </select>
+                            </div>
+                            <div class="col-6"><input name="Barcode" class="form-control form-control-sm border-secondary" placeholder="LIB-BC-009" required /></div>
+                            <div class="col-6"><input name="AccessionNo" class="form-control form-control-sm border-secondary" placeholder="ACC-009" required /></div>
+                            <div class="col-12"><button type="submit" class="btn btn-sm btn-outline-primary w-100">Save Copy</button></div>
+                        }
+                    </details>
+                </div>
+                <div class="col-md-4">
+                    <details>
+                        <summary class="small fw-semibold cms-ink-primary" style="cursor: pointer;">+ Register Library Member</summary>
+                        @using (Html.BeginForm("SaveMember", "Home", new { area = "Library" }, FormMethod.Post, new { @class = "row g-2 mt-2" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <div class="col-6"><input name="MemberCode" class="form-control form-control-sm border-secondary" placeholder="MEM-1010" required /></div>
+                            <div class="col-6">
+                                <select name="MemberType" class="form-select form-select-sm border-secondary">
+                                    <option value="Student">Student</option>
+                                    <option value="Faculty">Faculty</option>
+                                    <option value="Staff">Staff</option>
+                                </select>
+                            </div>
+                            <div class="col-6"><input name="FullName" class="form-control form-control-sm border-secondary" placeholder="Full Name" required /></div>
+                            <div class="col-6"><input name="StudentId" type="number" class="form-control form-control-sm border-secondary" placeholder="StudentId (opt)" /></div>
+                            <div class="col-12"><button type="submit" class="btn btn-sm btn-outline-primary w-100">Save Member</button></div>
+                        }
+                    </details>
+                </div>
+                <div class="col-md-4">
+                    <details>
+                        <summary class="small fw-semibold cms-ink-primary" style="cursor: pointer;">+ Borrowing Policy (@Model.Policies.Count)</summary>
+                        @using (Html.BeginForm("SavePolicy", "Home", new { area = "Library" }, FormMethod.Post, new { @class = "row g-2 mt-2" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <div class="col-4">
+                                <select name="MemberType" class="form-select form-select-sm border-secondary">
+                                    <option value="Student">Student</option>
+                                    <option value="Faculty">Faculty</option>
+                                    <option value="Staff">Staff</option>
+                                </select>
+                            </div>
+                            <div class="col-4"><input name="MaxBooksAllowed" type="number" value="4" class="form-control form-control-sm border-secondary" title="Max Books" /></div>
+                            <div class="col-4"><input name="LoanDays" type="number" value="14" class="form-control form-control-sm border-secondary" title="Loan Days" /></div>
+                            <div class="col-4"><input name="FinePerDayInr" type="number" step="0.5" value="5" class="form-control form-control-sm border-secondary" title="Fine/Day INR" /></div>
+                            <div class="col-4"><input name="GraceDays" type="number" value="0" class="form-control form-control-sm border-secondary" title="Grace Days" /></div>
+                            <div class="col-4"><button type="submit" class="btn btn-sm btn-outline-primary w-100">Save</button></div>
+                        }
+                    </details>
+                </div>
+            </div>
         </section>
     }
 }
@@ -327,6 +388,11 @@ else
                                         {
                                             @Html.AntiForgeryToken()
                                             <button type="submit" class="btn btn-sm btn-outline-success">Mark Paid</button>
+                                        }
+                                        using (Html.BeginForm("UpdateFineStatus", "Home", new { area = "Library", fineId = fine.FineId, fineStatus = "Waived", waiveReason = "Librarian / Principal waiver" }, FormMethod.Post, new { @class = "d-inline ms-1" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-outline-warning">Waive</button>
                                         }
                                     }
                                 </td>

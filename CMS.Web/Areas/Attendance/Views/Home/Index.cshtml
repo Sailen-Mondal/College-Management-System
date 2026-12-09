@@ -145,6 +145,13 @@
                             @for (int i = 0; i < Model.Roster.Count; i++)
                             {
                                 var st = Model.Roster[i];
+                                CMS.Models.Attendance.AttendanceRecordDto saved = null;
+                                if (Model.SavedMarkings != null && Model.SavedMarkings.ContainsKey(st.StudentId))
+                                {
+                                    saved = Model.SavedMarkings[st.StudentId];
+                                }
+                                string curStatus = saved != null ? saved.Status : "P";
+                                string curRemarks = saved != null ? (saved.Remarks ?? string.Empty) : string.Empty;
                                 <tr>
                                     <td class="font-monospace small fw-semibold text-nowrap">
                                         @st.EnrolmentNo
@@ -157,20 +164,20 @@
                                     <td>
                                         <div class="d-flex align-items-center gap-2">
                                             <div class="cms-att-pills cms-no-print" data-cms-att-group>
-                                                <button type="button" class="cms-att-pill-btn is-selected" data-att-value="P" aria-label="Present">P</button>
-                                                <button type="button" class="cms-att-pill-btn" data-att-value="A" aria-label="Absent">A</button>
-                                                <button type="button" class="cms-att-pill-btn" data-att-value="L" aria-label="Leave">L</button>
-                                                <button type="button" class="cms-att-pill-btn" data-att-value="O" aria-label="On Duty">O</button>
+                                                <button type="button" class="cms-att-pill-btn @(curStatus == "P" ? "is-selected" : "")" data-att-value="P" aria-label="Present">P</button>
+                                                <button type="button" class="cms-att-pill-btn @(curStatus == "A" ? "is-selected" : "")" data-att-value="A" aria-label="Absent">A</button>
+                                                <button type="button" class="cms-att-pill-btn @(curStatus == "L" ? "is-selected" : "")" data-att-value="L" aria-label="Leave">L</button>
+                                                <button type="button" class="cms-att-pill-btn @(curStatus == "O" ? "is-selected" : "")" data-att-value="O" aria-label="On Duty">O</button>
                                             </div>
                                             <select name="markings[@i].Status" class="form-select form-select-sm border-secondary cms-att-key-select visually-hidden-focusable" style="width: 115px;">
-                                                <option value="P" selected>Present (P)</option>
-                                                <option value="A">Absent (A)</option>
-                                                <option value="L">Leave (L)</option>
-                                                <option value="O">On Duty (O)</option>
+                                                <option value="P" @(curStatus == "P" ? "selected" : "")>Present (P)</option>
+                                                <option value="A" @(curStatus == "A" ? "selected" : "")>Absent (A)</option>
+                                                <option value="L" @(curStatus == "L" ? "selected" : "")>Leave (L)</option>
+                                                <option value="O" @(curStatus == "O" ? "selected" : "")>On Duty (O)</option>
                                             </select>
                                         </div>
                                     </td>
-                                    <td><input name="markings[@i].Remarks" class="form-control form-control-sm border-secondary" placeholder="Optional" /></td>
+                                    <td><input name="markings[@i].Remarks" value="@curRemarks" class="form-control form-control-sm border-secondary" placeholder="Optional" /></td>
                                 </tr>
                             }
                         </tbody>
@@ -266,6 +273,41 @@ else if (tab == "shortage")
             </section>
         </div>
     </div>
+
+    <section class="cms-solid-panel p-3 mt-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="h6 fw-bold cms-ink-primary mb-0">Daily Absentees (@Model.DailyAbsentees.Count on @Model.SelectedDate.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture))</h2>
+        </div>
+        @if (Model.DailyAbsentees.Count == 0)
+        {
+            <div class="cms-empty-state">
+                <p class="fw-semibold cms-ink-primary mb-1">Zero daily absentees recorded on this date</p>
+                <p class="small cms-ink-muted mb-0">Students marked Absent or On Leave appear here.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th>Enrolment</th><th>Student</th><th>Course</th><th>Slot</th><th>Section</th><th>Status</th><th>Remarks</th></tr></thead>
+                    <tbody>
+                        @foreach (var ab in Model.DailyAbsentees)
+                        {
+                            <tr>
+                                <td class="font-monospace small fw-semibold">@ab.EnrolmentNo</td>
+                                <td>@ab.StudentName</td>
+                                <td>@ab.CourseCode</td>
+                                <td>@ab.SlotCode</td>
+                                <td>@ab.ProgramCode-@ab.SectionCode</td>
+                                <td><span class="cms-status-badge cms-status-badge--danger">@ab.Status</span></td>
+                                <td class="small cms-ink-secondary">@(ab.Remarks ?? "-")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
 }
 else if (tab == "eligibility")
 {
@@ -307,7 +349,24 @@ else if (tab == "eligibility")
         </div>
         <div class="col-12 col-lg-5">
             <section class="cms-solid-panel p-3 h-100">
-                <h2 class="h6 fw-bold cms-ink-primary mb-2">Condonation Requests (@Model.Condonations.Count)</h2>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h2 class="h6 fw-bold cms-ink-primary mb-0">Condonation Requests (@Model.Condonations.Count)</h2>
+                </div>
+                <details class="mb-3 pb-2 border-bottom cms-no-print">
+                    <summary class="small fw-semibold cms-ink-primary" style="cursor: pointer;">+ Submit Condonation Request (65%&ndash;74.9%)</summary>
+                    @using (Html.BeginForm("SubmitCondonation", "Home", new { area = "Attendance" }, FormMethod.Post, new { @class = "row g-2 mt-2" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="AcademicYearId" value="@yearIdVal" />
+                        <div class="col-6"><input name="SemesterNumber" type="number" min="1" max="12" value="1" class="form-control form-control-sm border-secondary" placeholder="Sem" required /></div>
+                        <div class="col-6"><input name="StudentId" type="number" min="1" class="form-control form-control-sm border-secondary" placeholder="Student ID" required /></div>
+                        <div class="col-6"><input name="EnrolmentNo" class="form-control form-control-sm border-secondary" placeholder="Enrolment No" required /></div>
+                        <div class="col-6"><input name="StudentName" class="form-control form-control-sm border-secondary" placeholder="Student Name" required /></div>
+                        <div class="col-4"><input name="CurrentPercent" type="number" step="0.01" min="0" max="100" value="70" class="form-control form-control-sm border-secondary" placeholder="%" required /></div>
+                        <div class="col-8"><input name="Reason" class="form-control form-control-sm border-secondary" placeholder="Medical / Duty Reason" required /></div>
+                        <div class="col-12 text-end"><button type="submit" class="btn btn-sm btn-primary">Submit Request</button></div>
+                    }
+                </details>
                 @if (Model.Condonations.Count == 0)
                 {
                     <div class="cms-empty-state">
@@ -419,6 +478,48 @@ else
             </section>
         </div>
     </div>
+
+    <section class="cms-solid-panel p-3 mt-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <h2 class="h6 fw-bold cms-ink-primary mb-0">Monthly Attendance Register (@Model.SelectedYear-@Model.SelectedMonth.ToString("00", CultureInfo.InvariantCulture))</h2>
+            @using (Html.BeginForm("Index", "Home", new { area = "Attendance" }, FormMethod.Get, new { @class = "d-inline-flex gap-1 m-0 cms-no-print" }))
+            {
+                <input type="hidden" name="tab" value="biometric" />
+                <input type="hidden" name="academicYearId" value="@yearIdVal" />
+                <input type="number" name="yearNumber" value="@Model.SelectedYear" min="2000" max="2100" class="form-control form-control-sm border-secondary" style="width: 80px;" />
+                <input type="number" name="monthNumber" value="@Model.SelectedMonth" min="1" max="12" class="form-control form-control-sm border-secondary" style="width: 65px;" />
+                <button type="submit" class="btn btn-sm btn-outline-primary">Load</button>
+            }
+        </div>
+        @if (Model.MonthlyRegister.Count == 0)
+        {
+            <div class="cms-empty-state">
+                <p class="fw-semibold cms-ink-primary mb-1">No attendance sessions captured for @Model.SelectedYear-@Model.SelectedMonth.ToString("00", CultureInfo.InvariantCulture)</p>
+                <p class="small cms-ink-muted mb-0">Change month/year or capture period attendance first.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th>Enrolment</th><th>Student</th><th>Section</th><th>Course</th><th class="text-end">P / A / L / OD</th><th class="text-end">%</th></tr></thead>
+                    <tbody>
+                        @foreach (var mr in Model.MonthlyRegister)
+                        {
+                            <tr>
+                                <td class="font-monospace small fw-semibold">@mr.EnrolmentNo</td>
+                                <td>@mr.StudentName</td>
+                                <td>@mr.SectionCode</td>
+                                <td>@mr.CourseCode - @mr.CourseTitle</td>
+                                <td class="text-end cms-tabular-nums">@mr.PresentCount / @mr.AbsentCount / @mr.LeaveCount / @mr.OdCount</td>
+                                <td class="text-end fw-semibold">@mr.AttendancePercent.ToString("0.##", CultureInfo.InvariantCulture)%</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
 }
 
 <script>
