@@ -258,7 +258,7 @@ else
         {
             @Html.AntiForgeryToken()
             <input type="hidden" name="AcademicYearId" value="@yearVal" />
-            <div class="col-12 col-md-2">
+            <div class="col-12 col-md-4">
                 <select name="RouteId" class="form-select form-select-sm border-secondary" required>
                     @foreach (var r in Model.Routes)
                     {
@@ -266,7 +266,7 @@ else
                     }
                 </select>
             </div>
-            <div class="col-12 col-md-2">
+            <div class="col-12 col-md-4">
                 <select name="StopId" class="form-select form-select-sm border-secondary" required>
                     @foreach (var s in Model.Stops)
                     {
@@ -274,7 +274,7 @@ else
                     }
                 </select>
             </div>
-            <div class="col-12 col-md-2">
+            <div class="col-12 col-md-4">
                 <select name="VehicleId" class="form-select form-select-sm border-secondary" required>
                     @foreach (var v in Model.Vehicles)
                     {
@@ -283,13 +283,15 @@ else
                 </select>
             </div>
             <div class="col-12 col-md-2">
-                <input type="number" name="StudentId" class="form-control form-control-sm border-secondary" placeholder="StudentId" required />
+                <input type="number" name="StudentId" class="form-control form-control-sm border-secondary" placeholder="Student ID" required />
             </div>
-            <div class="col-12 col-md-2">
-                <input name="EnrolmentNo" class="form-control form-control-sm border-secondary" placeholder="EnrolmentNo" required />
+            <div class="col-12 col-md-3">
+                <input name="EnrolmentNo" class="form-control form-control-sm border-secondary" placeholder="Enrolment No" required />
             </div>
-            <div class="col-12 col-md-2">
-                <input name="StudentName" class="form-control form-control-sm border-secondary mb-1" placeholder="Student Name" required />
+            <div class="col-12 col-md-4">
+                <input name="StudentName" class="form-control form-control-sm border-secondary" placeholder="Student Name" required />
+            </div>
+            <div class="col-12 col-md-3">
                 <button type="submit" class="btn btn-sm btn-primary w-100">Assign Pass</button>
             </div>
         }

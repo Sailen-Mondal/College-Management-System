@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Text.Json;
 using ClosedXML.Excel;
 using CMS.Business.Attendance;
+using CMS.Models.Attendance;
 using CMS.Business.Common;
 using CMS.DataAccess.Exams;
 using CMS.DataAccess.Faculty;
@@ -101,10 +102,63 @@ namespace CMS.Business.Exams
             return res;
         }
 
-        public Task<IReadOnlyList<HallTicketDto>> ListHallTicketsAsync(long? examCycleId = null, long? studentId = null, CancellationToken cancellationToken = default)
+        public async Task<IReadOnlyList<HallTicketDto>> ListHallTicketsAsync(long? examCycleId = null, long? studentId = null, CancellationToken cancellationToken = default)
         {
             studentId = EnforceStudentOrWardReadScope(studentId);
-            return _repository.ListHallTicketsAsync(examCycleId, studentId, cancellationToken);
+            var tickets = await _repository.ListHallTicketsAsync(examCycleId, studentId, cancellationToken).ConfigureAwait(false);
+            if (tickets.Count == 0)
+            {
+                return tickets;
+            }
+
+            var cycles = await _repository.ListCyclesAsync(null, cancellationToken).ConfigureAwait(false);
+            var cycleMap = cycles.ToDictionary(c => c.ExamCycleId);
+            var attCache = new Dictionary<(long AcademicYearId, int SemesterNumber), Dictionary<long, ExamAttendanceEligibilityDto>>();
+
+            foreach (var ht in tickets)
+            {
+                if (!cycleMap.TryGetValue(ht.ExamCycleId, out var cycle))
+                {
+                    continue;
+                }
+
+                var key = (cycle.AcademicYearId, cycle.SemesterNumber);
+                if (!attCache.TryGetValue(key, out var attByStudent))
+                {
+                    var attList = await _attendanceReader.GetExamEligibilitySummaryAsync(
+                        cycle.AcademicYearId,
+                        cycle.SemesterNumber,
+                        null,
+                        studentId,
+                        cancellationToken).ConfigureAwait(false);
+                    attByStudent = attList.ToDictionary(a => a.StudentId);
+                    attCache[key] = attByStudent;
+                }
+
+                if (attByStudent.TryGetValue(ht.StudentId, out var attSummary))
+                {
+                    ht.AttendancePercent = attSummary.OverallPercent;
+                    ht.AttendanceStatus = attSummary.EligibilityStatus;
+                }
+
+                var feeStatus = await _feeDuesGateway.CheckStudentEligibilityAsync(ht.StudentId, cycle.AcademicYearId, cancellationToken).ConfigureAwait(false);
+                ht.IsFeeCleared = feeStatus.IsCleared;
+
+                if (!ht.IsPrincipalOverride)
+                {
+                    var attOk = string.Equals(ht.AttendanceStatus, "Eligible", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(ht.AttendanceStatus, "CondonationApproved", StringComparison.OrdinalIgnoreCase);
+                    ht.EligibilityStatus = (attOk, ht.IsFeeCleared) switch
+                    {
+                        (true, true) => "Issued",
+                        (false, false) => "BlockedBoth",
+                        (false, true) => "BlockedAttendance",
+                        (true, false) => "BlockedFees"
+                    };
+                }
+            }
+
+            return tickets;
         }
 
         public async Task<HallTicketDto> EvaluateAndIssueHallTicketAsync(EvaluateHallTicketRequest request, CancellationToken cancellationToken = default)

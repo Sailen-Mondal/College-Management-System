@@ -83,6 +83,54 @@ namespace CMS.Web.Areas.Timetable.Controllers
                     model.SelectedAcademicYearId = defaultYear.AcademicYearId;
                 }
 
+                bool isRestrictedFaculty = User.IsInRole(SecurityConstants.FACULTY)
+                    && !User.IsInRole(SecurityConstants.SUPER_ADMIN)
+                    && !User.IsInRole(SecurityConstants.PRINCIPAL)
+                    && !User.IsInRole(SecurityConstants.REGISTRAR)
+                    && !User.IsInRole(SecurityConstants.HOD)
+                    && !User.IsInRole(SecurityConstants.EXAM_CONTROLLER);
+                bool isHodOnly = User.IsInRole(SecurityConstants.HOD)
+                    && !User.IsInRole(SecurityConstants.SUPER_ADMIN)
+                    && !User.IsInRole(SecurityConstants.PRINCIPAL)
+                    && !User.IsInRole(SecurityConstants.REGISTRAR);
+
+                if (isRestrictedFaculty || isHodOnly)
+                {
+                    List<FacultyProfileDto> scopedProfiles = await TryGetApiAsync<List<FacultyProfileDto>>("api/v1/faculty/profiles?activeOnly=true").ConfigureAwait(false);
+                    if (scopedProfiles != null && scopedProfiles.Count > 0)
+                    {
+                        model.FacultyDirectory = scopedProfiles
+                            .Select(p => new FacultyDirectoryItemDto
+                            {
+                                FacultyId = p.FacultyId,
+                                DepartmentId = p.DepartmentId,
+                                DepartmentCode = p.DepartmentCode,
+                                DepartmentName = p.DepartmentName,
+                                EmployeeCode = p.EmployeeCode,
+                                FullName = p.FullName,
+                                Designation = p.Designation,
+                                IsHod = p.IsHod,
+                                OfficeRoom = p.OfficeRoom
+                            })
+                            .ToList();
+                    }
+                    else if (isRestrictedFaculty && model.FacultyDirectory.Count > 0)
+                    {
+                        string currentName = User.Identity != null ? User.Identity.Name ?? string.Empty : string.Empty;
+                        FacultyDirectoryItemDto own = model.FacultyDirectory.FirstOrDefault(f =>
+                            !string.IsNullOrWhiteSpace(f.FullName) && f.FullName.Equals(currentName, StringComparison.OrdinalIgnoreCase));
+                        if (own != null)
+                        {
+                            model.FacultyDirectory = new List<FacultyDirectoryItemDto> { own };
+                        }
+                    }
+
+                    if (isRestrictedFaculty && model.FacultyDirectory.Count > 0)
+                    {
+                        model.SelectedFacultyId = model.FacultyDirectory[0].FacultyId;
+                    }
+                }
+
                 if (normalizedView == "section" && !model.SelectedSectionId.HasValue && model.Sections.Count > 0)
                 {
                     model.SelectedSectionId = model.Sections[0].SectionId;

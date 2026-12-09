@@ -266,17 +266,17 @@ else if (tab == "marks")
                 {
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="examCycleId" value="@cidVal" />
-                    <div class="col-4">
+                    <div class="col-6">
                         <select name="examTypeId" class="form-select form-select-sm border-secondary" required>
                             @foreach (var et in Model.Types) { <option value="@et.ExamTypeId">@et.TypeCode</option> }
                         </select>
                     </div>
-                    <div class="col-4">
+                    <div class="col-6">
                         <select name="courseId" class="form-select form-select-sm border-secondary" required>
                             @foreach (var c in Model.Courses) { <option value="@c.CourseId">@c.CourseCode</option> }
                         </select>
                     </div>
-                    <div class="col-4"><input type="file" name="file" accept=".xlsx" class="form-control form-control-sm border-secondary" required /></div>
+                    <div class="col-12"><input type="file" name="file" accept=".xlsx" class="form-control form-control-sm border-secondary" required /></div>
                     <div class="col-12 text-end"><button type="submit" class="btn btn-sm btn-outline-primary">Upload Marks XLSX</button></div>
                 }
                 @using (Html.BeginForm("LockMarks", "Home", new { area = "Exams" }, FormMethod.Post, new { @class = "row g-2 pt-2 border-top", data_cms_confirm = "Lock all marks for the selected course & exam type?" }))

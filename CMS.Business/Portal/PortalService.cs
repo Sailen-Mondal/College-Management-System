@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Text.Json;
 using CMS.Business.Attendance;
 using CMS.Business.Common;
+using CMS.Business.Exams;
 using CMS.DataAccess.Communication;
 using CMS.DataAccess.Exams;
 using CMS.DataAccess.Fees;
@@ -38,6 +39,7 @@ namespace CMS.Business.Portal
         private readonly INoticeRepository _noticeRepository;
         private readonly ICurrentUserContext? _currentUser;
         private readonly IAuditService? _auditService;
+        private readonly IExamService? _examService;
 
         public PortalService(
             IPortalRepository portalRepository,
@@ -49,7 +51,8 @@ namespace CMS.Business.Portal
             ILibraryRepository libraryRepository,
             INoticeRepository noticeRepository,
             ICurrentUserContext? currentUser = null,
-            IAuditService? auditService = null)
+            IAuditService? auditService = null,
+            IExamService? examService = null)
         {
             ArgumentNullException.ThrowIfNull(portalRepository);
             ArgumentNullException.ThrowIfNull(studentRepository);
@@ -70,6 +73,7 @@ namespace CMS.Business.Portal
             _noticeRepository = noticeRepository;
             _currentUser = currentUser;
             _auditService = auditService;
+            _examService = examService;
         }
 
         public async Task<StudentPortalDashboardDto> GetDashboardAsync(long? studentId = null, CancellationToken cancellationToken = default)
@@ -93,7 +97,9 @@ namespace CMS.Business.Portal
             var results = (await _examRepository.ListSemesterResultsAsync(null, resolvedId, publishedOnly: true, cancellationToken: cancellationToken).ConfigureAwait(false))?.ToList() ?? new();
             var demands = (await _feeRepository.ListDemandsAsync(student.AcademicYearId, resolvedId, null, false, cancellationToken).ConfigureAwait(false))?.ToList() ?? new();
             var payments = (await _feeRepository.ListPaymentsAsync(resolvedId, null, null, null, cancellationToken).ConfigureAwait(false))?.ToList() ?? new();
-            var hallTickets = (await _examRepository.ListHallTicketsAsync(null, resolvedId, cancellationToken).ConfigureAwait(false))?.ToList() ?? new();
+            var hallTickets = _examService != null
+                ? (await _examService.ListHallTicketsAsync(null, resolvedId, cancellationToken).ConfigureAwait(false))?.ToList() ?? new()
+                : (await _examRepository.ListHallTicketsAsync(null, resolvedId, cancellationToken).ConfigureAwait(false))?.ToList() ?? new();
             var loans = (await _libraryRepository.ListLoansAsync(studentId: resolvedId, loanStatus: "Active", cancellationToken: cancellationToken).ConfigureAwait(false))?.ToList() ?? new();
             var notices = (await _noticeRepository.ListNoticesAsync(status: "Published", cancellationToken: cancellationToken).ConfigureAwait(false))?.Take(10).ToList() ?? new();
             var requests = (await _portalRepository.ListProfileRequestsAsync(resolvedId, null, cancellationToken).ConfigureAwait(false))?.ToList() ?? new();
@@ -190,7 +196,15 @@ namespace CMS.Business.Portal
             {
                 if (!requestedStudentId.HasValue || requestedStudentId.Value <= 0)
                 {
-                    throw new ArgumentException("A valid studentId is required when viewing the portal as staff.", nameof(requestedStudentId));
+                    var activeStudents = await _studentRepository.ListStudentsAsync(status: "Active", cancellationToken: cancellationToken).ConfigureAwait(false);
+                    var firstStudent = activeStudents.FirstOrDefault()
+                        ?? (await _studentRepository.ListStudentsAsync(cancellationToken: cancellationToken).ConfigureAwait(false)).FirstOrDefault();
+                    if (firstStudent == null)
+                    {
+                        throw new KeyNotFoundException("No student records are available to preview in the portal.");
+                    }
+
+                    return firstStudent.StudentId;
                 }
                 return requestedStudentId.Value;
             }

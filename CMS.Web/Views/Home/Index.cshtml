@@ -402,10 +402,21 @@ else
                     }
                     else
                     {
-                        <a href="@Url.Content("~/Admissions")" class="btn btn-primary btn-sm">Admissions Desk</a>
-                        <a href="@Url.Content("~/Students")" class="btn btn-outline-primary btn-sm">Student Directory</a>
-                        <a href="@Url.Content("~/Fees")" class="btn btn-outline-secondary btn-sm">Fees &amp; Receipts</a>
-                        <a href="@Url.Content("~/Reports/Mis")" class="btn btn-outline-secondary btn-sm">MIS Reports</a>
+                        bool hasAdm = authorizedModules.Any(m => string.Equals(m.AreaName, "Admissions", StringComparison.OrdinalIgnoreCase));
+                        bool hasSis = authorizedModules.Any(m => string.Equals(m.AreaName, "Students", StringComparison.OrdinalIgnoreCase));
+                        bool hasFee = authorizedModules.Any(m => string.Equals(m.AreaName, "Fees", StringComparison.OrdinalIgnoreCase));
+                        bool hasRpt = authorizedModules.Any(m => string.Equals(m.AreaName, "Reports", StringComparison.OrdinalIgnoreCase));
+                        bool hasLib = authorizedModules.Any(m => string.Equals(m.AreaName, "Library", StringComparison.OrdinalIgnoreCase));
+                        bool hasHt = authorizedModules.Any(m => string.Equals(m.AreaName, "HostelTransport", StringComparison.OrdinalIgnoreCase));
+                        bool hasComm = authorizedModules.Any(m => string.Equals(m.AreaName, "Communication", StringComparison.OrdinalIgnoreCase));
+
+                        if (hasAdm) { <a href="@Url.Content("~/Admissions")" class="btn btn-primary btn-sm">Admissions Desk</a> }
+                        if (hasSis) { <a href="@Url.Content("~/Students")" class="btn btn-outline-primary btn-sm">Student Directory</a> }
+                        if (hasFee) { <a href="@Url.Content("~/Fees")" class="btn btn-outline-secondary btn-sm">Fees &amp; Receipts</a> }
+                        if (hasRpt) { <a href="@Url.Content("~/Reports/Mis")" class="btn btn-outline-secondary btn-sm">MIS Reports</a> }
+                        if (!hasAdm && !hasSis && hasLib) { <a href="@Url.Content("~/Library")" class="btn btn-primary btn-sm">Library Workspace</a> }
+                        if (!hasAdm && !hasSis && hasHt) { <a href="@Url.Content("~/HostelTransport")" class="btn btn-primary btn-sm">Hostel &amp; Transport</a> }
+                        if (!hasAdm && !hasSis && hasComm) { <a href="@Url.Content("~/Communication")" class="btn btn-outline-primary btn-sm">Notices &amp; Helpdesk</a> }
                     }
                 </div>
             </div>

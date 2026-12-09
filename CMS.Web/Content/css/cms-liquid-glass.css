@@ -311,6 +311,10 @@ textarea.form-control {
 }
 
 /* Site-wide modern form sizing inside card forms (preserving compact table-cell inputs) */
+.validation-summary-valid {
+    display: none;
+}
+
 .cms-solid-panel form .form-control:not([data-cms-table-filter]),
 .cms-solid-panel form .form-select:not(.cms-att-key-select),
 .cms-glass-surface form .form-control:not([data-cms-table-filter]),
@@ -326,6 +330,11 @@ textarea.form-control {
     min-height: 34px;
     padding: 0.25rem 0.65rem;
     font-size: 0.84rem;
+}
+
+.cms-solid-panel td form .form-select {
+    padding-right: 2.35rem !important;
+    padding-inline-end: 2.35rem !important;
 }
 
 .cms-solid-panel form.row,

@@ -53,12 +53,14 @@ namespace CMS.Api.Modules
                 options.AddPolicy("RequireTimetableConfigManage", policy =>
                     policy.RequireRole(
                         SecurityConstants.SUPER_ADMIN,
+                        SecurityConstants.PRINCIPAL,
                         SecurityConstants.REGISTRAR,
                         SecurityConstants.HOD));
 
                 options.AddPolicy("RequireTimetableScheduleManage", policy =>
                     policy.RequireRole(
                         SecurityConstants.SUPER_ADMIN,
+                        SecurityConstants.PRINCIPAL,
                         SecurityConstants.REGISTRAR,
                         SecurityConstants.HOD));
 

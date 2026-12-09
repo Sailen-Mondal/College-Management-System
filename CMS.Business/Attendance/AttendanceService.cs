@@ -169,6 +169,19 @@ namespace CMS.Business.Attendance
             var existing = existingSessions.FirstOrDefault(s => s.TimetableEntryId == request.TimetableEntryId);
             var nowUtc = DateTime.UtcNow;
 
+            if (request.IsHodOverride)
+            {
+                if (!CanApproveOverride())
+                {
+                    throw new UnauthorizedAccessException("Only HOD or Principal can submit an attendance override.");
+                }
+
+                if (string.IsNullOrWhiteSpace(request.OverrideReason))
+                {
+                    throw new InvalidOperationException("Provide an OverrideReason when HOD/Principal override is selected.");
+                }
+            }
+
             if (existing != null && (existing.IsLocked || existing.EditWindowExpiresAtUtc < nowUtc))
             {
                 if (!CanApproveOverride())

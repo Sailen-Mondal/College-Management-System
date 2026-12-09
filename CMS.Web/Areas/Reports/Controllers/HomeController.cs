@@ -18,7 +18,7 @@ using Newtonsoft.Json;
 
 namespace CMS.Web.Areas.Reports.Controllers
 {
-    [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR)]
+    [Authorize(Roles = SecurityConstants.SUPER_ADMIN + "," + SecurityConstants.PRINCIPAL + "," + SecurityConstants.REGISTRAR + "," + SecurityConstants.EXAM_CONTROLLER + "," + SecurityConstants.ACCOUNTANT)]
     public class HomeController : Controller
     {
         [HttpGet]
@@ -33,6 +33,12 @@ namespace CMS.Web.Areas.Reports.Controllers
             int pageNumber = 1,
             int pageSize = 25)
         {
+            if (!User.IsInRole(SecurityConstants.SUPER_ADMIN)
+                && !User.IsInRole(SecurityConstants.PRINCIPAL)
+                && !User.IsInRole(SecurityConstants.REGISTRAR))
+            {
+                return RedirectToAction("Index", "Mis", new { area = "Reports" });
+            }
             int safePage = pageNumber < 1 ? 1 : pageNumber;
             int safePageSize = NormalizePageSize(pageSize);
 

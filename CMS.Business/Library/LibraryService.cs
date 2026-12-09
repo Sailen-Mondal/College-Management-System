@@ -462,7 +462,7 @@ namespace CMS.Business.Library
 
             if (!_currentUser.HasAnyRole(SecurityConstants.LIBRARIAN, SecurityConstants.SUPER_ADMIN, SecurityConstants.PRINCIPAL, SecurityConstants.REGISTRAR))
             {
-                throw new UnauthorizedAccessException("Librarian or Admin role is required for this operation.");
+                  throw new UnauthorizedAccessException("Librarian or Admin role is required for this operation.");
             }
         }
 
