@@ -46,6 +46,9 @@ namespace CMS.Web.Areas.Communication.Controllers
                 ErrorMessage = TempData["ErrorMessage"] as string ?? string.Empty
             };
 
+            bool canManageCommunication = CanManageCommunication();
+            bool canViewOutboxAdmin = CanViewOutboxAdmin();
+
             try
             {
                 Task<UnreadNotificationCountDto> unreadTask = GetApiAsync<UnreadNotificationCountDto>(ApiPrefix + "/notifications/unread-count");
@@ -55,16 +58,26 @@ namespace CMS.Web.Areas.Communication.Controllers
                 Task<List<HelpdeskTicketDto>> ticketsTask = GetApiAsync<List<HelpdeskTicketDto>>(
                     BuildQuery(ApiPrefix + "/helpdesk/tickets", ("category", normalizedTab == "helpdesk" ? category : null), ("status", normalizedTab == "helpdesk" ? status : null), ("searchTerm", normalizedTab == "helpdesk" ? search : null)));
 
-                Task<List<NoticeDto>> managedNoticesTask = TryGetApiAsync<List<NoticeDto>>(
-                    BuildQuery(ApiPrefix + "/notices", ("managementView", true), ("includeExpired", true), ("category", normalizedTab == "notices" ? category : null), ("status", normalizedTab == "notices" ? status : null), ("searchTerm", normalizedTab == "notices" ? search : null)));
+                // Only request managementView when the signed-in user holds a communication management role
+                // so student/faculty visits do not trigger NoticeService UnauthorizedAccessException.
+                Task<List<NoticeDto>> managedNoticesTask = canManageCommunication
+                    ? TryGetApiAsync<List<NoticeDto>>(
+                        BuildQuery(ApiPrefix + "/notices", ("managementView", true), ("includeExpired", true), ("category", normalizedTab == "notices" ? category : null), ("status", normalizedTab == "notices" ? status : null), ("searchTerm", normalizedTab == "notices" ? search : null)))
+                    : Task.FromResult<List<NoticeDto>>(null);
 
                 Task<List<DepartmentDto>> deptsTask = TryGetApiAsync<List<DepartmentDto>>(MasterApiPrefix + "/departments?activeOnly=true");
                 Task<List<ProgramDto>> progsTask = TryGetApiAsync<List<ProgramDto>>(MasterApiPrefix + "/programs?activeOnly=true");
                 Task<List<AcademicYearDto>> yearsTask = TryGetApiAsync<List<AcademicYearDto>>(MasterApiPrefix + "/academic-years");
 
-                Task<List<OutboxJobSummaryDto>> jobsTask = TryGetApiAsync<List<OutboxJobSummaryDto>>(ApiPrefix + "/outbox?maxRows=100");
-                Task<List<NotificationTemplateDto>> templatesTask = TryGetApiAsync<List<NotificationTemplateDto>>(ApiPrefix + "/templates");
-                Task<List<SmsSandboxMessageDto>> smsTask = TryGetApiAsync<List<SmsSandboxMessageDto>>(ApiPrefix + "/sms-sandbox?maxRows=50");
+                Task<List<OutboxJobSummaryDto>> jobsTask = canViewOutboxAdmin
+                    ? TryGetApiAsync<List<OutboxJobSummaryDto>>(ApiPrefix + "/outbox?maxRows=100")
+                    : Task.FromResult<List<OutboxJobSummaryDto>>(null);
+                Task<List<NotificationTemplateDto>> templatesTask = canViewOutboxAdmin
+                    ? TryGetApiAsync<List<NotificationTemplateDto>>(ApiPrefix + "/templates")
+                    : Task.FromResult<List<NotificationTemplateDto>>(null);
+                Task<List<SmsSandboxMessageDto>> smsTask = canViewOutboxAdmin
+                    ? TryGetApiAsync<List<SmsSandboxMessageDto>>(ApiPrefix + "/sms-sandbox?maxRows=50")
+                    : Task.FromResult<List<SmsSandboxMessageDto>>(null);
 
                 await Task.WhenAll(
                     unreadTask,
@@ -478,6 +491,27 @@ namespace CMS.Web.Areas.Communication.Controllers
             }
 
             return $"API request failed with status {(int)response.StatusCode} ({response.ReasonPhrase}).";
+        }
+
+        private bool CanManageCommunication()
+        {
+            return User != null
+                && User.Identity != null
+                && User.Identity.IsAuthenticated
+                && (User.IsInRole(SecurityConstants.SUPER_ADMIN)
+                    || User.IsInRole(SecurityConstants.PRINCIPAL)
+                    || User.IsInRole(SecurityConstants.REGISTRAR)
+                    || User.IsInRole(SecurityConstants.HOD));
+        }
+
+        private bool CanViewOutboxAdmin()
+        {
+            return User != null
+                && User.Identity != null
+                && User.Identity.IsAuthenticated
+                && (User.IsInRole(SecurityConstants.SUPER_ADMIN)
+                    || User.IsInRole(SecurityConstants.PRINCIPAL)
+                    || User.IsInRole(SecurityConstants.REGISTRAR));
         }
     }
 }
